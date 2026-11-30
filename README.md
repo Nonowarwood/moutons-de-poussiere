@@ -16,7 +16,7 @@
   <img src="docs/no-ai-badge.png" alt="Panneau pixel art NO AI barré" width="144">
 </p>
 
-> Clin d’œil aux panneaux « No AI » : le jeu est, lui, presque entièrement développé avec de l’IA. La contradiction est volontaire.
+> **« NO AI » — maybe very AI.** Le jeu est presque entièrement fait avec de l’IA ; la pancarte n’a juste pas reçu le mémo.
 
 ## Le concept
 
