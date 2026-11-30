@@ -1,8 +1,7 @@
 <div align="center">
-  <img src="docs/screenshots/title.png" alt="Écran titre de High Horse Dungeon" width="100%">
-  <h1>High Horse Dungeon</h1>
-  <p><strong>Mouton de poussière · Browser Edition</strong></p>
-  <p>Un roguelite d’action en pixel art, directement dans ton navigateur.</p>
+  <h1><img src="docs/wordmark.png" alt="High Horse Dungeon — Browser Edition" width="620"></h1>
+  <p><strong>Mouton de poussière · roguelite d’action pixel art</strong></p>
+  <p>Tiens 30 minutes. Bats le boss. Puis va le plus loin possible.</p>
   <p>
     <a href="https://nonowarwood.github.io/moutons-de-poussiere/"><strong>▶ Jouer en ligne</strong></a>
     ·
