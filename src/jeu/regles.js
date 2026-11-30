@@ -42,13 +42,20 @@ export const MOUVEMENT = {
     recharge: 2.2, // par charge (× le bonus de boutique)
     memoire: 0.12, // un appui un peu trop tôt part dès que possible
     intouchable: 0.3,
-    gel: 0.04, // environ 2–3 images à 60 i/s
     enchaine: 0.3, // un dash lancé pendant la glissade va plus vite (+ élan × enchaine)
   },
   // Après un dash, on garde un surplus de vitesse qui retombe doucement, tant
   // qu'on continue à peu près dans la même direction.
   glissade: { bonus: 0.6, duree: 0.45, angle: 0.3, max: 1 },
-  camera: { anticipation: 0.16, anticipationMax: 72, lissage: 0.13, chocTiret: 28, retourChoc: 0.12 },
+  camera: {
+    anticipation: 0.16,
+    anticipationMax: 72,
+    lissage: 0.2,
+    pasMax: 0.05,
+    chocTiret: 6,
+    reponseChoc: 0.035,
+    retourChoc: 0.1,
+  },
   animation: { inclinaison: 0.12, accelerationMax: 4200, freinageMax: 6500, etirement: 0.14, poussiereVirage: 0.12, seuilVirage: 0.62 },
 };
 export const VITESSE_JOUEUR = MOUVEMENT.vitesse;

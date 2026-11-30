@@ -413,7 +413,7 @@ export function creerRendu(canvas) {
   // l, h : fenêtre (px CSS) ; f : pixels d'écran par pixel du jeu ; bl, bh :
   // taille de la toile basse ; px : pixels du jeu par px CSS ; z : pixels du
   // jeu par unité du monde ; ox, oy : où tombe l'origine du monde sur la toile.
-  const r = { l: 1, h: 1, dpr: 1, zoom: 1, f: 1, bl: 1, bh: 1, px: 1, z: 1, ox: 0, oy: 0, jx: 0, camX: null, camY: null, cameraJoueur: null, camKickX: 0, camKickY: 0, vitesseJoueur: null, poussiereVirage: 0, particules: [], nombres: [], traces: [], cadavres: [], eclats: [], enchant: 0, etincelle: 0, lucioles: [], feuilles: [], explosions: [], gel: 0, depuisGel: 9, nuit: 0, temps: 0, debris: [], poussieres: [], roule: false, bouffee: 0, secousse: 0, rougeur: 0, eclat: 0 };
+  const r = { l: 1, h: 1, dpr: 1, zoom: 1, f: 1, bl: 1, bh: 1, px: 1, z: 1, ox: 0, oy: 0, jx: 0, camX: null, camY: null, cameraJoueur: null, camKickX: 0, camKickY: 0, camKickCibleX: 0, camKickCibleY: 0, vitesseJoueur: null, poussiereVirage: 0, particules: [], nombres: [], traces: [], cadavres: [], eclats: [], enchant: 0, etincelle: 0, lucioles: [], feuilles: [], explosions: [], gel: 0, depuisGel: 9, nuit: 0, temps: 0, debris: [], poussieres: [], roule: false, bouffee: 0, secousse: 0, rougeur: 0, eclat: 0 };
   // Tous les personnages jouables sont chargés d'avance ; `perso` est celui de la partie.
   const persos = Object.fromEntries(Object.entries(U.personnages || {}).map(([id, u]) => [id, chargerPersonnage(u.sprite)]));
   // Couleurs d'armure du chevalier (U.joueur.couleurs) : le même sprite, chargé depuis un autre dossier.
@@ -546,11 +546,10 @@ export function creerRendu(canvas) {
         else if (ev.type === 'coupChef') geler(G.coupChef);
         else if (ev.type === 'bombe') geler(G.bombe);
         else if (ev.type === 'blesse' && ev.montant > 3) geler(G.blesse);
-        else if (ev.type === 'tiret') geler(MOUVEMENT.tiret.gel);
       }
       if (ev.type === 'tiret') {
-        r.camKickX = (ev.dx || 0) * MOUVEMENT.camera.chocTiret;
-        r.camKickY = (ev.dy || 0) * MOUVEMENT.camera.chocTiret;
+        r.camKickCibleX = (ev.dx || 0) * MOUVEMENT.camera.chocTiret;
+        r.camKickCibleY = (ev.dy || 0) * MOUVEMENT.camera.chocTiret;
       }
       switch (ev.type) {
         case 'degat':
@@ -1129,8 +1128,12 @@ export function creerRendu(canvas) {
       if (r.secousse < 0.15) r.secousse = 0;
       r.rougeur *= Math.exp(-5 * reel);
       r.eclat *= Math.exp(-6 * reel);
-      r.camKickX *= Math.exp(-reel / MOUVEMENT.camera.retourChoc);
-      r.camKickY *= Math.exp(-reel / MOUVEMENT.camera.retourChoc);
+      const retourChoc = Math.exp(-reel / MOUVEMENT.camera.retourChoc);
+      const reponseChoc = 1 - Math.exp(-reel / MOUVEMENT.camera.reponseChoc);
+      r.camKickCibleX *= retourChoc;
+      r.camKickCibleY *= retourChoc;
+      r.camKickX += (r.camKickCibleX - r.camKickX) * reponseChoc;
+      r.camKickY += (r.camKickCibleY - r.camKickY) * reponseChoc;
     }
     let avanceX = j ? j.vx * MOUVEMENT.camera.anticipation : 0;
     let avanceY = j ? j.vy * MOUVEMENT.camera.anticipation : 0;
@@ -1142,7 +1145,7 @@ export function creerRendu(canvas) {
     }
     const cibleX = j ? j.x + avanceX : temps * 22;
     const cibleY = j ? j.y + avanceY : temps * 9;
-    const dtCamera = j ? dt : reel;
+    const dtCamera = Math.min(j ? dt : reel, MOUVEMENT.camera.pasMax);
     if (r.camX === null || r.camY === null || r.cameraJoueur !== !!j) {
       r.camX = cibleX;
       r.camY = cibleY;
@@ -2192,7 +2195,7 @@ export function creerRendu(canvas) {
   // un pixel du jeu), les pieds sous le point (x, y + 12) du joueur ;
   // miroir : retournée pour regarder vers la gauche.
   function poserPersonnage(img, ancre, x, y, teinteCouleur = null, alpha = 1, miroir = false, angle = 0, echelleX = 1, echelleY = 1) {
-    const ax = miroir ? img.width - ancre[0] : ancre[0];
+    const ax = ancre[0];
     const px = X(x);
     const py = Y(y + 12);
     const source = teinteCouleur ? teinte(img, teinteCouleur) : img;
@@ -2650,6 +2653,8 @@ export function creerRendu(canvas) {
       r.cameraJoueur = null;
       r.camKickX = 0;
       r.camKickY = 0;
+      r.camKickCibleX = 0;
+      r.camKickCibleY = 0;
       r.vitesseJoueur = null;
       r.poussiereVirage = 0;
       r.gel = 0;
