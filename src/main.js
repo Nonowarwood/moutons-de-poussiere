@@ -467,6 +467,10 @@ function surTouche(code, ev) {
     etat.entree.tiret = true;
     return;
   }
+  if (code === 'KeyR' && !ev.ctrlKey && !ev.metaKey) {
+    etat.entree.megaTiret = true;
+    return;
+  }
   if (code === 'KeyE') {
     etat.entree.utiliser = true; // utiliser l'objet (le premier qui tourne autour du joueur)
     return;

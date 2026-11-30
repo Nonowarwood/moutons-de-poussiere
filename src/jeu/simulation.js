@@ -1,5 +1,5 @@
 import { ajouterCarte, DUREE_CARTE } from './poker.js';
-import { construireGrille, ennemisProches, exploserBombe, infligerDegats, majBrulures } from './combat.js';
+import { construireGrille, distSegment2, ennemisProches, exploserBombe, infligerDegats, majBrulures } from './combat.js';
 import { creerArme, majArmes } from './armes.js';
 import { directeur, majEnnemis, majTirsEnnemis } from './ennemis.js';
 import { recalculerMod } from './bonus.js';
@@ -82,8 +82,48 @@ export function pas(etat, dt) {
 }
 
 const TIRET = MOUVEMENT.tiret;
+const MEGA_TIRET = TIRET.mega;
 const GLISSADE = MOUVEMENT.glissade;
 const lisser = (dt, tau) => 1 - Math.exp(-dt / tau);
+
+function lancerTiret(etat, mega = false) {
+  const j = etat.joueur;
+  const reglages = mega ? MEGA_TIRET : TIRET;
+  const charges = mega ? MEGA_TIRET.charges : 1;
+  // Le délai de recharge part dès la première charge dépensée. Pour le
+  // méga-dash, les deux charges reviennent donc, comme d'habitude, l'une
+  // après l'autre.
+  j.tiretMax = TIRET.recharge * j.mod.tiret;
+  if (j.tiretCharges === TIRET.charges) j.tiretRecharge = j.tiretMax;
+  j.tiretCharges -= charges;
+  j.tiretActif = reglages.duree;
+  j.tiretMega = mega;
+  j.tiretMegaTouches = mega ? new Set() : null;
+  j.depuisTiret = 0;
+  j.intouchable = Math.max(j.intouchable, reglages.intouchable);
+  j.tiretX = j.dirX; // direction des touches, ou celle où le héros regarde
+  j.tiretY = j.dirY;
+  j.tiretVitesse = reglages.vitesse * (!mega ? 1 + j.elan * TIRET.enchaine : 1);
+  if (j.legendaires.fievre > 0) j.fievre = 3;
+  etat.evenements.push({ type: 'tiret', dx: j.tiretX, dy: j.tiretY, enchaine: !mega && j.elan > 0.15, mega });
+}
+
+// Le méga-dash touche chaque ennemi une seule fois, même si le héros reste
+// contre lui pendant plusieurs images. On teste le segment parcouru : à grande
+// vitesse, un simple test au point d'arrivée laisserait passer des ennemis.
+function frapperMegaTiret(etat, x0, y0) {
+  const j = etat.joueur;
+  for (const e of etat.ennemis) {
+    if (e.mort || j.tiretMegaTouches.has(e.id)) continue;
+    const rayon = MEGA_TIRET.rayon + e.r;
+    if (distSegment2(e.x, e.y, x0, y0, j.x, j.y) > rayon * rayon) continue;
+    j.tiretMegaTouches.add(e.id);
+    infligerDegats(etat, e, MEGA_TIRET.degats, 'megaTiret', j.tiretX, j.tiretY, MEGA_TIRET.recul);
+    // Les six premiers impacts ont aussi une petite étincelle : au-delà, les
+    // chiffres de dégâts suffisent et évitent de surcharger l'écran.
+    if (j.tiretMegaTouches.size <= 6) etat.effets.push({ type: 'impact', source: 'megaTiret', x: e.x, y: e.y - e.r * 0.3, vie: MEGA_TIRET.effet, vieMax: MEGA_TIRET.effet });
+  }
+}
 
 function majJoueur(etat, dt) {
   const j = etat.joueur;
@@ -120,21 +160,20 @@ function majJoueur(etat, dt) {
     etat.entree.tiret = false;
     j.tiretMemoire = TIRET.memoire;
   }
+  if (etat.entree.megaTiret) {
+    etat.entree.megaTiret = false;
+    // Il ne remplace jamais un dash en cours et ne consomme rien s'il manque
+    // une charge : R reste donc sans effet tant que les deux ne sont pas prêtes.
+    if (j.tiretCharges >= MEGA_TIRET.charges && j.tiretActif <= 0) {
+      j.tiretMemoire = 0;
+      lancerTiret(etat, true);
+    }
+  }
   if (j.tiretMemoire > 0) {
     j.tiretMemoire -= dt;
     if (j.tiretCharges > 0 && j.tiretActif <= 0) {
       j.tiretMemoire = 0;
-      j.tiretMax = TIRET.recharge * j.mod.tiret;
-      if (j.tiretCharges === TIRET.charges) j.tiretRecharge = j.tiretMax;
-      j.tiretCharges--;
-      j.tiretActif = TIRET.duree;
-      j.depuisTiret = 0;
-      j.intouchable = Math.max(j.intouchable, TIRET.intouchable);
-      j.tiretX = j.dirX; // la direction des touches (ou, sans touche, celle où il regarde)
-      j.tiretY = j.dirY;
-      j.tiretVitesse = TIRET.vitesse * (1 + j.elan * TIRET.enchaine);
-      if (l.fievre > 0) j.fievre = 3;
-      etat.evenements.push({ type: 'tiret', dx: j.tiretX, dy: j.tiretY, enchaine: j.elan > 0.15 });
+      lancerTiret(etat);
     }
   }
   // Le côté où il regarde : celui du dash, sinon celui où il va (s'il va assez de côté).
@@ -159,9 +198,16 @@ function majJoueur(etat, dt) {
     j.vy += (j.dirY * cible - j.vy) * k;
     if (!j.bouge && Math.hypot(j.vx, j.vy) < 4) j.vx = j.vy = 0;
   }
+  const xAvant = j.x;
+  const yAvant = j.y;
   j.x += j.vx * dt;
   j.y += j.vy * dt;
   sortirDesObstacles(etat, j); // arbres et rochers : on glisse le long
+  if (j.tiretMega) frapperMegaTiret(etat, xAvant, yAvant);
+  if (j.tiretActif <= 0) {
+    j.tiretMega = false;
+    j.tiretMegaTouches = null;
+  }
   if (j.mod.regen) j.pv = Math.min(j.pvMax, j.pv + j.mod.regen * dt);
   if (j.blesse > 0) j.blesse -= dt;
 }

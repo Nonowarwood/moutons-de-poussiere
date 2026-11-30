@@ -104,7 +104,7 @@ export function creerTitre({ ecrans, son }) {
         </div>
         <div class="titre-pied">
           <span class="pied-record">${record ? `${ui('grande-etoile', 'mini')} Record ${chrono(record)}` : U.but}</span>
-          <span class="controles">${touche(h)}${touche(g)}${touche(b)}${touche(d)} bouger · ${touche('Espace')} dash · ${touche('E')} objet · ${touche('Échap')} pause</span>
+          <span class="controles">${touche(h)}${touche(g)}${touche(b)}${touche(d)} bouger · ${touche('Espace')} dash · ${touche('R')} méga-dash (2 charges) · ${touche('E')} objet · ${touche('Échap')} pause</span>
           <span class="version">${VERSION}</span>
         </div>
       </div>`,

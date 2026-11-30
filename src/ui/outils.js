@@ -22,7 +22,10 @@ export const nombre = (n) => Math.floor(n).toLocaleString('fr-FR');
 export const pluriel = (n, un, plusieurs = un + 's') => `${nombre(n)} ${n > 1 ? plusieurs : un}`;
 
 // Infos d'affichage de n'importe quelle source de dégâts ou d'objet.
-export const infoSource = (id) => U.armes[id] || U.legendaires[id] || U.consommables?.[id] || U.familles?.[id] || U.bonus[id] || { nom: id, icone: '•', couleur: '#ddd' };
+const SOURCES = {
+  megaTiret: { nom: 'Méga-dash', icone: '✦', couleur: '#ff4060' },
+};
+export const infoSource = (id) => SOURCES[id] || U.armes[id] || U.legendaires[id] || U.consommables?.[id] || U.familles?.[id] || U.bonus[id] || { nom: id, icone: '•', couleur: '#ddd' };
 // Étiquette de la famille d'un objet (arme ou bonus), ou rien
 export const etiquetteFamille = (id) => {
   const f = familleDe(id);

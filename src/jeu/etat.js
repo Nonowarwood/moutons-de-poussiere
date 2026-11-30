@@ -41,6 +41,8 @@ export function creerEtat(graine) {
       tiretMax: MOUVEMENT.tiret.recharge,
       tiretActif: 0,
       tiretMemoire: 0, // appui gardé en mémoire un instant
+      tiretMega: false,
+      tiretMegaTouches: null,
       depuisTiret: 9, // temps depuis le dernier dash (animation de roulade)
       tiretX: 1,
       tiretY: 0,
@@ -54,7 +56,7 @@ export function creerEtat(graine) {
       orbite: 0, // angle de leur orbite
       boosts: [], // effets passagers de la nourriture : { saveur, id, fin, …effets }
     },
-    entree: { x: 0, y: 0, tiret: false, utiliser: false },
+    entree: { x: 0, y: 0, tiret: false, megaTiret: false, utiliser: false },
     ennemis: [],
     projectiles: [],
     zones: [],

@@ -43,6 +43,16 @@ export const MOUVEMENT = {
     memoire: 0.12, // un appui un peu trop tôt part dès que possible
     intouchable: 0.3,
     enchaine: 0.3, // un dash lancé pendant la glissade va plus vite (+ élan × enchaine)
+    mega: {
+      vitesse: 960,
+      duree: 0.24,
+      charges: 2,
+      degats: 28,
+      rayon: 18,
+      recul: 140,
+      intouchable: 0.36,
+      effet: 0.22,
+    },
   },
   // Après un dash, on garde un surplus de vitesse qui retombe doucement, tant
   // qu'on continue à peu près dans la même direction.

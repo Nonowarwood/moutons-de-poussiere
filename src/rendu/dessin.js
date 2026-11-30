@@ -12,7 +12,7 @@ import { assetUrl } from '../assets.js';
 const TAU = Math.PI * 2;
 const alea = (a, b) => a + Math.random() * (b - a);
 const POLICE = '"Jersey 10", monospace';
-const couleurSource = (id) => (U.armes[id] || U.legendaires[id] || U.consommables?.[id] || { couleur: '#ffffff' }).couleur;
+const couleurSource = (id) => (id === 'megaTiret' ? { couleur: '#ff4060' } : U.armes[id] || U.legendaires[id] || U.consommables?.[id] || { couleur: '#ffffff' }).couleur;
 
 // Rendu 2D en 16 bits. Le monde est dessiné sur une petite toile (« basse
 // résolution ») où un pixel vaut un pixel du personnage, puis agrandie d'un
@@ -413,7 +413,7 @@ export function creerRendu(canvas) {
   // l, h : fenêtre (px CSS) ; f : pixels d'écran par pixel du jeu ; bl, bh :
   // taille de la toile basse ; px : pixels du jeu par px CSS ; z : pixels du
   // jeu par unité du monde ; ox, oy : où tombe l'origine du monde sur la toile.
-  const r = { l: 1, h: 1, dpr: 1, zoom: 1, f: 1, bl: 1, bh: 1, px: 1, z: 1, ox: 0, oy: 0, jx: 0, camX: null, camY: null, cameraJoueur: null, camKickX: 0, camKickY: 0, camKickCibleX: 0, camKickCibleY: 0, vitesseJoueur: null, poussiereVirage: 0, particules: [], nombres: [], traces: [], cadavres: [], eclats: [], enchant: 0, etincelle: 0, lucioles: [], feuilles: [], explosions: [], gel: 0, depuisGel: 9, nuit: 0, temps: 0, debris: [], poussieres: [], roule: false, bouffee: 0, secousse: 0, rougeur: 0, eclat: 0 };
+  const r = { l: 1, h: 1, dpr: 1, zoom: 1, f: 1, bl: 1, bh: 1, px: 1, z: 1, ox: 0, oy: 0, jx: 0, camX: null, camY: null, cameraJoueur: null, camKickX: 0, camKickY: 0, camKickCibleX: 0, camKickCibleY: 0, vitesseJoueur: null, poussiereVirage: 0, particules: [], nombres: [], traces: [], cadavres: [], eclats: [], enchant: 0, etincelle: 0, megaEtincelle: 0, lucioles: [], feuilles: [], explosions: [], gel: 0, depuisGel: 9, nuit: 0, temps: 0, debris: [], poussieres: [], roule: false, bouffee: 0, secousse: 0, rougeur: 0, eclat: 0 };
   // Tous les personnages jouables sont chargés d'avance ; `perso` est celui de la partie.
   const persos = Object.fromEntries(Object.entries(U.personnages || {}).map(([id, u]) => [id, chargerPersonnage(u.sprite)]));
   // Couleurs d'armure du chevalier (U.joueur.couleurs) : le même sprite, chargé depuis un autre dossier.
@@ -461,6 +461,55 @@ export function creerRendu(canvas) {
       images.set(url, img);
     }
     return img.complete && img.naturalWidth ? img : null;
+  }
+  // Barre Pixel UI pack 3 : on découpe la première image de la rangée du haut
+  // de 06.png (le cadre complet à cinq losanges) et on la teinte. Les losanges
+  // remplis du pack sont clairs, les vides sombres : on teinte les clairs à la
+  // couleur de charge, et on garde les sombres (vides) tels quels.
+  const barresTeintees = new Map();
+  function barreDashTeintee(img, remplis, couleur) {
+    const cle = `${remplis}|${couleur}`;
+    let c = barresTeintees.get(cle);
+    if (!c) {
+      c = document.createElement('canvas');
+      c.width = 32;
+      c.height = 16;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.drawImage(img, 0, 0, 32, 16, 0, 0, 32, 16);
+      const d = g.getImageData(0, 0, 32, 16);
+      const p = d.data;
+      const rvb = versRvb(couleur);
+      // Les cinq losanges sont centrés sur les colonnes x ≈ 12,16,20,24,28
+      // (après les bordurures). On garde les losanges de rang < remplis clairs,
+      // les autres sombres : on ne touche qu'aux losanges alignés sur les
+      // cellules du pack.
+      const cellules = [11, 15, 19, 23, 27];
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 32; x++) {
+          const i = (y * 32 + x) * 4;
+          const a = p[i + 3];
+          if (!a) continue;
+          const clair = p[i] > 200 && p[i + 1] > 200 && p[i + 2] > 200;
+          const sombre = p[i] < 45 && p[i + 1] < 45 && p[i + 2] < 45;
+          if (!clair || sombre) continue;
+          // C'est un pixel clair ; est-ce dans un losange de cellule ?
+          const cx = cellules.findIndex((c0) => Math.abs(x - c0) <= 3);
+          if (cx < 0) continue;
+          p[i] = rvb[0];
+          p[i + 1] = rvb[1];
+          p[i + 2] = rvb[2];
+          if (cx >= remplis) {
+            p[i] = Math.round(p[i] * 0.3);
+            p[i + 1] = Math.round(p[i + 1] * 0.3);
+            p[i + 2] = Math.round(p[i + 2] * 0.3);
+          }
+        }
+      }
+      g.putImageData(d, 0, 0);
+      barresTeintees.set(cle, c);
+    }
+    return c;
   }
   function petit(nom, palette, cle = nom, variante = null) {
     let c = bitmaps.get(cle);
@@ -548,8 +597,13 @@ export function creerRendu(canvas) {
         else if (ev.type === 'blesse' && ev.montant > 3) geler(G.blesse);
       }
       if (ev.type === 'tiret') {
-        r.camKickCibleX = (ev.dx || 0) * MOUVEMENT.camera.chocTiret;
-        r.camKickCibleY = (ev.dy || 0) * MOUVEMENT.camera.chocTiret;
+        const force = MOUVEMENT.camera.chocTiret * (ev.mega ? 1.7 : 1);
+        r.camKickCibleX = (ev.dx || 0) * force;
+        r.camKickCibleY = (ev.dy || 0) * force;
+        if (ev.mega) {
+          r.secousse = Math.max(r.secousse, 7);
+          r.eclat = Math.max(r.eclat, 0.35);
+        }
       }
       switch (ev.type) {
         case 'degat':
@@ -2007,16 +2061,18 @@ export function creerRendu(canvas) {
       }
     }
     // Traînée du tiret
-    if (j.tiretActif > 0 && dt > 0) r.traces.push({ x: j.x, y: j.y, vie: 0.22, inclinaison, echelleX, echelleY, ...(perso?.pret ? imagePersonnage(j, temps) : {}) });
+    if (j.tiretActif > 0 && dt > 0) r.traces.push({ x: j.x, y: j.y, vie: j.tiretMega ? 0.28 : 0.22, mega: j.tiretMega, inclinaison, echelleX, echelleY, ...(perso?.pret ? imagePersonnage(j, temps) : {}) });
     let gardees = 0;
     for (const t of r.traces) {
       t.vie -= dt;
       if (t.vie <= 0) continue;
-      if (t.img) poserPersonnage(t.img, t.ancre, t.x, t.y, U.joueur.trainee, (t.vie / 0.22) * 0.5, t.miroir, t.inclinaison, t.echelleX, t.echelleY);
+      const vieTrace = t.mega ? 0.28 : 0.22;
+      const couleurTrace = t.mega ? '#ff4060' : U.joueur.trainee;
+      if (t.img) poserPersonnage(t.img, t.ancre, t.x, t.y, couleurTrace, (t.vie / vieTrace) * (t.mega ? 0.7 : 0.5), t.miroir, t.inclinaison, t.echelleX, t.echelleY);
       else {
         ctx.beginPath();
         disque(X(t.x), Y(t.y), L(j.r * (0.6 + t.vie * 2)));
-        remplir(U.joueur.trainee, (t.vie / 0.22) * 0.45);
+        remplir(couleurTrace, (t.vie / vieTrace) * (t.mega ? 0.7 : 0.45));
       }
       r.traces[gardees++] = t;
     }
@@ -2027,22 +2083,29 @@ export function creerRendu(canvas) {
       disque(cx, cy, L(j.r + 12));
       remplir(U.legendaires.fievre.couleur, 0.25 + Math.sin(temps * 20) * 0.1);
     }
-    // Deux témoins sous les pieds : charge prête, en recharge ou encore vide.
-    const largeurCharge = 8;
-    const espaceCharge = 3;
-    const largeurCharges = MOUVEMENT.tiret.charges * largeurCharge + (MOUVEMENT.tiret.charges - 1) * espaceCharge;
-    const xCharges = cx - largeurCharges / 2;
-    const yCharges = Y(j.y + 12) + 5;
+    // Barre de charge du dash : la jauge segmentée du pack Pixel UI 3
+    // (27×8, public/ui/jauge-*.png), posée sous les pieds et étirée à la
+    // largeur de deux charges. La piste vide et la piste pleine, teintée à la
+    // couleur de charge, se superposent comme dans le HUD (clip sur --p).
     const progressionCharge = j.tiretRecharge > 0 ? Math.max(0, 1 - j.tiretRecharge / j.tiretMax) : 0;
-    for (let i = 0; i < MOUVEMENT.tiret.charges; i++) {
-      const remplissage = i < j.tiretCharges ? 1 : i === j.tiretCharges ? progressionCharge : 0;
-      const x = xCharges + i * (largeurCharge + espaceCharge);
-      ctx.fillStyle = U.encre;
-      ctx.globalAlpha = 0.85;
-      ctx.fillRect(x - 1, yCharges - 1, largeurCharge + 2, 4);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = U.joueur.trainee;
-      ctx.fillRect(x, yCharges, Math.round(largeurCharge * remplissage), 2);
+    const chargeTotale = Math.min(1, (j.tiretCharges + progressionCharge) / MOUVEMENT.tiret.charges);
+    const passageMega = Math.max(0, Math.min(1, (chargeTotale - 0.5) * 2));
+    const couleurCharge = melanger(U.joueur.trainee, '#ff4060', passageMega);
+    const couleurEtincelle = melanger('#e5d1ff', '#ff9aa2', passageMega);
+    const dashPret = j.tiretCharges > 0 && j.tiretActif <= 0;
+    // Une charge suffit à faire monter les étincelles. Leur couleur suit la
+    // transition de la jauge, du violet au rouge à l'approche du méga-dash.
+    if (dashPret && dt > 0 && (r.megaEtincelle -= dt) <= 0 && r.particules.length < 600) {
+      r.megaEtincelle = alea(0.045, 0.09);
+      for (let i = 0; i < 2 && r.particules.length < 600; i++) {
+        const vie = alea(0.36, 0.62);
+        r.particules.push({ x: j.x + alea(-11, 11), y: j.y + alea(3, 12), vx: alea(-16, 16), vy: alea(-56, -28), r: alea(1.2, 2.1), vie, vieMax: vie, c: Math.random() < 0.3 ? couleurEtincelle : couleurCharge });
+      }
+    } else if (!dashPret) r.megaEtincelle = 0;
+    if (j.tiretMega) {
+      ctx.beginPath();
+      anneau(cx, cy, L(j.r + 11), 1, { tiret: 3, trou: 2, decalage: temps * 30 });
+      remplir('#ff4060', 0.8);
     }
     // Bouclier prêt : une bulle autour du joueur
     if (j.legendaires.bouclier > 0 && j.bouclierPret <= 0) {
@@ -2657,6 +2720,7 @@ export function creerRendu(canvas) {
       r.camKickCibleY = 0;
       r.vitesseJoueur = null;
       r.poussiereVirage = 0;
+      r.megaEtincelle = 0;
       r.gel = 0;
       r.depuisGel = 9;
       r.particules.length = 0;
