@@ -201,7 +201,7 @@ export const UNIVERS = {
   // `apercu` : agrandissement dans le menu de choix ; `repos` : animation montrée.
   personnages: {
     acier: {
-      nom: 'Chevalier d’acier',
+      nom: 'Dong Man',
       desc: 'Équilibré, sans point fort ni point faible.',
       apercu: 4,
       sprite: null, // = joueur.sprite (voir plus bas)
@@ -642,5 +642,5 @@ export const UNIVERS = {
   },
 };
 
-// Le chevalier d'acier est le personnage du joueur décrit plus haut.
+// Dong Man est le personnage du joueur décrit plus haut.
 UNIVERS.personnages.acier.sprite = UNIVERS.joueur.sprite;

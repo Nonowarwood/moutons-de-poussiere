@@ -39,9 +39,9 @@ Le jeu mêle action, survie et construction de personnage : les armes et bonus q
 
 ## Le héros
 
-<img src="public/sprites/freeknight/repos/frame_000.png" alt="Le chevalier d’acier" width="96" align="left">
+<img src="public/sprites/freeknight/repos/frame_000.png" alt="Dong Man, le chevalier d’acier" width="96" align="left">
 
-Tu commences avec le **chevalier d’acier**, un héros équilibré qui se bat au corps à corps. Fais évoluer son arme de départ, récupère des bonus et trouve les synergies qui te permettront de survivre toujours plus longtemps.
+Tu commences avec **Dong Man**, le chevalier d’acier : un héros équilibré qui se bat au corps à corps. Fais évoluer son arme de départ, récupère des bonus et trouve les synergies qui te permettront de survivre toujours plus longtemps.
 
 <br clear="left">
 

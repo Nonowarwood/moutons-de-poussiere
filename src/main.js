@@ -47,8 +47,8 @@ const debug = new URLSearchParams(location.search).has('debug');
     suite();
   });
 }
-// Choix du héros avant la partie (écran et personnages gardés, mais mis de
-// côté pour l'instant : on joue le chevalier d'acier). Passer à true pour le remettre.
+// choix du héros avant la partie (écran et personnages gardés, mais mis de
+// côté pour l'instant : on joue Dong Man). Passer à true pour le remettre.
 const CHOIX_HEROS = false;
 const heros = () => (CHOIX_HEROS ? sauvegarde.personnage : 'acier');
 const params = chargerParametres();
