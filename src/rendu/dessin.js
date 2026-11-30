@@ -1,5 +1,5 @@
 import { UNIVERS as U } from '../univers/actif.js';
-import { MOUVEMENT, VUE, FLASH_COUP } from '../jeu/regles.js';
+import { MOUVEMENT, VUE, FLASH_COUP, COULEURS_DASH, etatDash } from '../jeu/regles.js';
 import { TYPES } from '../jeu/ennemis.js';
 import { decorDans, maresDans } from '../jeu/monde.js';
 import { creerSol, hacher, tirerTuile } from './sol.js';
@@ -13,6 +13,16 @@ const TAU = Math.PI * 2;
 const alea = (a, b) => a + Math.random() * (b - a);
 const POLICE = '"Jersey 10", monospace';
 const couleurSource = (id) => (id === 'megaTiret' ? { couleur: '#ff4060' } : U.armes[id] || U.legendaires[id] || U.consommables?.[id] || { couleur: '#ffffff' }).couleur;
+
+// Réglages de l'aura de poussière aux pieds : distincte du fond ocre et plus dense à l'état prêt.
+const INDIC_DASH_PIEDS = Object.freeze({
+  cadenceNormale: 0.09, cadencePrete: 0.018,
+  vieMin: 0.28, vieMax: 0.48,
+  teintesNormales: ['#8d6948', '#a77b50'],
+  pale: COULEURS_DASH.pale, violet: COULEURS_DASH.violet, rouge: COULEURS_DASH.rouge,
+  paleCoeur: COULEURS_DASH.paleCoeur, violetCoeur: COULEURS_DASH.violetCoeur, rougeCoeur: COULEURS_DASH.rougeCoeur,
+  particulesAnneau: 22, vieAnneauMin: 0.34, vieAnneauMax: 0.52,
+});
 
 // Rendu 2D en 16 bits. Le monde est dessiné sur une petite toile (« basse
 // résolution ») où un pixel vaut un pixel du personnage, puis agrandie d'un
@@ -413,7 +423,7 @@ export function creerRendu(canvas) {
   // l, h : fenêtre (px CSS) ; f : pixels d'écran par pixel du jeu ; bl, bh :
   // taille de la toile basse ; px : pixels du jeu par px CSS ; z : pixels du
   // jeu par unité du monde ; ox, oy : où tombe l'origine du monde sur la toile.
-  const r = { l: 1, h: 1, dpr: 1, zoom: 1, f: 1, bl: 1, bh: 1, px: 1, z: 1, ox: 0, oy: 0, jx: 0, camX: null, camY: null, cameraJoueur: null, camKickX: 0, camKickY: 0, camKickCibleX: 0, camKickCibleY: 0, vitesseJoueur: null, poussiereVirage: 0, particules: [], nombres: [], traces: [], cadavres: [], eclats: [], enchant: 0, etincelle: 0, megaEtincelle: 0, lucioles: [], feuilles: [], explosions: [], gel: 0, depuisGel: 9, nuit: 0, temps: 0, debris: [], poussieres: [], roule: false, bouffee: 0, secousse: 0, rougeur: 0, eclat: 0 };
+  const r = { l: 1, h: 1, dpr: 1, zoom: 1, f: 1, bl: 1, bh: 1, px: 1, z: 1, ox: 0, oy: 0, jx: 0, camX: null, camY: null, cameraJoueur: null, camKickX: 0, camKickY: 0, camKickCibleX: 0, camKickCibleY: 0, vitesseJoueur: null, poussiereVirage: 0, particules: [], dashParticuleTemps: 0, dashChargesPrecedentes: null, nombres: [], traces: [], cadavres: [], eclats: [], enchant: 0, etincelle: 0, lucioles: [], feuilles: [], explosions: [], gel: 0, depuisGel: 9, nuit: 0, temps: 0, debris: [], poussieres: [], roule: false, bouffee: 0, secousse: 0, rougeur: 0, eclat: 0 };
   // Tous les personnages jouables sont chargés d'avance ; `perso` est celui de la partie.
   const persos = Object.fromEntries(Object.entries(U.personnages || {}).map(([id, u]) => [id, chargerPersonnage(u.sprite)]));
   // Couleurs d'armure du chevalier (U.joueur.couleurs) : le même sprite, chargé depuis un autre dossier.
@@ -1288,12 +1298,12 @@ export function creerRendu(canvas) {
       for (const s of etat.sanctuaires) if (!s.fait && !visible(s.x, s.y, -40)) fleche(versToile(s.x, s.y), U.sanctuaires[s.type].couleur);
       if (etat.chef && !visible(etat.chef.x, etat.chef.y, -etat.chef.r)) fleche(versToile(etat.chef.x, etat.chef.y), U.ennemis[etat.chef.type].couleur);
     }
-
     // On agrandit la toile basse à la taille de l'écran, sans lissage.
     ecranCtx.imageSmoothingEnabled = false;
     ecranCtx.drawImage(basse, 0, 0, r.bl * r.f, r.bh * r.f);
     if (etat) dessinerNombres(dt);
   }
+
 
   // Flèche au bord de l'écran vers un objet hors champ (en pixels du jeu).
   function fleche(p, couleur) {
@@ -2087,21 +2097,49 @@ export function creerRendu(canvas) {
     // (27×8, public/ui/jauge-*.png), posée sous les pieds et étirée à la
     // largeur de deux charges. La piste vide et la piste pleine, teintée à la
     // couleur de charge, se superposent comme dans le HUD (clip sur --p).
-    const progressionCharge = j.tiretRecharge > 0 ? Math.max(0, 1 - j.tiretRecharge / j.tiretMax) : 0;
-    const chargeTotale = Math.min(1, (j.tiretCharges + progressionCharge) / MOUVEMENT.tiret.charges);
-    const passageMega = Math.max(0, Math.min(1, (chargeTotale - 0.5) * 2));
-    const couleurCharge = melanger(U.joueur.trainee, '#ff4060', passageMega);
-    const couleurEtincelle = melanger('#e5d1ff', '#ff9aa2', passageMega);
-    const dashPret = j.tiretCharges > 0 && j.tiretActif <= 0;
-    // Une charge suffit à faire monter les étincelles. Leur couleur suit la
-    // transition de la jauge, du violet au rouge à l'approche du méga-dash.
-    if (dashPret && dt > 0 && (r.megaEtincelle -= dt) <= 0 && r.particules.length < 600) {
-      r.megaEtincelle = alea(0.045, 0.09);
-      for (let i = 0; i < 2 && r.particules.length < 600; i++) {
-        const vie = alea(0.36, 0.62);
-        r.particules.push({ x: j.x + alea(-11, 11), y: j.y + alea(3, 12), vx: alea(-16, 16), vy: alea(-56, -28), r: alea(1.2, 2.1), vie, vieMax: vie, c: Math.random() < 0.3 ? couleurEtincelle : couleurCharge });
+    // L'aura aux pieds reprend la palette partagée avec le HUD.
+    const { charges: chargesDash, pret: dashPret, couleur: couleurDashPret, megaPret } = etatDash(j);
+    const chargesPrecedentes = r.dashChargesPrecedentes;
+    if (dashPret && (chargesPrecedentes === null || chargesPrecedentes === 0 || chargesDash > chargesPrecedentes)) {
+      const couleur = couleurDashPret;
+      const coeur = megaPret ? INDIC_DASH_PIEDS.rougeCoeur : chargesDash === 1 ? INDIC_DASH_PIEDS.paleCoeur : INDIC_DASH_PIEDS.violetCoeur;
+      for (let i = 0; i < INDIC_DASH_PIEDS.particulesAnneau && r.particules.length < 600; i++) {
+        const angle = (i / INDIC_DASH_PIEDS.particulesAnneau) * TAU;
+        const vie = alea(INDIC_DASH_PIEDS.vieAnneauMin, INDIC_DASH_PIEDS.vieAnneauMax);
+        const couleurParticule = i % 4 === 0 ? coeur : couleur;
+        const vitesse = alea(34, 56);
+        const tailles = [1.7, 2.2, 2.8];
+        r.particules.push({
+          x: j.x + Math.cos(angle) * j.r * 0.82,
+          y: j.y + 10 + Math.sin(angle) * j.r * 0.42,
+          vx: Math.cos(angle) * vitesse, vy: Math.sin(angle) * vitesse * 0.55 - 9,
+          r: tailles[i % tailles.length], vie, vieMax: vie, c: couleurParticule,
+        });
       }
-    } else if (!dashPret) r.megaEtincelle = 0;
+    }
+    r.dashChargesPrecedentes = dashPret ? chargesDash : 0;
+    if (dt > 0) {
+      r.dashParticuleTemps -= dt;
+      const cadence = dashPret ? INDIC_DASH_PIEDS.cadencePrete : INDIC_DASH_PIEDS.cadenceNormale;
+      let tentatives = 0;
+      while (r.dashParticuleTemps <= 0 && r.particules.length < 600 && tentatives++ < 8) {
+        const vie = alea(INDIC_DASH_PIEDS.vieMin, INDIC_DASH_PIEDS.vieMax);
+        const couleur = dashPret
+          ? couleurDashPret
+          : INDIC_DASH_PIEDS.teintesNormales[Math.floor(Math.random() * INDIC_DASH_PIEDS.teintesNormales.length)];
+        const coeur = dashPret && Math.random() < 0.26;
+        const teinte = coeur
+          ? (megaPret ? INDIC_DASH_PIEDS.rougeCoeur : chargesDash === 1 ? INDIC_DASH_PIEDS.paleCoeur : INDIC_DASH_PIEDS.violetCoeur)
+          : couleur;
+        const tailles = dashPret ? [1.35, 1.9, 2.5] : [1.1, 1.45, 1.8];
+        r.particules.push({
+          x: j.x + alea(-j.r * 0.68, j.r * 0.68), y: j.y + alea(9, 14),
+          vx: alea(-13, 13), vy: alea(-24, -8), r: tailles[Math.floor(Math.random() * tailles.length)],
+          vie, vieMax: vie, c: teinte,
+        });
+        r.dashParticuleTemps += cadence;
+      }
+    }
     if (j.tiretMega) {
       ctx.beginPath();
       anneau(cx, cy, L(j.r + 11), 1, { tiret: 3, trou: 2, decalage: temps * 30 });
@@ -2720,7 +2758,8 @@ export function creerRendu(canvas) {
       r.camKickCibleY = 0;
       r.vitesseJoueur = null;
       r.poussiereVirage = 0;
-      r.megaEtincelle = 0;
+      r.dashParticuleTemps = 0;
+      r.dashChargesPrecedentes = null;
       r.gel = 0;
       r.depuisGel = 9;
       r.particules.length = 0;
