@@ -1,5 +1,5 @@
 <div align="center">
-  <h1><img src="docs/wordmark.png" alt="High Horse Dungeon — Browser Edition" width="620"></h1>
+  <img src="docs/screenshots/title.png" alt="Écran titre de High Horse Dungeon, au cœur d’une forêt d’automne" width="960">
   <p><strong>Mouton de poussière · roguelite d’action pixel art</strong></p>
   <p>Tiens 30 minutes. Bats le boss. Puis va le plus loin possible.</p>
   <p>
@@ -27,12 +27,20 @@ Le jeu mêle action, survie et construction de personnage : les armes et bonus q
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/title.png" alt="Menu titre, sur fond de forêt automnale"></td>
-    <td width="50%"><img src="docs/screenshots/gameplay.png" alt="Le chevalier affronte les monstres dans la forêt"></td>
+    <td width="50%"><img src="docs/screenshots/gameplay.png" alt="Dong Man affronte des slimes dans la forêt"></td>
+    <td width="50%"><img src="docs/screenshots/bestiary.png" alt="Bestiaire : ennemis et leurs caractéristiques"></td>
   </tr>
   <tr>
-    <td align="center"><strong>Le menu et son décor pixel art</strong></td>
-    <td align="center"><strong>Une partie : exploration, ennemis et améliorations</strong></td>
+    <td align="center"><strong>En pleine partie : exploration et combats</strong></td>
+    <td align="center"><strong>Le Bestiaire et ses dix ennemis</strong></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/shop.png" alt="Boutique : améliorations permanentes à débloquer"></td>
+    <td width="50%"><img src="docs/screenshots/statistics.png" alt="Statistiques : records et progression générale"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>La Boutique et ses améliorations permanentes</strong></td>
+    <td align="center"><strong>Les statistiques et les records</strong></td>
   </tr>
 </table>
 
