@@ -12,6 +12,12 @@
 
 [![Déploiement GitHub Pages](https://github.com/Nonowarwood/moutons-de-poussiere/actions/workflows/deploy.yml/badge.svg)](https://github.com/Nonowarwood/moutons-de-poussiere/actions/workflows/deploy.yml)
 
+<p align="center">
+  <img src="docs/no-ai-badge.png" alt="Panneau pixel art NO AI barré" width="144">
+</p>
+
+> Clin d’œil aux panneaux « No AI » : le jeu est, lui, presque entièrement développé avec de l’IA. La contradiction est volontaire.
+
 ## Le concept
 
 Dans une forêt aux couleurs d’automne, aide un chevalier à tenir face aux vagues de monstres. Gagne de l’expérience, améliore ton arsenal et prépare-toi pour le boss qui arrive à **30 minutes**. Si tu le bats, la partie continue en mode sans fin.
