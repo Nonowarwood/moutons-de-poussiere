@@ -134,7 +134,7 @@ function majJoueur(etat, dt) {
       j.tiretY = j.dirY;
       j.tiretVitesse = TIRET.vitesse * (1 + j.elan * TIRET.enchaine);
       if (l.fievre > 0) j.fievre = 3;
-      etat.evenements.push({ type: 'tiret', enchaine: j.elan > 0.15 });
+      etat.evenements.push({ type: 'tiret', dx: j.tiretX, dy: j.tiretY, enchaine: j.elan > 0.15 });
     }
   }
   // Le côté où il regarde : celui du dash, sinon celui où il va (s'il va assez de côté).

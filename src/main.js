@@ -557,7 +557,7 @@ function boucle(t) {
     }
   }
   // Gel d'impact : la partie s'arrête quelques images sur les gros coups.
-  const gelImpact = etat && mode === 'jeu' && !fige && rendu.gele(dt);
+  let gelImpact = etat && mode === 'jeu' && !fige && rendu.gele(dt);
   if (gelImpact) reste = 0;
   if (etat && mode === 'jeu' && !fige && !gelImpact) {
     etat.entree.x = entrees.x();
@@ -573,6 +573,11 @@ function boucle(t) {
       n++;
       vider();
       if (ouvrirSuivant()) {
+        reste = 0;
+        break;
+      }
+      if (rendu.enGel()) {
+        gelImpact = true;
         reste = 0;
         break;
       }
