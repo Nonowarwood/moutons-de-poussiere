@@ -70,6 +70,22 @@ export const MOUVEMENT = {
 };
 export const VITESSE_JOUEUR = MOUVEMENT.vitesse;
 
+// Palette commune des indicateurs de dash (joueur et HUD).
+export const COULEURS_DASH = Object.freeze({ pale: '#ead0ff', violet: '#c879f2', rouge: '#ed304b', paleCoeur: '#ffffff', violetCoeur: '#e6c0ff', rougeCoeur: '#ff8055' });
+
+// Palette selon la progression : une charge, deux charges, puis méga-dash.
+export const couleurDash = (charges, megaPret = false) =>
+  megaPret ? COULEURS_DASH.rouge : charges >= 2 ? COULEURS_DASH.violet : charges === 1 ? COULEURS_DASH.pale : null;
+
+// État commun aux indicateurs de dash (rendu du joueur et HUD).
+export const etatDash = (j) => {
+  const charges = Math.max(0, j.tiretCharges || 0);
+  const pret = charges > 0 && j.tiretActif <= 0;
+  // Dans le jeu, le méga-dash est prêt dès que ses deux charges le sont.
+  const megaPret = pret && charges >= MOUVEMENT.tiret.mega.charges;
+  return { charges, pret, megaPret, couleur: pret ? couleurDash(charges, megaPret) : null };
+};
+
 // Expérience à réunir pour passer du niveau n au niveau n + 1.
 export function xpPour(niveau) {
   return Math.round(4 + 4 * niveau + 0.42 * niveau * niveau + 0.004 * niveau ** 3);
