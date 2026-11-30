@@ -1,5 +1,5 @@
 import { UNIVERS as U } from '../univers/actif.js';
-import { VUE, FLASH_COUP } from '../jeu/regles.js';
+import { MOUVEMENT, VUE, FLASH_COUP } from '../jeu/regles.js';
 import { TYPES } from '../jeu/ennemis.js';
 import { decorDans, maresDans } from '../jeu/monde.js';
 import { creerSol, hacher, tirerTuile } from './sol.js';
@@ -12,7 +12,7 @@ import { assetUrl } from '../assets.js';
 const TAU = Math.PI * 2;
 const alea = (a, b) => a + Math.random() * (b - a);
 const POLICE = '"Jersey 10", monospace';
-const couleurSource = (id) => (U.armes[id] || U.legendaires[id] || U.consommables?.[id] || { couleur: '#ffffff' }).couleur;
+const couleurSource = (id) => (id === 'megaTiret' ? { couleur: '#ff4060' } : U.armes[id] || U.legendaires[id] || U.consommables?.[id] || { couleur: '#ffffff' }).couleur;
 
 // Rendu 2D en 16 bits. Le monde est dessiné sur une petite toile (« basse
 // résolution ») où un pixel vaut un pixel du personnage, puis agrandie d'un
@@ -413,7 +413,7 @@ export function creerRendu(canvas) {
   // l, h : fenêtre (px CSS) ; f : pixels d'écran par pixel du jeu ; bl, bh :
   // taille de la toile basse ; px : pixels du jeu par px CSS ; z : pixels du
   // jeu par unité du monde ; ox, oy : où tombe l'origine du monde sur la toile.
-  const r = { l: 1, h: 1, dpr: 1, zoom: 1, f: 1, bl: 1, bh: 1, px: 1, z: 1, ox: 0, oy: 0, jx: 0, particules: [], nombres: [], traces: [], cadavres: [], eclats: [], enchant: 0, etincelle: 0, lucioles: [], feuilles: [], explosions: [], gel: 0, depuisGel: 9, nuit: 0, temps: 0, debris: [], poussieres: [], roule: false, bouffee: 0, secousse: 0, rougeur: 0, eclat: 0 };
+  const r = { l: 1, h: 1, dpr: 1, zoom: 1, f: 1, bl: 1, bh: 1, px: 1, z: 1, ox: 0, oy: 0, jx: 0, camX: null, camY: null, cameraJoueur: null, camKickX: 0, camKickY: 0, camKickCibleX: 0, camKickCibleY: 0, vitesseJoueur: null, poussiereVirage: 0, particules: [], nombres: [], traces: [], cadavres: [], eclats: [], enchant: 0, etincelle: 0, megaEtincelle: 0, lucioles: [], feuilles: [], explosions: [], gel: 0, depuisGel: 9, nuit: 0, temps: 0, debris: [], poussieres: [], roule: false, bouffee: 0, secousse: 0, rougeur: 0, eclat: 0 };
   // Tous les personnages jouables sont chargés d'avance ; `perso` est celui de la partie.
   const persos = Object.fromEntries(Object.entries(U.personnages || {}).map(([id, u]) => [id, chargerPersonnage(u.sprite)]));
   // Couleurs d'armure du chevalier (U.joueur.couleurs) : le même sprite, chargé depuis un autre dossier.
@@ -461,6 +461,55 @@ export function creerRendu(canvas) {
       images.set(url, img);
     }
     return img.complete && img.naturalWidth ? img : null;
+  }
+  // Barre Pixel UI pack 3 : on découpe la première image de la rangée du haut
+  // de 06.png (le cadre complet à cinq losanges) et on la teinte. Les losanges
+  // remplis du pack sont clairs, les vides sombres : on teinte les clairs à la
+  // couleur de charge, et on garde les sombres (vides) tels quels.
+  const barresTeintees = new Map();
+  function barreDashTeintee(img, remplis, couleur) {
+    const cle = `${remplis}|${couleur}`;
+    let c = barresTeintees.get(cle);
+    if (!c) {
+      c = document.createElement('canvas');
+      c.width = 32;
+      c.height = 16;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.drawImage(img, 0, 0, 32, 16, 0, 0, 32, 16);
+      const d = g.getImageData(0, 0, 32, 16);
+      const p = d.data;
+      const rvb = versRvb(couleur);
+      // Les cinq losanges sont centrés sur les colonnes x ≈ 12,16,20,24,28
+      // (après les bordurures). On garde les losanges de rang < remplis clairs,
+      // les autres sombres : on ne touche qu'aux losanges alignés sur les
+      // cellules du pack.
+      const cellules = [11, 15, 19, 23, 27];
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 32; x++) {
+          const i = (y * 32 + x) * 4;
+          const a = p[i + 3];
+          if (!a) continue;
+          const clair = p[i] > 200 && p[i + 1] > 200 && p[i + 2] > 200;
+          const sombre = p[i] < 45 && p[i + 1] < 45 && p[i + 2] < 45;
+          if (!clair || sombre) continue;
+          // C'est un pixel clair ; est-ce dans un losange de cellule ?
+          const cx = cellules.findIndex((c0) => Math.abs(x - c0) <= 3);
+          if (cx < 0) continue;
+          p[i] = rvb[0];
+          p[i + 1] = rvb[1];
+          p[i + 2] = rvb[2];
+          if (cx >= remplis) {
+            p[i] = Math.round(p[i] * 0.3);
+            p[i + 1] = Math.round(p[i + 1] * 0.3);
+            p[i + 2] = Math.round(p[i + 2] * 0.3);
+          }
+        }
+      }
+      g.putImageData(d, 0, 0);
+      barresTeintees.set(cle, c);
+    }
+    return c;
   }
   function petit(nom, palette, cle = nom, variante = null) {
     let c = bitmaps.get(cle);
@@ -546,6 +595,15 @@ export function creerRendu(canvas) {
         else if (ev.type === 'coupChef') geler(G.coupChef);
         else if (ev.type === 'bombe') geler(G.bombe);
         else if (ev.type === 'blesse' && ev.montant > 3) geler(G.blesse);
+      }
+      if (ev.type === 'tiret') {
+        const force = MOUVEMENT.camera.chocTiret * (ev.mega ? 1.7 : 1);
+        r.camKickCibleX = (ev.dx || 0) * force;
+        r.camKickCibleY = (ev.dy || 0) * force;
+        if (ev.mega) {
+          r.secousse = Math.max(r.secousse, 7);
+          r.eclat = Math.max(r.eclat, 0.35);
+        }
       }
       switch (ev.type) {
         case 'degat':
@@ -1116,9 +1174,6 @@ export function creerRendu(canvas) {
     r.temps = temps;
     r.dt = dt;
     const j = etat?.joueur;
-    const camX = j ? j.x : temps * 22;
-    const camY = j ? j.y : temps * 9;
-    r.jx = camX;
     // En temps réel : pendant un menu (jeu en pause), la secousse s'éteint quand même
     const reel = Math.min(0.1, Math.max(0, temps - (r.tAvant ?? temps)));
     r.tAvant = temps;
@@ -1127,17 +1182,48 @@ export function creerRendu(canvas) {
       if (r.secousse < 0.15) r.secousse = 0;
       r.rougeur *= Math.exp(-5 * reel);
       r.eclat *= Math.exp(-6 * reel);
+      const retourChoc = Math.exp(-reel / MOUVEMENT.camera.retourChoc);
+      const reponseChoc = 1 - Math.exp(-reel / MOUVEMENT.camera.reponseChoc);
+      r.camKickCibleX *= retourChoc;
+      r.camKickCibleY *= retourChoc;
+      r.camKickX += (r.camKickCibleX - r.camKickX) * reponseChoc;
+      r.camKickY += (r.camKickCibleY - r.camKickY) * reponseChoc;
     }
+    let avanceX = j ? j.vx * MOUVEMENT.camera.anticipation : 0;
+    let avanceY = j ? j.vy * MOUVEMENT.camera.anticipation : 0;
+    const avance = Math.hypot(avanceX, avanceY);
+    if (avance > MOUVEMENT.camera.anticipationMax) {
+      const ratio = MOUVEMENT.camera.anticipationMax / avance;
+      avanceX *= ratio;
+      avanceY *= ratio;
+    }
+    const cibleX = j ? j.x + avanceX : temps * 22;
+    const cibleY = j ? j.y + avanceY : temps * 9;
+    const dtCamera = Math.min(j ? dt : reel, MOUVEMENT.camera.pasMax);
+    if (r.camX === null || r.camY === null || r.cameraJoueur !== !!j) {
+      r.camX = cibleX;
+      r.camY = cibleY;
+      r.cameraJoueur = !!j;
+    } else if (dtCamera > 0) {
+      const lissage = 1 - Math.exp(-dtCamera / MOUVEMENT.camera.lissage);
+      r.camX += (cibleX - r.camX) * lissage;
+      r.camY += (cibleY - r.camY) * lissage;
+    }
+    const camX = r.camX;
+    const camY = r.camY;
+    const vueX = camX + r.camKickX;
+    const vueY = camY + r.camKickY;
+    r.jx = j ? j.x : camX;
     const z = r.z;
     const tremble = r.secousse && options.secousses;
     const sx = tremble ? Math.round(alea(-1, 1) * r.secousse * r.px) : 0;
     const sy = tremble ? Math.round(alea(-1, 1) * r.secousse * r.px) : 0;
-    r.ox = Math.round(r.bl / 2 - camX * z) + sx;
-    r.oy = Math.round(r.bh / 2 - camY * z) + sy;
-    const x0 = camX - r.bl / 2 / z - 40;
-    const x1 = camX + r.bl / 2 / z + 40;
-    const y0 = camY - r.bh / 2 / z - 40;
-    const y1 = camY + r.bh / 2 / z + 40;
+    r.ox = Math.round(r.bl / 2 - vueX * z) + sx;
+    r.oy = Math.round(r.bh / 2 - vueY * z) + sy;
+    const x0 = vueX - r.bl / 2 / z - 40;
+    const x1 = vueX + r.bl / 2 / z + 40;
+    const y0 = vueY - r.bh / 2 / z - 40;
+    const y1 = vueY + r.bh / 2 / z + 40;
     const visible = (x, y, m) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m;
 
     ctx.imageSmoothingEnabled = false;
@@ -1934,6 +2020,22 @@ export function creerRendu(canvas) {
 
   function dessinerJoueur(etat, temps, dt) {
     const j = etat.joueur;
+    const vitesse = Math.hypot(j.vx, j.vy);
+    const vitesseMax = Math.max(1, j.vitesse * j.mod.vitesse);
+    const vitesseAvant = r.vitesseJoueur ?? vitesse;
+    const acceleration = dt > 0 ? (vitesse - vitesseAvant) / dt : 0;
+    const depart = j.bouge && j.tiretActif <= 0 ? Math.max(0, Math.min(1, acceleration / MOUVEMENT.animation.accelerationMax)) : 0;
+    const arret = !j.bouge && j.tiretActif <= 0 && j.elan < 0.1 ? Math.max(0, Math.min(1, -acceleration / MOUVEMENT.animation.freinageMax)) : 0;
+    const virage = j.bouge && vitesse > vitesseMax * 0.45 ? (j.vx * j.dirY - j.vy * j.dirX) / vitesse : 0;
+    const inclinaison = Math.max(-1, Math.min(1, virage)) * MOUVEMENT.animation.inclinaison;
+    const echelleX = 1 + depart * MOUVEMENT.animation.etirement - arret * MOUVEMENT.animation.etirement * 0.75;
+    const echelleY = 1 - depart * MOUVEMENT.animation.etirement * 0.55 + arret * MOUVEMENT.animation.etirement * 0.75;
+    r.vitesseJoueur = vitesse;
+    r.poussiereVirage = Math.max(0, r.poussiereVirage - dt);
+    if (dt > 0 && j.bouge && j.tiretActif <= 0 && vitesse > vitesseMax * 0.55 && Math.abs(virage) > MOUVEMENT.animation.seuilVirage && r.poussiereVirage <= 0) {
+      souffler(U.poussiere?.roulade?.trainee, j.x, j.y + 12, j.vx || j.dirX, POUSSIERE_JOUEUR);
+      r.poussiereVirage = MOUVEMENT.animation.poussiereVirage;
+    }
     // De quel côté regarde le personnage (vue de profil)
     r.regardGauche = j.cote < 0; // décidé par la mécanique (c'est aussi le côté du coup de poing)
     pixels();
@@ -1959,16 +2061,18 @@ export function creerRendu(canvas) {
       }
     }
     // Traînée du tiret
-    if (j.tiretActif > 0 && dt > 0) r.traces.push({ x: j.x, y: j.y, vie: 0.22, ...(perso?.pret ? imagePersonnage(j, temps) : {}) });
+    if (j.tiretActif > 0 && dt > 0) r.traces.push({ x: j.x, y: j.y, vie: j.tiretMega ? 0.28 : 0.22, mega: j.tiretMega, inclinaison, echelleX, echelleY, ...(perso?.pret ? imagePersonnage(j, temps) : {}) });
     let gardees = 0;
     for (const t of r.traces) {
       t.vie -= dt;
       if (t.vie <= 0) continue;
-      if (t.img) poserPersonnage(t.img, t.ancre, t.x, t.y, U.joueur.trainee, (t.vie / 0.22) * 0.5, t.miroir);
+      const vieTrace = t.mega ? 0.28 : 0.22;
+      const couleurTrace = t.mega ? '#ff4060' : U.joueur.trainee;
+      if (t.img) poserPersonnage(t.img, t.ancre, t.x, t.y, couleurTrace, (t.vie / vieTrace) * (t.mega ? 0.7 : 0.5), t.miroir, t.inclinaison, t.echelleX, t.echelleY);
       else {
         ctx.beginPath();
         disque(X(t.x), Y(t.y), L(j.r * (0.6 + t.vie * 2)));
-        remplir(U.joueur.trainee, (t.vie / 0.22) * 0.45);
+        remplir(couleurTrace, (t.vie / vieTrace) * (t.mega ? 0.7 : 0.45));
       }
       r.traces[gardees++] = t;
     }
@@ -1979,18 +2083,29 @@ export function creerRendu(canvas) {
       disque(cx, cy, L(j.r + 12));
       remplir(U.legendaires.fievre.couleur, 0.25 + Math.sin(temps * 20) * 0.1);
     }
-    // Recharge du dash : une petite barre sous les pieds qui se remplit
-    // (la vie est en haut de l'écran : la place est libre)
-    if (j.tiretRecharge > 0) {
-      const lb = 22;
-      const bx = cx - lb / 2;
-      const by = Y(j.y + 12) + 5;
-      ctx.fillStyle = U.encre;
-      ctx.globalAlpha = 0.85;
-      ctx.fillRect(bx - 1, by - 1, lb + 2, 4);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = U.joueur.trainee;
-      ctx.fillRect(bx, by, Math.round(lb * (1 - j.tiretRecharge / j.tiretMax)), 2);
+    // Barre de charge du dash : la jauge segmentée du pack Pixel UI 3
+    // (27×8, public/ui/jauge-*.png), posée sous les pieds et étirée à la
+    // largeur de deux charges. La piste vide et la piste pleine, teintée à la
+    // couleur de charge, se superposent comme dans le HUD (clip sur --p).
+    const progressionCharge = j.tiretRecharge > 0 ? Math.max(0, 1 - j.tiretRecharge / j.tiretMax) : 0;
+    const chargeTotale = Math.min(1, (j.tiretCharges + progressionCharge) / MOUVEMENT.tiret.charges);
+    const passageMega = Math.max(0, Math.min(1, (chargeTotale - 0.5) * 2));
+    const couleurCharge = melanger(U.joueur.trainee, '#ff4060', passageMega);
+    const couleurEtincelle = melanger('#e5d1ff', '#ff9aa2', passageMega);
+    const dashPret = j.tiretCharges > 0 && j.tiretActif <= 0;
+    // Une charge suffit à faire monter les étincelles. Leur couleur suit la
+    // transition de la jauge, du violet au rouge à l'approche du méga-dash.
+    if (dashPret && dt > 0 && (r.megaEtincelle -= dt) <= 0 && r.particules.length < 600) {
+      r.megaEtincelle = alea(0.045, 0.09);
+      for (let i = 0; i < 2 && r.particules.length < 600; i++) {
+        const vie = alea(0.36, 0.62);
+        r.particules.push({ x: j.x + alea(-11, 11), y: j.y + alea(3, 12), vx: alea(-16, 16), vy: alea(-56, -28), r: alea(1.2, 2.1), vie, vieMax: vie, c: Math.random() < 0.3 ? couleurEtincelle : couleurCharge });
+      }
+    } else if (!dashPret) r.megaEtincelle = 0;
+    if (j.tiretMega) {
+      ctx.beginPath();
+      anneau(cx, cy, L(j.r + 11), 1, { tiret: 3, trou: 2, decalage: temps * 30 });
+      remplir('#ff4060', 0.8);
     }
     // Bouclier prêt : une bulle autour du joueur
     if (j.legendaires.bouclier > 0 && j.bouclierPret <= 0) {
@@ -2024,8 +2139,8 @@ export function creerRendu(canvas) {
       }
     }
     const clignote = j.intouchable > 0 ? (Math.sin(temps * 50) > 0 ? 0.45 : 0.85) : 1;
-    if (avecImages) dessinerPersonnage(j, temps, clignote);
-    else dessinerRond(j, clignote);
+    if (avecImages) dessinerPersonnage(j, temps, clignote, inclinaison, echelleX, echelleY);
+    else dessinerRond(j, clignote, inclinaison, echelleX, echelleY);
     // Objets à usage limité : ils tournent autour de lui (sans jamais le cacher).
     dessinerObjetsTenus(j.objets, j);
     // (La vie est affichée dans le HUD, à gauche.)
@@ -2100,16 +2215,16 @@ export function creerRendu(canvas) {
     if (perso.type === 'grille') {
       // Vue de profil : on regarde à gauche ou à droite (image retournée).
       const m = sp.modele;
-      const tiret = j.tiretActif > 0 || (j.tiretRecharge > 0 && j.tiretMax - j.tiretRecharge < 0.25);
+      const tiret = j.tiretActif > 0 || j.depuisTiret < 0.25;
       const nom = tiret ? 'tiret' : j.bouge ? 'marche' : 'arret';
       const liste = perso.animations[nom];
       return { img: liste[Math.floor(temps * m.animations[nom].fps) % liste.length], ancre: m.ancre, miroir: r.regardGauche };
     }
     const glissade = sp.animations.glissade;
-    const depuisTiret = j.tiretMax - j.tiretRecharge;
+    const depuisTiret = j.depuisTiret;
     if (sp.profil) {
       const miroir = r.regardGauche;
-      if (glissade && j.tiretRecharge > 0 && depuisTiret < glissade.duree) {
+      if (glissade && depuisTiret < glissade.duree) {
         const liste = perso.animations.glissade;
         return { img: liste[Math.min(liste.length - 1, Math.floor((depuisTiret / glissade.duree) * liste.length))], ancre: sp.ancreAnimation, miroir };
       }
@@ -2126,7 +2241,7 @@ export function creerRendu(canvas) {
     }
     let img;
     let ancre = sp.ancreAnimation;
-    if (glissade && j.tiretRecharge > 0 && depuisTiret < glissade.duree) {
+    if (glissade && depuisTiret < glissade.duree) {
       const liste = perso.animations.glissade[directionDe(j.tiretX, j.tiretY)];
       img = liste[Math.min(liste.length - 1, Math.floor((depuisTiret / glissade.duree) * liste.length))];
     } else if (j.bouge && perso.animations.marche) {
@@ -2142,19 +2257,18 @@ export function creerRendu(canvas) {
   // Dessine une image du personnage à sa taille réelle (un pixel d'image =
   // un pixel du jeu), les pieds sous le point (x, y + 12) du joueur ;
   // miroir : retournée pour regarder vers la gauche.
-  function poserPersonnage(img, ancre, x, y, teinteCouleur = null, alpha = 1, miroir = false) {
-    const ax = miroir ? img.width - ancre[0] : ancre[0];
-    const px = X(x) - ax;
-    const py = Y(y + 12) - ancre[1];
+  function poserPersonnage(img, ancre, x, y, teinteCouleur = null, alpha = 1, miroir = false, angle = 0, echelleX = 1, echelleY = 1) {
+    const ax = ancre[0];
+    const px = X(x);
+    const py = Y(y + 12);
     const source = teinteCouleur ? teinte(img, teinteCouleur) : img;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = alpha;
-    if (miroir) {
-      ctx.translate(px + img.width, py);
-      ctx.scale(-1, 1);
-      ctx.drawImage(source, 0, 0);
-    } else ctx.drawImage(source, px, py);
+    ctx.translate(px, py);
+    ctx.rotate(angle);
+    ctx.scale(miroir ? -echelleX : echelleX, echelleY);
+    ctx.drawImage(source, -ax, -ancre[1]);
     ctx.restore();
   }
 
@@ -2187,7 +2301,7 @@ export function creerRendu(canvas) {
     return toileReflet;
   }
 
-  function dessinerPersonnage(j, temps, alpha) {
+  function dessinerPersonnage(j, temps, alpha, angle = 0, echelleX = 1, echelleY = 1) {
     const { img, ancre, miroir } = imagePersonnage(j, temps);
     const e = r.enchant;
     const E = U.enchantement;
@@ -2197,40 +2311,44 @@ export function creerRendu(canvas) {
       const souffle = 0.75 + 0.25 * Math.sin(temps * 3);
       const a = Math.min(1, (e - 1) * 0.45) * souffle * alpha;
       const coul = e >= 5 ? E.or : E.couleur;
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) poserPersonnage(img, ancre, j.x + dx * u, j.y + dy * u, coul, a, miroir);
-      if (e > 3) for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]]) poserPersonnage(img, ancre, j.x + dx * u, j.y + dy * u, coul, a * Math.min(1, e - 3) * 0.45, miroir);
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) poserPersonnage(img, ancre, j.x + dx * u, j.y + dy * u, coul, a, miroir, angle, echelleX, echelleY);
+      if (e > 3) for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]]) poserPersonnage(img, ancre, j.x + dx * u, j.y + dy * u, coul, a * Math.min(1, e - 3) * 0.45, miroir, angle, echelleX, echelleY);
     }
-    poserPersonnage(img, ancre, j.x, j.y, null, alpha, miroir);
+    poserPersonnage(img, ancre, j.x, j.y, null, alpha, miroir, angle, echelleX, echelleY);
     if (e > 0) {
       ctx.globalCompositeOperation = 'lighter';
-      poserPersonnage(reflet(img, temps, e, e >= 5 ? E.or : E.couleur), ancre, j.x, j.y, null, Math.min(0.85, 0.25 + e * 0.15) * alpha, miroir);
+      poserPersonnage(reflet(img, temps, e, e >= 5 ? E.or : E.couleur), ancre, j.x, j.y, null, Math.min(0.85, 0.25 + e * 0.15) * alpha, miroir, angle, echelleX, echelleY);
       ctx.globalCompositeOperation = 'source-over';
     }
     // Touché : blanc d'abord (0,2 s de blessure au total), puis sa teinte de blessure
-    if (j.blesse > 0.2 - FC.joueur) poserPersonnage(img, ancre, j.x, j.y, FC.couleur, alpha, miroir);
-    else if (j.blesse > 0) poserPersonnage(img, ancre, j.x, j.y, U.joueur.blesse, 0.6 * alpha, miroir);
+    if (j.blesse > 0.2 - FC.joueur) poserPersonnage(img, ancre, j.x, j.y, FC.couleur, alpha, miroir, angle, echelleX, echelleY);
+    else if (j.blesse > 0) poserPersonnage(img, ancre, j.x, j.y, U.joueur.blesse, 0.6 * alpha, miroir, angle, echelleX, echelleY);
   }
 
   // Sans images : le joueur est un rond avec deux yeux.
-  function dessinerRond(j, alpha) {
+  function dessinerRond(j, alpha, angle = 0, echelleX = 1, echelleY = 1) {
     const cx = X(j.x);
     const cy = Y(j.y);
     const R = L(j.r);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.scale(echelleX, echelleY);
     ctx.globalAlpha = alpha;
     ctx.beginPath();
-    disque(cx, cy, R);
+    disque(0, 0, R);
     ctx.fillStyle = U.joueur.contour;
     ctx.fill();
     ctx.beginPath();
-    disque(cx, cy, R - 1);
+    disque(0, 0, R - 1);
     ctx.fillStyle = j.blesse > 0 ? U.joueur.blesse : U.joueur.couleur;
     ctx.fill();
     ctx.fillStyle = U.encre;
-    const ex = cx + Math.round(j.dirX * 2);
-    const ey = cy + Math.round(j.dirY * 2) - 1;
+    const ex = Math.round(j.dirX * 2);
+    const ey = Math.round(j.dirY * 2) - 1;
     ctx.fillRect(ex - 3, ey, 1, 2);
     ctx.fillRect(ex + 2, ey, 1, 2);
-    ctx.globalAlpha = 1;
+    ctx.restore();
   }
 
   function dessinerArmes(etat, visible, temps) {
@@ -2568,6 +2686,9 @@ export function creerRendu(canvas) {
   return {
     evenements,
     dessiner,
+    enGel() {
+      return r.gel > 0;
+    },
     // Gel d'impact en cours ? (décompte en temps réel)
     gele(dt) {
       r.depuisGel += dt;
@@ -2590,6 +2711,18 @@ export function creerRendu(canvas) {
       if (!options.nombres) r.nombres.length = 0;
     },
     reinitialiser() {
+      r.camX = null;
+      r.camY = null;
+      r.cameraJoueur = null;
+      r.camKickX = 0;
+      r.camKickY = 0;
+      r.camKickCibleX = 0;
+      r.camKickCibleY = 0;
+      r.vitesseJoueur = null;
+      r.poussiereVirage = 0;
+      r.megaEtincelle = 0;
+      r.gel = 0;
+      r.depuisGel = 9;
       r.particules.length = 0;
       r.nombres.length = 0;
       r.traces.length = 0;

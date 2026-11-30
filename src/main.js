@@ -467,6 +467,10 @@ function surTouche(code, ev) {
     etat.entree.tiret = true;
     return;
   }
+  if (code === 'KeyR' && !ev.ctrlKey && !ev.metaKey) {
+    etat.entree.megaTiret = true;
+    return;
+  }
   if (code === 'KeyE') {
     etat.entree.utiliser = true; // utiliser l'objet (le premier qui tourne autour du joueur)
     return;
@@ -557,7 +561,7 @@ function boucle(t) {
     }
   }
   // Gel d'impact : la partie s'arrête quelques images sur les gros coups.
-  const gelImpact = etat && mode === 'jeu' && !fige && rendu.gele(dt);
+  let gelImpact = etat && mode === 'jeu' && !fige && rendu.gele(dt);
   if (gelImpact) reste = 0;
   if (etat && mode === 'jeu' && !fige && !gelImpact) {
     etat.entree.x = entrees.x();
@@ -573,6 +577,11 @@ function boucle(t) {
       n++;
       vider();
       if (ouvrirSuivant()) {
+        reste = 0;
+        break;
+      }
+      if (rendu.enGel()) {
+        gelImpact = true;
         reste = 0;
         break;
       }
