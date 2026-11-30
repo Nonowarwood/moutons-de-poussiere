@@ -1,0 +1,20 @@
+{
+  "name": "moutons-de-poussiere",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "simuler": "node scripts/simuler.mjs"
+  },
+  "devDependencies": {
+    "vite": "6.4.6"
+  },
+  "dependencies": {
+    "@fontsource/jacquard-12": "^5.3.0",
+    "@fontsource/jacquard-24": "^5.3.0",
+    "@fontsource/jersey-10": "^5.3.0"
+  }
+}

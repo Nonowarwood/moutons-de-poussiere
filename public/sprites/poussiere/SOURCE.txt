@@ -1,0 +1,6 @@
+Poussière et fumée : deux packs gratuits téléchargés par Noah (29 nov. 2026), copiés tels quels.
+« Smoke Effect 01 » :  Smoke VFX 1 → elan.png, Smoke VFX 2 → nuage.png, Smoke VFX3 → bouffee.png
+« Smoke N Dust 03 » :  VFX 1 → derapage.png, VFX 2 → giclee.png, VFX 3 → giclee-courte.png,
+                        VFX 4 → volute.png, VFX 5 → petite-giclee.png
+Planches en une ligne ; taille des cases, nombre d'images et point au sol dans src/univers/prototype.js (poussiere).
+Les fumées orientées (elan, giclee, derapage…) filent vers la droite dans la planche.

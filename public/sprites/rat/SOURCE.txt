@@ -1,0 +1,4 @@
+Rat : « RatPack_v1-00 » (pack gratuit téléchargé par Noah, même format que le Zombie Pack), version brune (2_Brown,
+dont les fichiers s'appellent pourtant Rat_Gray_*). Planches de 6 images de 64 × 64, rat tourné vers la gauche.
+marche.png = Rat_Gray_Run (la course) ; mort.png = Rat_Gray_Dead.
+Le pack a aussi une version grise (1_Gray) et blanche (3_White), et Idle, Walk, Attack, Hurt, Sniff, Stand.

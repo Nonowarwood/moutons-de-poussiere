@@ -1,0 +1,5 @@
+« Olde Tome » (police pixel gothique, 22 px par cadratin), installée par Noah le 29 nov. 2026.
+Licence dans le fichier : « (c) … You have the permission ».
+Ses chiffres (0-9) sont vides : le jeu les laisse à Jersey 10 (unicode-range dans src/style.css).
+« Fibberish » v1.0, Nathan Scott (2021), CC BY 3.0 — choisie par Noah le 29 nov. 2026.
+fibberish-fr.ttf = l'originale + accents français et quelques signes (« » ’ … — → × −), dessinés au pixel par scripts/fibberish-accents.py.

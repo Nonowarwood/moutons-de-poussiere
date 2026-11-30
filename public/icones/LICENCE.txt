@@ -1,0 +1,14 @@
+Icônes : « 496 pixel art icons for medieval/fantasy RPG »
+Auteur : Henrique Lazarini (7Soul1)
+Source : https://opengameart.org/node/39455
+Licence : CC0 (domaine public) — utilisation libre, sans obligation de crédit.
+tir-orbe.png et rafale-orbe.png : S_Axe06 et S_Axe05 de ce pack, recolorées en rose.
+
+boomerang.png : « Almost Weapons Icons » de Fleurman (24 × 24), avec un contour ajouté.
+Source : https://opengameart.org/node/77730 (repris dans https://opengameart.org/content/cc0-ranged-icons)
+Licence : CC0 (domaine public).
+
+piece-14.png : dessinée pour le jeu.
+
+aimant.png : dessinée pour le jeu (scripts/icones-dessinees.py).
+trefle-dore.png : I_Clover du pack de 7Soul1, passé à l’or (scripts/icones-dessinees.py).

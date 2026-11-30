@@ -1,0 +1,3057 @@
+/* Menus — pièces des packs « Pixel UI pack 3 », « Tiny Wonder UI » et
+   « Retro Pixel Ribbons » (public/ui/, découpées par scripts/extraire-ui.py),
+   toujours à 2 pixels d'écran par pixel, sans lissage. Polices : Jacquard pour
+   les grands titres, Jersey pour tout le reste (20 / 30 / 40 px). */
+
+:root {
+  --contour-fin: 2px 2px 0 var(--noir);
+  --voile: rgba(8, 5, 10, 0.78);
+}
+
+/* ---------- Pièces ---------- */
+img.ui {
+  zoom: 2;
+  image-rendering: pixelated;
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+}
+img.ui.ico-btn {
+  margin: 0 -2px;
+}
+img.ui.mini {
+  zoom: 1;
+  width: 18px;
+  height: auto;
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+.ico-piece.grande {
+  width: 28px;
+  height: 28px;
+  background-size: 28px 28px;
+}
+kbd {
+  font-family: var(--texte);
+  font-size: 20px;
+  line-height: 18px;
+  display: inline-block;
+  min-width: 22px;
+  text-align: center;
+  padding: 0 4px 2px;
+  color: var(--parchemin);
+  text-shadow: none;
+  background: var(--pierre-3) padding-box;
+  border: 2px solid;
+  border-image: var(--cadre-pierre) 2 / 2px stretch;
+}
+
+/* ---------- Calques ---------- */
+#ecran {
+  position: fixed;
+  inset: 0;
+  background: none;
+  padding: 0;
+  display: block;
+}
+.calque {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow: auto;
+  background: var(--voile);
+}
+.calque.voile-leger {
+  background: rgba(8, 5, 10, 0.62);
+}
+.calque.voile-titre {
+  background: radial-gradient(ellipse at 50% 45%, rgba(8, 5, 10, 0.35) 0%, rgba(8, 5, 10, 0.78) 70%, rgba(8, 5, 10, 0.92) 100%);
+}
+.calque.modale {
+  background: rgba(8, 5, 10, 0.6);
+  z-index: 2;
+}
+.calque > * {
+  animation: arrivee 0.18s steps(3) both;
+}
+@keyframes arrivee {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+
+/* ---------- Panneaux et rubans ---------- */
+.panneau {
+  border: 10px solid transparent;
+  border-image: url('/ui/cadre-or.png') 6 / 12px stretch;
+  image-rendering: pixelated;
+  background: var(--pierre) padding-box;
+  background-image: linear-gradient(#2b2233 0 20%, #272030 20% 45%, #231c2b 45% 70%, #1f1826 70%);
+  padding: 16px 22px;
+  text-align: left;
+}
+.panneau-creux {
+  border: 10px solid transparent;
+  border-image: url('/ui/cadre-acier.png') 6 / 12px stretch;
+  image-rendering: pixelated;
+  background: var(--pierre-sombre) padding-box;
+  padding: 12px 16px;
+}
+/* Ruban en arche (pack « Retro Pixel Ribbons ») : moitié gauche, colonne
+   centrale répétée sur la largeur du texte, moitié droite. --e : taille d'un
+   pixel du ruban (2 ou 3 pixels d'écran). La bande fait 16 pixels de haut,
+   les queues pendent dessous. */
+.ruban {
+  --e: 2;
+  --rg: url('/ui/arche-sang-g.png');
+  --rm: url('/ui/arche-sang-m.png');
+  --rd: url('/ui/arche-sang-d.png');
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  display: inline-flex;
+  align-items: stretch;
+  height: calc(32px * var(--e));
+  white-space: nowrap;
+  font-family: var(--texte);
+  font-weight: normal;
+  font-size: 33.333px; /* 2,5 px par pixel de Fibberish */
+  color: var(--parchemin);
+  text-shadow: var(--contour-fin);
+}
+.ruban::before,
+.ruban::after {
+  content: '';
+  flex: none;
+  image-rendering: pixelated;
+}
+.ruban::before {
+  width: calc(39px * var(--e));
+  background: var(--rg) 0 0 / 100% 100% no-repeat;
+}
+.ruban::after {
+  width: calc(40px * var(--e));
+  background: var(--rd) 0 0 / 100% 100% no-repeat;
+}
+.ruban span {
+  display: block;
+  min-width: 40px;
+  padding-top: calc(1px * var(--e));
+  line-height: calc(14px * var(--e));
+  text-align: center;
+  background: var(--rm) 0 0 / calc(1px * var(--e)) 100% repeat-x;
+  image-rendering: pixelated;
+}
+.ruban-grand {
+  --e: 3;
+  font-family: var(--titre);
+  font-size: 40px;
+  color: var(--or-clair);
+  text-shadow: 3px 3px 0 var(--noir);
+}
+.ruban-grand span {
+  position: relative;
+  top: -2px;
+  min-width: 60px;
+}
+.ruban-or {
+  --rg: url('/ui/arche-or-g.png');
+  --rm: url('/ui/arche-or-m.png');
+  --rd: url('/ui/arche-or-d.png');
+  color: #3a2208;
+  text-shadow: 0 2px 0 rgba(255, 240, 190, 0.55);
+}
+.ruban-pierre {
+  --rg: url('/ui/arche-pierre-g.png');
+  --rm: url('/ui/arche-pierre-m.png');
+  --rd: url('/ui/arche-pierre-d.png');
+}
+.intertitre {
+  margin: 14px 0 8px;
+  font-family: var(--texte);
+  font-weight: normal;
+  font-size: 33.333px; /* 2,5 px par pixel de Fibberish */
+  line-height: 1;
+  color: var(--or);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.intertitre::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--or-fonce) 0 6px, transparent 6px 10px);
+}
+.intertitre:first-child {
+  margin-top: 0;
+}
+.sous {
+  margin: 4px 0 14px;
+  color: var(--parchemin-doux);
+  text-align: center;
+}
+.sous b {
+  color: var(--or-clair);
+  font-weight: normal;
+}
+.vide {
+  color: var(--gris);
+}
+
+/* ---------- Boutons ---------- */
+.btn {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px;
+  border: 12px solid transparent;
+  border-image: url('/ui/bouton-acier.png') 6 fill / 12px stretch;
+  image-rendering: pixelated;
+  font-family: var(--texte);
+  font-size: 33.333px; /* 2,5 px par pixel de Fibberish */
+  line-height: 20px;
+  white-space: nowrap;
+  color: var(--parchemin);
+  text-shadow: var(--contour-fin);
+}
+.btn-sang {
+  border-image-source: url('/ui/bouton-sang.png');
+}
+.btn.sel {
+  border-image-source: url('/ui/bouton-or.png');
+  color: #fff6dc;
+  transform: translateY(-2px);
+}
+.btn-sang.sel {
+  border-image-source: url('/ui/bouton-sang.png');
+  filter: brightness(1.18);
+}
+.btn:active {
+  transform: translateY(2px);
+}
+.btn kbd {
+  margin-left: 2px;
+}
+.btn .compteur {
+  margin-left: auto;
+  padding-left: 14px;
+  font-size: 20px;
+  color: var(--or-clair);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* Flèche de sélection, qui bat doucement */
+.btn.sel::before,
+.reglage.sel::before {
+  content: '';
+  position: absolute;
+  left: -50px;
+  top: 50%;
+  width: 32px;
+  height: 30px;
+  margin-top: -15px;
+  background: url('/ui/fleche-or.png') 0 0 / 100% 100%;
+  image-rendering: pixelated;
+  animation: pointe 0.6s steps(2) infinite;
+}
+@keyframes pointe {
+  50% {
+    transform: translateX(4px);
+  }
+}
+.btn.attente {
+  opacity: 0.6;
+}
+.inactif {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn.inactif.sel {
+  border-image-source: url('/ui/bouton-acier.png');
+}
+.secoue {
+  animation: secoue 0.24s steps(4);
+}
+@keyframes secoue {
+  25% {
+    translate: -4px 0;
+  }
+  75% {
+    translate: 4px 0;
+  }
+}
+.rang-boutons {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.rang-boutons.gauche {
+  justify-content: flex-start;
+}
+
+/* ---------- Pastilles (icônes encadrées), jauges ---------- */
+.pastille {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  background: var(--pierre-sombre) padding-box;
+  border: 4px solid;
+  border-image: var(--cadre-creux) 2 / 4px stretch;
+}
+.pastille.petite {
+  width: 30px;
+  height: 30px;
+  border-width: 2px;
+  border-image-width: 2px;
+}
+.pastille.petite img.ico {
+  width: 26px;
+  height: 26px;
+}
+.pastille.grande {
+  width: 76px;
+  height: 76px;
+}
+.pastille.grande img.ico {
+  width: 68px;
+  height: 68px;
+}
+.pastille.geante {
+  width: 112px;
+  height: 112px;
+  border: 10px solid transparent;
+  border-image: url('/ui/cadre-acier.png') 6 / 12px stretch;
+  image-rendering: pixelated;
+}
+.pastille.geante img.ico {
+  width: 68px;
+  height: 68px;
+}
+.pastille.dore {
+  border-image: var(--cadre-or) 2 / 4px stretch;
+}
+.inconnu img.ico,
+.inconnu .glyphe {
+  filter: brightness(0) drop-shadow(0 0 0 #000);
+  opacity: 0.55;
+}
+.jauge {
+  position: relative;
+  height: 20px;
+  background: var(--pierre-sombre) padding-box;
+  border: 2px solid var(--noir);
+}
+.jauge span {
+  display: block;
+  height: 100%;
+  background: var(--c);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+}
+.jauge b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: normal;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--parchemin);
+  text-shadow: 2px 0 0 var(--noir), -2px 0 0 var(--noir), 0 2px 0 var(--noir), 0 -2px 0 var(--noir);
+}
+/* Jauge segmentée du pack : la piste vide, et la pleine découpée à --p */
+.barre-ui {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  width: 160px;
+  height: 16px;
+  border-style: solid;
+  border-width: 4px 6px;
+  border-image: url('/ui/jauge-vide.png') 2 3 fill / 4px 6px round;
+  image-rendering: pixelated;
+}
+.barre-plein {
+  position: absolute;
+  inset: -4px -6px;
+  border-style: solid;
+  border-width: 4px 6px;
+  border-image: url('/ui/jauge-or.png') 2 3 fill / 4px 6px round;
+  image-rendering: pixelated;
+  clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0);
+}
+.barre-verte {
+  border-image-source: url('/ui/jauge-verte.png');
+}
+.barre-orange {
+  border-image-source: url('/ui/jauge-orange.png');
+}
+.barre-argent {
+  border-image-source: url('/ui/jauge-argent.png');
+}
+
+/* ---------- Écran titre : forêt en parallaxe ---------- */
+.calque.voile-titre {
+  padding: 0;
+  background: #1c1418;
+  overflow: hidden;
+}
+.calque.voile-titre > * {
+  animation: none;
+}
+.ecran-titre {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+/* Les calques : --s = taille d'un pixel de la forêt ; --mx, --my = parallaxe (−1 à 1) */
+.foret {
+  --s: 6;
+  --mx: 0;
+  --my: 0;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.calque-foret {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(272px * var(--s));
+  height: calc(160px * var(--s));
+  margin: calc(-80px * var(--s)) 0 0 calc(-136px * var(--s));
+  background: 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  translate: calc(var(--mx) * var(--k) * -1px * var(--s)) calc(var(--my) * var(--k) * -0.6px * var(--s));
+}
+.calque-foret.fond {
+  --k: 1;
+  background-image: url('/fonds/foret/back.png');
+}
+.calque-foret.milieu {
+  --k: 2.5;
+  background-image: url('/fonds/foret/middle.png');
+}
+.calque-foret.devant {
+  --k: 5;
+  background-image: url('/fonds/foret/front.png');
+}
+/* Ombre à gauche (sous le menu) et en bas (sous le pied), pour la lisibilité */
+.ombre-foret {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(10, 6, 12, 0.82) 0%, rgba(10, 6, 12, 0.6) 30%, rgba(10, 6, 12, 0) 55%),
+    linear-gradient(0deg, rgba(10, 6, 12, 0.85) 0%, rgba(10, 6, 12, 0) 16%);
+}
+/* Feuilles qui tombent en se balançant (un pixel de la forêt, ou deux) */
+.feuilles,
+.grains {
+  position: absolute;
+  inset: 0;
+  translate: calc(var(--mx) * -3px * var(--s)) 0;
+}
+.feuille {
+  position: absolute;
+  top: -4%;
+  width: calc(var(--z) * 1px * var(--s));
+  height: calc(var(--z) * 1px * var(--s));
+  background: var(--c);
+  animation: chute var(--t) linear var(--d) infinite;
+}
+@keyframes chute {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(calc(var(--g) * 1px * var(--s)), 27vh);
+  }
+  50% {
+    transform: translate(calc(var(--g) * -0.6px * var(--s)), 54vh);
+  }
+  75% {
+    transform: translate(calc(var(--g) * 1px * var(--s)), 81vh);
+  }
+  100% {
+    transform: translate(0, 110vh);
+  }
+}
+/* Grains de lumière qui montent dans le rayon et clignotent doucement */
+.grain {
+  position: absolute;
+  width: calc(1px * var(--s));
+  height: calc(1px * var(--s));
+  background: #ffe9a0;
+  opacity: 0;
+  animation: grain var(--t) steps(12) var(--d) infinite;
+}
+@keyframes grain {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  70% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(3px * var(--s)), calc(-14px * var(--s)));
+  }
+}
+/* Logo et menu, en colonne à gauche */
+.titre-colonne {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  width: min(560px, 100%);
+  padding: 4vh 0 0 6vw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4vh;
+}
+.titre-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.logo {
+  margin: 0;
+  font-family: var(--titre);
+  font-weight: normal;
+  font-size: 80px;
+  line-height: 0.95;
+  color: var(--or-clair);
+  text-align: center;
+  text-shadow: 4px 4px 0 var(--or-fonce), 8px 8px 0 var(--noir);
+}
+.sous-logo {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.sous-logo .orne {
+  margin-top: 4px;
+}
+.menu-principal,
+.menu-pause {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 340px;
+}
+.menu-principal .btn,
+.menu-pause .btn {
+  justify-content: flex-start;
+}
+.btn-large {
+  height: 52px;
+  font-size: 40px;
+  line-height: 28px;
+}
+.titre-pied {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 10px 6vw 14px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  color: var(--parchemin-doux);
+  text-shadow: var(--contour-fin);
+}
+.titre-pied .version {
+  justify-self: end;
+}
+.titre-pied .controles {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.pied-record {
+  color: var(--or);
+  display: inline-flex;
+  align-items: center;
+}
+.controles kbd {
+  margin-right: 2px;
+}
+.version {
+  color: var(--gris);
+}
+
+/* ---------- Menus (boutique, quêtes, collection…) ---------- */
+.ecran-menu {
+  width: min(980px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 0;
+}
+.ecran-menu.menu-moyen {
+  width: min(820px, 100%);
+}
+.ecran-menu.menu-etroit {
+  width: min(680px, 100%);
+}
+.ecran-menu.menu-large {
+  width: min(1080px, 100%);
+}
+.menu-tete {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: 60px;
+  margin-bottom: -40px;
+}
+.menu-tete-droite {
+  position: absolute;
+  right: 0;
+  bottom: 52px;
+}
+.menu-corps {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  /* sous les queues du ruban, qui débordent sur le haut du panneau */
+  padding-top: 38px;
+}
+.menu-pied {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 6px;
+}
+.menu-pied:empty {
+  display: none;
+}
+.compteur-or {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 40px;
+  line-height: 1;
+  color: var(--or-clair);
+  text-shadow: var(--contour-fin);
+  padding: 2px 14px 4px;
+  background: rgba(10, 7, 13, 0.75);
+  clip-path: var(--encoche);
+}
+.compteur-quetes {
+  font-size: 33.333px; /* 2,5 px par pixel de Fibberish */
+  color: var(--or-clair);
+  text-shadow: var(--contour-fin);
+  padding: 2px 12px 4px;
+  background: rgba(10, 7, 13, 0.75);
+  clip-path: var(--encoche);
+}
+.intro {
+  margin: 0 0 12px;
+  color: var(--parchemin-doux);
+}
+
+/* ---------- Pause ---------- */
+.ecran-pause {
+  width: min(1120px, 100%);
+  max-height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.pause-corps {
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.pause-gauche {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 18px;
+}
+.menu-pause {
+  width: 320px;
+}
+.fiche-chiffres {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+  color: var(--parchemin-doux);
+}
+.fiche-chiffres.en-ligne {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  text-align: center;
+  padding: 0;
+  margin-bottom: 4px;
+}
+.chiffre b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 40px;
+  line-height: 1;
+  font-weight: normal;
+  color: var(--parchemin);
+  text-shadow: var(--contour-fin);
+}
+.en-ligne .chiffre b {
+  justify-content: center;
+}
+.chiffre-or b {
+  color: var(--or-clair);
+}
+.vie {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vie .barre-ui {
+  flex: 1;
+}
+.vie span {
+  color: var(--parchemin);
+  white-space: nowrap;
+}
+.reserves {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--parchemin);
+}
+.reserves span {
+  white-space: nowrap;
+}
+.reserves b {
+  color: var(--or-clair);
+  font-weight: normal;
+}
+.fiche-partie {
+  max-height: min(70vh, 640px);
+  overflow: auto;
+}
+.fiche-colonnes {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 24px;
+}
+.liste-armes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ligne-arme {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  column-gap: 10px;
+  align-items: center;
+}
+.ligne-nom {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.ligne-nom small {
+  font-size: 20px;
+  color: var(--or);
+}
+/* Part des dégâts de l'arme, en pourcentage */
+.ligne-val {
+  color: var(--parchemin);
+  min-width: 70px;
+  text-align: right;
+}
+.ligne-arme.evolue .ligne-nom {
+  color: var(--or-clair);
+}
+.tuiles-mini {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tuile-mini {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  background: var(--pierre-2) padding-box;
+  border: 4px solid;
+  border-image: var(--cadre-creux) 2 / 4px stretch;
+}
+.tuile-mini.legendaire {
+  background: #2c1f3d padding-box;
+}
+.tuile-mini b {
+  position: absolute;
+  right: -6px;
+  bottom: -8px;
+  font-weight: normal;
+  font-size: 20px;
+  line-height: 18px;
+  padding: 0 3px;
+  color: var(--or-clair);
+  background: var(--noir);
+}
+.stats-perso,
+.stats-liste {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stats-perso div,
+.stats-liste div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 8px 3px;
+}
+.stats-perso div:nth-child(odd),
+.stats-liste div:nth-child(odd) {
+  background: rgba(10, 7, 13, 0.35);
+}
+.stats-perso dt,
+.stats-liste dt {
+  color: var(--parchemin-doux);
+  white-space: nowrap;
+}
+.stats-perso dd,
+.stats-liste dd {
+  margin: 0;
+  color: var(--parchemin);
+  text-align: right;
+}
+
+/* ---------- Tirages (niveau, sanctuaire) ---------- */
+.ecran-tirage,
+.ecran-coffre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: min(1180px, 100%);
+}
+.tirage-tete {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tirage-tete .sous {
+  margin-top: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tirage-tete .categorie {
+  margin: 0;
+}
+.categorie {
+  display: inline-block;
+  font-size: 20px;
+  color: var(--or);
+  background: var(--pierre-sombre);
+  padding: 1px 12px 2px;
+  margin-bottom: 4px;
+  clip-path: var(--encoche);
+}
+.cartes {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding-top: 36px;
+}
+.carte {
+  all: unset;
+  box-sizing: border-box;
+  width: 330px; /* « Lances croisées », le plus long nom, tient sur une ligne en Olde Tome */
+  min-height: 240px;
+  padding: 10px 12px 12px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--parchemin);
+  font-family: var(--texte);
+  font-size: 20px;
+  line-height: 1.1;
+  border: 10px solid transparent;
+  border-image: url('/ui/cadre-commune.png') 6 / 12px stretch;
+  image-rendering: pixelated;
+  background: var(--pierre-2) padding-box;
+}
+.carte.rarete-rare {
+  border-image-source: url('/ui/cadre-rare.png');
+}
+.carte.rarete-epique {
+  border-image-source: url('/ui/cadre-epique.png');
+}
+.carte.rarete-legendaire,
+.carte-legendaire {
+  border-image-source: url('/ui/cadre-legendaire.png');
+}
+.carte-legendaire {
+  background-color: #2c1f3d;
+}
+.carte.sel {
+  transform: translateY(-8px);
+  background-color: var(--pierre-3);
+}
+/* Flèche au-dessus de la carte choisie */
+.carte.sel::after {
+  content: '';
+  position: absolute;
+  top: -50px;
+  left: 50%;
+  width: 32px;
+  height: 30px;
+  margin-left: -16px;
+  background: url('/ui/fleche-or.png') 0 0 / 100% 100%;
+  image-rendering: pixelated;
+  transform: rotate(90deg);
+  animation: pointe-bas 0.6s steps(2) infinite;
+}
+@keyframes pointe-bas {
+  50% {
+    translate: 0 4px;
+  }
+}
+.cartes.bannir .carte {
+  border-image-source: url('/ui/cadre-sang.png');
+}
+.cartes.bannir .carte.sel {
+  background-color: #3d1a26;
+}
+.carte-num {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.badge-rarete {
+  position: absolute;
+  top: 0;
+  right: 32px;
+  font-size: 20px;
+  line-height: 18px;
+  color: var(--noir);
+  background: var(--r);
+  padding: 0 6px 2px;
+  clip-path: var(--encoche);
+}
+.carte-tete {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.etiquette {
+  font-size: 20px;
+  color: var(--parchemin-doux);
+  padding-right: 24px; /* la touche de la carte, en haut à droite */
+}
+.etiquette.neuf {
+  color: var(--or);
+}
+.nom {
+  font-size: 33.333px; /* 2,5 px par pixel de Fibberish */
+  line-height: 1;
+  color: var(--parchemin);
+  text-shadow: var(--contour-fin);
+}
+.carte .lignes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.carte .lignes li + li {
+  color: var(--r, var(--parchemin));
+}
+.carte.rarete-commune .lignes li + li,
+.carte-legendaire .lignes li {
+  color: var(--parchemin);
+}
+.combo {
+  margin-top: auto;
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 20px;
+  color: var(--parchemin-doux);
+  border-top: 2px dashed #4a3d55;
+  padding-top: 6px;
+}
+.combo.pret {
+  color: var(--vert);
+}
+.combo img.ui.mini {
+  margin-top: 2px;
+}
+/* Lueur animée (cadres du pack, 4 images) autour des cartes rares */
+.lueur {
+  position: absolute;
+  inset: -16px;
+  border: 6px solid transparent;
+  border-image: url('/ui/lueur-violet-0.png') 3 / 6px stretch;
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: lueur-violet 0.48s steps(1) infinite;
+}
+.lueur-orange {
+  border-image-source: url('/ui/lueur-orange-0.png');
+  animation-name: lueur-orange;
+}
+@keyframes lueur-violet {
+  0% {
+    border-image-source: url('/ui/lueur-violet-0.png');
+  }
+  25% {
+    border-image-source: url('/ui/lueur-violet-1.png');
+  }
+  50% {
+    border-image-source: url('/ui/lueur-violet-2.png');
+  }
+  75% {
+    border-image-source: url('/ui/lueur-violet-3.png');
+  }
+}
+@keyframes lueur-orange {
+  0% {
+    border-image-source: url('/ui/lueur-orange-0.png');
+  }
+  25% {
+    border-image-source: url('/ui/lueur-orange-1.png');
+  }
+  50% {
+    border-image-source: url('/ui/lueur-orange-2.png');
+  }
+  75% {
+    border-image-source: url('/ui/lueur-orange-3.png');
+  }
+}
+/* Relancer / Bannir / Passer */
+.actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.action {
+  all: unset;
+  position: relative;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 12px solid transparent;
+  border-image: url('/ui/bouton-acier.png') 6 fill / 12px stretch;
+  image-rendering: pixelated;
+  font-family: var(--texte);
+  font-size: 20px;
+  line-height: 20px;
+  color: var(--parchemin);
+  text-shadow: var(--contour-fin);
+}
+.action img.ico {
+  width: 34px;
+  height: 34px;
+  margin: -8px -4px;
+}
+img.ui.ico-action {
+  zoom: 1.5;
+  margin: 0 2px;
+}
+.action b {
+  font-weight: normal;
+  color: var(--or-clair);
+}
+.action.sel {
+  border-image-source: url('/ui/bouton-or.png');
+  transform: translateY(-2px);
+}
+.action.actif {
+  border-image-source: url('/ui/bouton-sang.png');
+}
+.tirage-pied {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+}
+.tirage-pied .equipement {
+  align-items: center;
+}
+.legende {
+  color: var(--parchemin-doux);
+}
+.equipement {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rangee {
+  display: flex;
+  gap: 4px;
+}
+.case-equip {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 4px solid;
+  border-image: var(--cadre-creux) 2 / 4px stretch;
+  background: var(--pierre-2) padding-box;
+}
+.case-equip.petite {
+  width: 36px;
+  height: 36px;
+}
+.case-equip.petite img.ico {
+  width: 28px;
+  height: 28px;
+}
+.case-equip.vide {
+  background: rgba(23, 18, 28, 0.6) padding-box;
+}
+.case-equip.evolue {
+  border-image: var(--cadre-or) 2 / 4px stretch;
+}
+.case-equip b {
+  position: absolute;
+  right: -6px;
+  bottom: -8px;
+  font-weight: normal;
+  font-size: 20px;
+  line-height: 18px;
+  padding: 0 3px;
+  color: var(--or-clair);
+  background: var(--noir);
+}
+
+/* ---------- Coffre ---------- */
+.rouleaux {
+  display: flex;
+  gap: 22px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 6px 0 4px;
+}
+.rouleau {
+  position: relative;
+  width: 210px;
+  padding: 12px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border: 10px solid transparent;
+  border-image: url('/ui/cadre-acier.png') 6 / 12px stretch;
+  image-rendering: pixelated;
+  background: var(--pierre-2) padding-box;
+}
+.rouleau.rarete-commune {
+  border-image-source: url('/ui/cadre-commune.png');
+}
+.rouleau.rarete-rare {
+  border-image-source: url('/ui/cadre-rare.png');
+}
+.rouleau.rarete-epique {
+  border-image-source: url('/ui/cadre-epique.png');
+}
+.rouleau.rarete-legendaire {
+  border-image-source: url('/ui/cadre-legendaire.png');
+}
+.rouleau-nom {
+  font-size: 33.333px; /* 2,5 px par pixel de Fibberish */
+  line-height: 1;
+  min-height: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.rouleau-nom small {
+  font-size: 20px;
+  color: var(--r);
+}
+.rouleau.revele {
+  animation: revele 0.3s steps(3);
+}
+@keyframes revele {
+  0% {
+    transform: translateY(-8px);
+  }
+}
+.rouleau-gains {
+  font-size: 20px;
+  color: var(--parchemin-doux);
+  text-align: center;
+  min-height: 22px;
+}
+.gain-or {
+  margin: 6px 0 0;
+  font-size: 33.333px; /* 2,5 px par pixel de Fibberish */
+  color: var(--or-clair);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ecran-coffre .btn {
+  margin-top: 12px;
+}
+.combo-grand {
+  font-size: 33.333px; /* 2,5 px par pixel de Fibberish */
+  margin: 10px 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.combo-grand b {
+  font-weight: normal;
+  color: var(--or);
+}
+.combo-grand .pastille.grande.dore {
+  border-image: var(--cadre-or) 2 / 4px stretch;
+}
+
+/* ---------- Fin de partie ---------- */
+.ecran-fin {
+  width: min(900px, 100%);
+  max-height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.ecran-fin .blason {
+  margin-bottom: -26px;
+  position: relative;
+  z-index: 1;
+}
+.sous.record {
+  color: var(--or-clair);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fin-corps {
+  width: 100%;
+  min-height: 0;
+  overflow: auto;
+}
+.ecran-fin .rang-boutons {
+  margin-top: 8px;
+}
+.quetes-reussies {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.quetes-reussies li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  background: #1d3329;
+  color: #b8f0d8;
+  clip-path: var(--encoche);
+}
+.quetes-reussies .q-texte {
+  flex: 1;
+}
+.q-rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.table-degats,
+.table-parties {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table-degats th,
+.table-parties th {
+  font-weight: normal;
+  color: var(--parchemin-doux);
+  text-align: left;
+  padding: 0 6px 4px;
+}
+.table-degats td,
+.table-parties td {
+  padding: 3px 6px;
+  vertical-align: middle;
+}
+.table-degats tbody tr:nth-child(odd),
+.table-parties tbody tr:nth-child(odd) {
+  background: rgba(10, 7, 13, 0.35);
+}
+.t-nom small,
+.table-parties small {
+  margin-left: 8px;
+  font-size: 20px;
+  color: var(--or);
+}
+.table-parties small {
+  color: var(--parchemin-doux);
+}
+.t-barre {
+  width: 34%;
+}
+.t-barre .barre-ui {
+  width: 100%;
+}
+.t-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ---------- Boutique ---------- */
+.boutique-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+.article {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  font-family: var(--texte);
+  font-size: 20px;
+  line-height: 1.1;
+  color: var(--parchemin);
+  border: 10px solid transparent;
+  border-image: url('/ui/cadre-acier.png') 6 / 12px stretch;
+  image-rendering: pixelated;
+  background: var(--pierre-2) padding-box;
+}
+.article.sel {
+  border-image-source: url('/ui/cadre-or.png');
+  background-color: var(--pierre-3);
+  transform: translateY(-2px);
+}
+.article.max {
+  border-image-source: url('/ui/cadre-legendaire.png');
+}
+.article-texte {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.article .nom {
+  font-size: 33.333px; /* 2,5 px par pixel de Fibberish */
+  color: var(--or-clair);
+}
+.article .effet {
+  color: var(--parchemin-doux);
+}
+.article-niveau {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.article-niveau .barre-ui {
+  width: 110px;
+}
+.article-niveau small {
+  font-size: 20px;
+  color: var(--parchemin-doux);
+}
+.prix {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--or-clair);
+  white-space: nowrap;
+  font-size: 33.333px; /* 2,5 px par pixel de Fibberish */
+}
+.article.cher .prix {
+  color: var(--sang-clair);
+}
+.article.max .prix {
+  color: var(--parchemin-doux);
+}
+
+/* ---------- Onglets ---------- */
+.onglets {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+.onglet {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 76px;
+  height: 44px;
+  padding: 0 8px;
+  border: 12px solid transparent;
+  border-image: url('/ui/bouton-acier.png') 6 fill / 12px stretch;
+  image-rendering: pixelated;
+  font-family: var(--texte);
+  font-size: 33.333px; /* 2,5 px par pixel de Fibberish */
+  line-height: 20px;
+  color: var(--parchemin-doux);
+  text-shadow: var(--contour-fin);
+}
+.onglet-texte {
+  min-width: 150px;
+}
+.onglet.actif {
+  border-image-source: url('/ui/bouton-or.png');
+  color: var(--parchemin);
+}
+.onglet.sel {
+  transform: translateY(-3px);
+  color: #fff6dc;
+  filter: brightness(1.2);
+}
+.onglet.ferme {
+  color: var(--gris);
+}
+.onglet.complet::after {
+  content: '';
+  position: absolute;
+  right: -20px;
+  top: -22px;
+  width: 24px;
+  height: 22px;
+  background: url('/ui/etoile.png') 0 0 / 100% 100%;
+  image-rendering: pixelated;
+}
+img.ui.ico-onglet {
+  zoom: 1.5;
+}
+
+/* ---------- Quêtes ---------- */
+.chapitre-tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.chapitre-nom {
+  font-family: var(--titre);
+  font-size: 40px;
+  line-height: 1;
+  color: var(--or-clair);
+  text-shadow: 4px 4px 0 var(--noir);
+}
+.chapitre-etoiles {
+  display: flex;
+  gap: 4px;
+}
+.chapitre-aide {
+  margin: 4px 0 12px;
+  color: var(--parchemin-doux);
+}
+.liste-quetes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.quete {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 10px;
+  background: var(--pierre-2);
+  clip-path: var(--encoche);
+}
+.quete.faite {
+  background: #1d3329;
+  color: #b8f0d8;
+}
+.quete.verrouillee {
+  opacity: 0.5;
+}
+.q-case {
+  width: 32px;
+  display: grid;
+  place-items: center;
+}
+.quete .q-texte {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.q-progres {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.q-progres .barre-ui {
+  width: 220px;
+}
+.q-progres small {
+  font-size: 20px;
+  color: var(--parchemin-doux);
+}
+
+/* ---------- Collection ---------- */
+.collection {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 18px;
+  align-items: start;
+  min-height: 430px;
+}
+.grille-collection {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 10px;
+}
+.tuile {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  cursor: pointer;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 10px solid transparent;
+  border-image: url('/ui/cadre-acier.png') 6 / 12px stretch;
+  image-rendering: pixelated;
+  background: var(--pierre-2) padding-box;
+}
+.tuile.evolution {
+  border-image-source: url('/ui/cadre-or.png');
+}
+.tuile.sel {
+  border-image-source: url('/ui/cadre-or.png');
+  background-color: var(--pierre-3);
+  transform: translateY(-3px);
+}
+.tuile.inconnu {
+  background-color: var(--pierre-sombre);
+}
+.fiche {
+  min-height: 300px;
+  position: sticky;
+  top: 0;
+}
+.fiche-tete {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+.fiche-nom {
+  margin: 2px 0 0;
+  font-family: var(--texte);
+  font-weight: normal;
+  font-size: 40px;
+  line-height: 1;
+  color: var(--or-clair);
+  text-shadow: var(--contour-fin);
+}
+.fiche-texte p {
+  margin: 0 0 10px;
+}
+.fiche-combo {
+  color: var(--vert);
+}
+.fiche-combo .pastille.petite {
+  margin: -4px 0;
+}
+.fiche-etat {
+  color: var(--or);
+}
+.stats-liste.compacte div {
+  padding: 1px 6px 2px;
+}
+/* Ennemis : planche animée ou slime dessiné */
+.sprite-ennemi {
+  display: block;
+  width: var(--w);
+  height: var(--w);
+  background: var(--planche) var(--bx) var(--by) / var(--l) var(--h) no-repeat;
+  image-rendering: pixelated;
+  animation: bestiaire-marche var(--duree) steps(var(--n)) infinite;
+}
+.sprite-ennemi.retourne {
+  transform: scaleX(-1);
+}
+@keyframes bestiaire-marche {
+  from {
+    background-position-x: var(--bx);
+  }
+  to {
+    background-position-x: calc(var(--bx) - var(--pas) * var(--n));
+  }
+}
+/* Slimes du bestiaire : ils sautillent, comme en jeu */
+img.boule {
+  animation: sautille 0.5s steps(1) infinite;
+}
+@keyframes sautille {
+  50% {
+    translate: 0 -2px;
+  }
+}
+img.boule {
+  image-rendering: pixelated;
+  zoom: 2;
+}
+img.boule.grande {
+  zoom: 3;
+}
+
+/* ---------- Statistiques ---------- */
+.stats-colonnes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.etiquette-fin {
+  font-size: 20px;
+  padding: 0 8px 2px;
+  clip-path: var(--encoche);
+}
+.fin-or {
+  background: #4a3410;
+  color: var(--or-clair);
+}
+.fin-sang {
+  background: #4a1626;
+  color: #ffb3c0;
+}
+.fin-pierre {
+  background: var(--pierre-3);
+  color: var(--parchemin-doux);
+}
+.meilleure {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.meilleure img.ico {
+  width: 26px;
+  height: 26px;
+}
+
+/* ---------- Paramètres ---------- */
+.reglages {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 4px 0 54px;
+}
+.reglages .intertitre {
+  margin-left: -50px;
+}
+.reglage {
+  position: relative;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 2px 12px;
+  background: var(--pierre-2);
+  clip-path: none;
+}
+.reglage.sel {
+  background: var(--pierre-3);
+  box-shadow: inset 0 0 0 2px var(--or-fonce);
+}
+.r-nom {
+  display: flex;
+  flex-direction: column;
+}
+.r-nom small {
+  font-size: 20px;
+  color: var(--parchemin-doux);
+}
+.r-valeur {
+  display: flex;
+  align-items: center;
+}
+.interrupteur {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 90px;
+  color: var(--parchemin-doux);
+}
+.interrupteur.oui {
+  color: var(--or-clair);
+}
+.interrupteur b {
+  font-weight: normal;
+}
+img.ui.inter {
+  zoom: 1.5;
+}
+.curseur {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.curseur .piste {
+  width: 220px;
+}
+.curseur b {
+  min-width: 60px;
+  text-align: right;
+  font-weight: normal;
+}
+.r-pas {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+img.ui.ico-pas {
+  zoom: 1.5;
+}
+.choix b {
+  font-weight: normal;
+  color: var(--or-clair);
+  padding: 0 6px;
+}
+/* Couleur du chevalier : son image de repos (48 × 40), pixels doublés, rognée en hauteur */
+.choix-armure {
+  display: inline-flex;
+  align-items: center;
+}
+.apercu-armure {
+  width: 48px;
+  height: 40px;
+  image-rendering: pixelated;
+  scale: 1.5;
+  transform-origin: 50% 80%;
+  margin: -8px 10px -4px 14px;
+}
+.aide-sauvegarde,
+.message-sauvegarde {
+  margin: 0 0 6px;
+  color: var(--parchemin-doux);
+}
+.message-sauvegarde {
+  margin-top: 8px;
+  color: var(--vert);
+}
+
+/* ---------- Crédits ---------- */
+.credits-intro {
+  margin: 0 0 12px;
+  text-align: center;
+  color: var(--or-clair);
+}
+.credits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.credits li {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 2px 8px 3px;
+}
+.credits li:nth-child(odd) {
+  background: rgba(10, 7, 13, 0.35);
+}
+.credits li span:first-child {
+  color: var(--parchemin-doux);
+}
+.credits li span:last-child {
+  text-align: right;
+}
+
+/* ---------- Fenêtres de confirmation ---------- */
+.panneau-modale {
+  width: min(560px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-top: 0;
+}
+.panneau-modale.large {
+  width: min(760px, 100%);
+}
+.panneau-modale .ruban {
+  margin-top: -40px;
+  margin-bottom: -6px;
+}
+.modale-texte {
+  margin: 0;
+  text-align: center;
+  color: var(--parchemin);
+}
+.modale-erreur {
+  margin: 0;
+  color: var(--sang-clair);
+}
+.zone-texte {
+  width: 100%;
+  height: 160px;
+  resize: none;
+  padding: 8px;
+  font: 20px/1.1 var(--texte);
+  color: var(--parchemin);
+  background: var(--pierre-sombre);
+  border: 4px solid;
+  border-image: var(--cadre-creux) 2 / 4px stretch;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* ---------- HUD : quêtes réussies ---------- */
+.annonce.quete {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 33.333px; /* 2,5 px par pixel de Fibberish */
+  color: #b8f0d8;
+}
+.annonce.quete small {
+  font-family: var(--texte);
+  font-size: 20px;
+  color: var(--parchemin-doux);
+  text-shadow: none;
+}
+.annonce.quete span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- Barres de défilement ---------- */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: var(--pierre-sombre);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--or-fonce);
+  border: 2px solid var(--noir);
+}
+
+/* ---------- Petits écrans ---------- */
+@media (max-width: 1100px) {
+  .pause-corps {
+    grid-template-columns: 350px 1fr;
+  }
+  .menu-pause {
+    width: 296px;
+  }
+  .collection {
+    grid-template-columns: 1fr 300px;
+  }
+}
+@media (max-width: 860px) {
+  .pause-corps {
+    grid-template-columns: 1fr;
+  }
+  .pause-gauche {
+    align-items: center;
+  }
+  .fiche-chiffres {
+    max-width: 420px;
+  }
+}
+@media (max-width: 760px) {
+  .logo {
+    font-size: 40px;
+  }
+  .collection,
+  .stats-colonnes,
+  .fiche-colonnes {
+    grid-template-columns: 1fr;
+  }
+  .carte {
+    width: 100%;
+  }
+  .menu-tete-droite {
+    position: static;
+  }
+  .menu-tete {
+    flex-direction: column;
+    align-items: center;
+  }
+}
+@media (max-height: 760px) {
+  .logo {
+    font-size: 60px;
+  }
+  .menu-principal {
+    gap: 6px;
+  }
+}
+
+/* Quand un menu est ouvert, les annonces et la barre du chef se taisent */
+body:has(#ecran:not([hidden])) #hud .annonces,
+body:has(#ecran:not([hidden])) #hud .chef {
+  visibility: hidden;
+}
+
+/* ---------- Choix du héros ---------- */
+.ecran-persos {
+  width: min(1060px, 100%);
+}
+.cartes-persos {
+  display: flex;
+  gap: 22px;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding-top: 52px;
+}
+.carte-perso {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  cursor: pointer;
+  width: 310px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 14px 14px;
+  font-family: var(--texte);
+  font-size: 20px;
+  line-height: 1.15;
+  color: var(--parchemin);
+  border: 10px solid transparent;
+  border-image: url('/ui/cadre-acier.png') 6 / 12px stretch;
+  image-rendering: pixelated;
+  background: var(--pierre-2) padding-box;
+}
+.carte-perso.sel {
+  border-image-source: url('/ui/cadre-or.png');
+  background-color: var(--pierre-3);
+  transform: translateY(-8px);
+}
+.carte-perso.sel::after {
+  content: '';
+  position: absolute;
+  top: -54px;
+  left: 50%;
+  width: 32px;
+  height: 30px;
+  margin-left: -16px;
+  background: url('/ui/fleche-or.png') 0 0 / 100% 100%;
+  image-rendering: pixelated;
+  transform: rotate(90deg);
+  animation: pointe-bas 0.6s steps(2) infinite;
+}
+.perso-scene {
+  position: relative;
+  height: 170px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(#1a141f 0 70%, #241c2b 70% 72%, #17121c 72%);
+}
+.perso-scene::after {
+  content: '';
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  width: 110px;
+  height: 14px;
+  margin-left: -55px;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
+}
+.perso-apercu {
+  position: relative;
+  z-index: 1;
+  image-rendering: pixelated;
+  margin-bottom: 4px;
+}
+.perso-nom {
+  font-size: 33.333px; /* 2,5 px par pixel de Fibberish */
+  line-height: 1;
+  color: var(--or-clair);
+  text-shadow: var(--contour-fin);
+  text-align: center;
+}
+.perso-desc {
+  color: var(--parchemin-doux);
+  text-align: center;
+  min-height: 44px;
+}
+.perso-arme {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.perso-arme b {
+  font-weight: normal;
+  color: var(--or-clair);
+}
+.perso-arme small {
+  display: block;
+  color: var(--parchemin-doux);
+  font-size: 20px;
+}
+.perso-diff {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0 0;
+  border-top: 2px dashed #4a3d55;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.perso-diff li::before {
+  content: '+ ';
+}
+.perso-diff li.bon {
+  color: var(--vert);
+}
+.perso-diff li.mauvais {
+  color: var(--sang-clair);
+}
+.perso-diff li.mauvais::before {
+  content: '− ';
+}
+.perso-diff li.neutre {
+  color: var(--parchemin-doux);
+}
+.perso-diff li.neutre::before {
+  content: '';
+}
+.aide-persos {
+  align-self: center;
+  color: var(--parchemin-doux);
+}
+
+/* ---------- Menus « Dark Ages UI » (Hypnobius) ----------
+   Pièces découpées et recolorées par scripts/extraire-darkages.py dans
+   public/ui/da/<teinte>/ ; la teinte (original, pierre, brume) est choisie
+   par <html data-teinte> (main.js). Tout à 2 pixels d'écran par pixel. */
+:root[data-teinte='pierre'] {
+  --da-cadre: url('/ui/da/pierre/cadre.png');
+  --da-panneau: url('/ui/da/pierre/panneau.png');
+  --da-panneau-clair: url('/ui/da/pierre/panneau-clair.png');
+  --da-bouton: url('/ui/da/pierre/bouton.png');
+  --da-bouton-gris: url('/ui/da/pierre/bouton-gris.png');
+  --da-bouton-choisi: url('/ui/da/pierre/bouton-choisi.png');
+  --da-cimier: url('/ui/da/pierre/cimier.png');
+  --da-case: url('/ui/da/pierre/case.png');
+  --da-case-grise: url('/ui/da/pierre/case-grise.png');
+  --da-case-choisie: url('/ui/da/pierre/case-choisie.png');
+  --da-jauge: url('/ui/da/pierre/jauge.png');
+  --da-jauge-rouge: url('/ui/da/pierre/jauge-rouge.png');
+  --da-filet-g: url('/ui/da/pierre/filet-g.png');
+  --da-filet-d: url('/ui/da/pierre/filet-d.png');
+  --da-entrelacs: url('/ui/da/pierre/entrelacs.png');
+  --da-losange: url('/ui/da/pierre/losange.png');
+}
+:root[data-teinte='original'] {
+  --da-cadre: url('/ui/da/original/cadre.png');
+  --da-panneau: url('/ui/da/original/panneau.png');
+  --da-panneau-clair: url('/ui/da/original/panneau-clair.png');
+  --da-bouton: url('/ui/da/original/bouton.png');
+  --da-bouton-gris: url('/ui/da/original/bouton-gris.png');
+  --da-bouton-choisi: url('/ui/da/original/bouton-choisi.png');
+  --da-cimier: url('/ui/da/original/cimier.png');
+  --da-case: url('/ui/da/original/case.png');
+  --da-case-grise: url('/ui/da/original/case-grise.png');
+  --da-case-choisie: url('/ui/da/original/case-choisie.png');
+  --da-jauge: url('/ui/da/original/jauge.png');
+  --da-jauge-rouge: url('/ui/da/original/jauge-rouge.png');
+  --da-filet-g: url('/ui/da/original/filet-g.png');
+  --da-filet-d: url('/ui/da/original/filet-d.png');
+  --da-entrelacs: url('/ui/da/original/entrelacs.png');
+  --da-losange: url('/ui/da/original/losange.png');
+}
+:root,
+:root[data-teinte='brume'] {
+  --da-cadre: url('/ui/da/brume/cadre.png');
+  --da-panneau: url('/ui/da/brume/panneau.png');
+  --da-panneau-clair: url('/ui/da/brume/panneau-clair.png');
+  --da-bouton: url('/ui/da/brume/bouton.png');
+  --da-bouton-gris: url('/ui/da/brume/bouton-gris.png');
+  --da-bouton-choisi: url('/ui/da/brume/bouton-choisi.png');
+  --da-cimier: url('/ui/da/brume/cimier.png');
+  --da-case: url('/ui/da/brume/case.png');
+  --da-case-grise: url('/ui/da/brume/case-grise.png');
+  --da-case-choisie: url('/ui/da/brume/case-choisie.png');
+  --da-jauge: url('/ui/da/brume/jauge.png');
+  --da-jauge-rouge: url('/ui/da/brume/jauge-rouge.png');
+  --da-filet-g: url('/ui/da/brume/filet-g.png');
+  --da-filet-d: url('/ui/da/brume/filet-d.png');
+  --da-entrelacs: url('/ui/da/brume/entrelacs.png');
+  --da-losange: url('/ui/da/brume/losange.png');
+}
+.da-fenetre {
+  box-sizing: border-box;
+  border: 48px solid transparent;
+  border-image: var(--da-cadre) 24 fill / 48px stretch;
+  image-rendering: pixelated;
+  padding: 0 6px 6px;
+  color: var(--parchemin);
+}
+/* Titre entre deux filets d'or */
+.da-titre {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: -18px 0 18px;
+  font-family: var(--titre);
+  font-weight: normal;
+  font-size: 40px;
+  line-height: 1;
+  color: var(--or-clair);
+  text-shadow: 4px 4px 0 var(--noir);
+}
+.da-titre::before,
+.da-titre::after {
+  content: '';
+  width: 74px;
+  height: 12px;
+  background: var(--da-filet-g) 0 0 / 100% 100%;
+  image-rendering: pixelated;
+}
+.da-titre::after {
+  background-image: var(--da-filet-d);
+}
+/* Boutons : bouts ornés, milieu étiré ; le choisi passe au bleu avec un cimier d'or */
+.da-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-top: 16px;
+}
+.da-btn {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 4px;
+  border-style: solid;
+  border-width: 0 18px;
+  border-image: var(--da-bouton) 0 9 fill / 0 18px stretch;
+  image-rendering: pixelated;
+  font-family: var(--texte);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--parchemin);
+  text-shadow: 2px 2px 0 var(--noir);
+  cursor: pointer;
+}
+.da-btn-sang {
+  color: var(--sang-clair);
+}
+.da-btn.sel {
+  border-image-source: var(--da-bouton-choisi);
+  color: #fff6dc;
+}
+.da-btn.sel::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -16px;
+  width: 62px;
+  height: 16px;
+  margin-left: -31px;
+  background: var(--da-cimier) 0 0 / 100% 100%;
+  image-rendering: pixelated;
+  animation: da-cimier 0.16s steps(2) both;
+}
+@keyframes da-cimier {
+  from {
+    translate: 0 6px;
+    opacity: 0;
+  }
+}
+.da-btn:active {
+  translate: 0 2px;
+}
+/* Panneaux à entrelacs, plus sombres que la fenêtre */
+.da-panneau {
+  box-sizing: border-box;
+  border: 16px solid transparent;
+  border-image: var(--da-panneau) 8 fill / 16px stretch;
+  image-rendering: pixelated;
+  padding: 2px 6px 4px;
+}
+.da-inter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px 0 10px;
+  font-family: var(--titre);
+  font-weight: normal;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--or-clair);
+  text-shadow: 2px 2px 0 var(--noir);
+}
+.da-inter:first-child {
+  margin-top: 0;
+}
+.da-inter::before,
+.da-inter::after {
+  content: '';
+  width: 74px;
+  height: 12px;
+  background: var(--da-filet-g) 0 0 / 100% 100%;
+  image-rendering: pixelated;
+}
+.da-inter::after {
+  background-image: var(--da-filet-d);
+}
+.da-case {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 54px;
+  background: var(--da-case) 0 0 / 100% 100%;
+  image-rendering: pixelated;
+}
+.da-case.legendaire {
+  background-image: var(--da-case-grise);
+}
+.da-case img.ico {
+  width: 34px;
+  height: 34px;
+  image-rendering: pixelated;
+}
+.da-case b {
+  position: absolute;
+  right: -6px;
+  bottom: -8px;
+  font-weight: normal;
+  color: var(--or-clair);
+  text-shadow: var(--contour-texte);
+}
+.da-cases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.da-vide {
+  color: var(--parchemin-doux);
+}
+.da-armes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.da-armes li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.da-nom {
+  flex: 1;
+}
+.da-nom small {
+  margin-left: 8px;
+  font-size: 20px;
+  color: var(--parchemin-doux);
+}
+.da-armes .evolue .da-nom {
+  color: var(--or-clair);
+}
+.da-stats {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.da-stats div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 8px;
+}
+.da-stats div:nth-child(odd) {
+  background: rgba(0, 0, 0, 0.18);
+}
+.da-stats dt {
+  color: var(--parchemin-doux);
+}
+.da-stats dd {
+  margin: 0;
+}
+.da-chiffres {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+  text-align: center;
+  color: var(--parchemin-doux);
+}
+.da-chiffres div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.da-chiffres b {
+  font-weight: normal;
+  font-size: 33.333px;
+  line-height: 1;
+  color: var(--or-clair);
+  text-shadow: 2px 2px 0 var(--noir);
+}
+/* Jauge à cimier (taille fixe : le cimier ne s'étire pas), remplie de rouge */
+.da-vie {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+.da-jauge {
+  position: relative;
+  flex: none;
+  width: 172px;
+  height: 26px;
+  background: var(--da-jauge) 0 0 / 100% 100%;
+  image-rendering: pixelated;
+}
+.da-jauge span {
+  position: absolute;
+  left: 4px;
+  top: 14px;
+  height: 8px;
+  background: var(--da-jauge-rouge) 0 0 / 164px 8px;
+  image-rendering: pixelated;
+}
+.da-reserves {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-around;
+  column-gap: 14px;
+  margin-top: 14px;
+  text-align: center;
+  color: var(--parchemin-doux);
+}
+.da-reserves span {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+}
+.da-reserves b {
+  font-weight: normal;
+  color: var(--or-clair);
+}
+.da-vie > span:last-child {
+  white-space: nowrap;
+}
+/* Pause : trois colonnes dans le grand cadre */
+.pause-da-corps {
+  display: grid;
+  grid-template-columns: 330px 340px 300px;
+  gap: 18px;
+  align-items: start;
+}
+.pause-da-gauche {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+@media (max-width: 1180px) {
+  .pause-da-corps {
+    grid-template-columns: 330px 340px;
+  }
+  .pause-da-perso {
+    grid-column: 2;
+  }
+}
+
+/* ---------- Tous les menus en « Dark Ages UI » ----------
+   Les briques communes (panneaux, rubans de titre, boutons, onglets, cases,
+   cartes) reprennent les pièces du pack (variables --da-*, teinte brume par
+   défaut). Placé en dernier : remplace les anciens styles. */
+.panneau {
+  border: 48px solid transparent;
+  border-image: var(--da-cadre) 24 fill / 48px stretch;
+  background: none;
+  padding: 0 8px 6px;
+}
+.panneau-creux {
+  border: 16px solid transparent;
+  border-image: var(--da-panneau) 8 fill / 16px stretch;
+  background: none;
+  padding: 4px 10px 6px;
+}
+/* Titres : le texte entre deux filets d'or (plus de ruban) */
+.ruban {
+  height: auto;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--titre);
+  color: var(--or-clair);
+  text-shadow: 3px 3px 0 var(--noir);
+}
+.ruban::before,
+.ruban::after {
+  width: 74px;
+  height: 12px;
+  background: var(--da-filet-g) 0 0 / 100% 100% no-repeat;
+}
+.ruban::after {
+  background-image: var(--da-filet-d);
+}
+.ruban span,
+.ruban-grand span {
+  top: 0;
+  padding: 0;
+  line-height: 1.1;
+  background: none;
+}
+.ruban-grand {
+  font-size: 40px;
+}
+.ruban-grand::before,
+.ruban-grand::after {
+  width: 111px;
+  height: 18px;
+}
+.ruban-or,
+.ruban-pierre {
+  color: var(--or-clair);
+  text-shadow: 3px 3px 0 var(--noir);
+}
+.ruban-sang {
+  color: #ffd1d6;
+}
+.intertitre {
+  color: var(--or-clair);
+  text-shadow: 2px 2px 0 var(--noir);
+}
+.intertitre::after {
+  height: 12px;
+  background: var(--da-filet-d) left center / 74px 12px no-repeat;
+}
+/* Boutons : bouts ornés ; le choisi passe au bleu avec un cimier d'or */
+.btn,
+.onglet {
+  height: 38px;
+  padding: 0 6px;
+  border-width: 0 18px;
+  border-image: var(--da-bouton) 0 9 fill / 0 18px stretch;
+  font-size: 20px;
+  line-height: 1;
+  text-shadow: 2px 2px 0 var(--noir);
+}
+.btn-large {
+  height: 57px;
+  border-width: 0 27px;
+  border-image-width: 0 27px;
+  font-size: 33.333px;
+}
+.btn-sang {
+  border-image-source: var(--da-bouton);
+  color: var(--sang-clair);
+}
+.btn.sel,
+.btn-sang.sel,
+.onglet.actif {
+  border-image-source: var(--da-bouton-choisi);
+  filter: none;
+  transform: none;
+}
+.btn.sel {
+  color: #fff6dc;
+}
+.btn.sel::before,
+.onglet.sel::before {
+  left: 50%;
+  top: -16px;
+  width: 62px;
+  height: 16px;
+  margin: 0 0 0 -31px;
+  background: var(--da-cimier) 0 0 / 100% 100%;
+  animation: da-cimier 0.16s steps(2) both;
+}
+.btn-large.sel::before {
+  top: -24px;
+  width: 93px;
+  height: 24px;
+  margin-left: -46px;
+}
+.onglet.sel::before {
+  content: '';
+  position: absolute;
+  image-rendering: pixelated;
+}
+.onglet.sel {
+  transform: none;
+  filter: none;
+  color: #fff6dc;
+}
+.btn.inactif.sel {
+  border-image-source: var(--da-bouton-gris);
+}
+.menu-principal,
+.menu-pause,
+.rang-boutons,
+.onglets {
+  row-gap: 22px;
+}
+.onglets {
+  padding-top: 16px;
+}
+kbd {
+  background: rgba(0, 0, 0, 0.3) padding-box;
+  border: 2px solid #9f8873;
+  border-image: none;
+}
+/* Cases et tuiles : les cases du pack ; la choisie, la case bleue à cimier */
+.tuile {
+  border: 0;
+  border-image: none;
+  background: var(--da-case) 0 0 / 100% 100%;
+  overflow: visible;
+}
+.tuile.evolution {
+  background-image: var(--da-case-grise);
+}
+.tuile.inconnu {
+  background-image: var(--da-case);
+  filter: brightness(0.75);
+}
+.tuile.sel {
+  background-image: var(--da-case-choisie);
+  background-size: 100% 100%;
+  transform: none;
+}
+.case-equip {
+  border: 0;
+  border-image: none;
+  background: var(--da-case) 0 0 / 100% 100%;
+  image-rendering: pixelated;
+}
+.case-equip.vide {
+  background: var(--da-case) 0 0 / 100% 100%;
+  filter: brightness(0.7);
+}
+.case-equip.evolue {
+  border-image: none;
+  background-image: var(--da-case-grise);
+}
+/* Cartes des tirages : panneau à entrelacs ; la rareté en liseré coloré */
+.carte {
+  border: 16px solid transparent;
+  border-image: var(--da-panneau-clair) 8 fill / 16px stretch;
+  background: none;
+  box-shadow: 0 0 0 4px var(--r, transparent);
+}
+.carte.rarete-commune {
+  box-shadow: none;
+}
+.carte.sel {
+  transform: translateY(-8px);
+  border-image-source: var(--da-panneau);
+  background: none;
+}
+.carte.sel::after {
+  top: -40px;
+  width: 93px;
+  height: 24px;
+  margin-left: -46px;
+  background: var(--da-cimier) 0 0 / 100% 100%;
+  transform: none;
+  animation: da-cimier 0.16s steps(2) both;
+}
+.cartes.bannir .carte {
+  border-image-source: var(--da-panneau);
+  box-shadow: 0 0 0 4px var(--sang);
+}
+/* En-tête des menus : le titre au-dessus du cadre (plus de queues de ruban) */
+.menu-tete {
+  min-height: 0;
+  margin-bottom: 6px;
+}
+.menu-tete-droite {
+  bottom: 4px;
+}
+.menu-corps {
+  padding-top: 0;
+}
+/* Boutique : articles en panneaux à entrelacs ; le choisi, plus clair */
+.article {
+  border: 16px solid transparent;
+  border-image: var(--da-panneau) 8 fill / 16px stretch;
+  background: none;
+  padding: 2px 4px;
+}
+.article.sel {
+  border-image-source: var(--da-panneau-clair);
+  background: none;
+  transform: translateY(-2px);
+}
+.article.max {
+  border-image-source: var(--da-panneau);
+}
+.article .nom,
+.prix {
+  font-size: 20px;
+}
+/* Cases à toutes les tailles : 9 tranches (les pixels restent à ×2) ;
+   la choisie s'éclaire et reçoit le cimier d'or */
+.tuile,
+.tuile.evolution,
+.tuile.inconnu,
+.tuile.sel {
+  border: 8px solid transparent;
+  border-image: var(--da-case) 4 fill / 8px stretch;
+  background: none;
+}
+.tuile.evolution {
+  border-image-source: var(--da-case-grise);
+}
+.tuile.sel {
+  filter: brightness(1.25);
+}
+.tuile.sel::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: -24px;
+  width: 62px;
+  height: 16px;
+  margin-left: -31px;
+  background: var(--da-cimier) 0 0 / 100% 100%;
+  image-rendering: pixelated;
+  animation: da-cimier 0.16s steps(2) both;
+}
+.case-equip,
+.case-equip.vide,
+.case-equip.evolue {
+  border: 6px solid transparent;
+  border-image: var(--da-case) 4 fill / 6px stretch;
+  background: none;
+}
+.case-equip.evolue {
+  border-image-source: var(--da-case-grise);
+}
+/* Raretés des cartes : le même panneau, la rareté reste dans le liseré coloré */
+.carte.rarete-rare,
+.carte.rarete-epique,
+.carte.rarete-legendaire,
+.carte-legendaire {
+  border-image-source: var(--da-panneau-clair);
+  background: none;
+}
+.carte.sel.rarete-rare,
+.carte.sel.rarete-epique,
+.carte.sel.rarete-legendaire,
+.carte-legendaire.sel {
+  border-image-source: var(--da-panneau);
+}
+/* Un menu ouvert cache le chrono du HUD (il passait derrière les titres) */
+body:has(#ecran:not([hidden])) #hud .chrono,
+body:has(#ecran:not([hidden])) #hud .minimap {
+  visibility: hidden;
+}
+/* Icônes des menus (« Lucid », CC0) : 14 px à ×2 */
+img.lucid {
+  zoom: 2;
+  flex: none;
+  image-rendering: pixelated;
+  vertical-align: middle;
+}
+.btn img.lucid,
+.da-btn img.lucid {
+  margin-right: 2px;
+}
+.onglet img.lucid {
+  margin-right: 4px;
+  opacity: 0.8;
+}
+.intertitre img.lucid {
+  order: -1;
+}
+/* Tirages : plus de cimier au-dessus de la carte choisie (il heurtait le
+   liseré des raretés) ; l'assombrissement suffit */
+.carte.sel::after {
+  content: none;
+}
+/* Menus en colonne : icônes alignées sur une même ligne verticale, texte à
+   leur droite, touche rangée au bout */
+.da-menu .da-btn {
+  justify-content: flex-start;
+  gap: 12px;
+  padding-left: 10px;
+}
+.da-menu .da-btn kbd {
+  margin-left: auto;
+}
+.da-menu .da-btn img.lucid {
+  margin-right: 0;
+}
+/* Toutes les icônes dans une case de même largeur : les textes qui les
+   suivent commencent au même endroit */
+img.lucid {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  object-position: center;
+}
+/* Pointeur : flèche dorée (Crusenho), ×2 et ×4 pour les écrans Retina ;
+   pointe en (2, 2). Le clic l'anime (main.js). Caché pendant la partie
+   (aucun menu ouvert) : on joue au clavier. */
+:root {
+  --curseur: image-set(url('/ui/curseur/fleche-2.png') 1x, url('/ui/curseur/fleche-4.png') 2x) 2 2, auto;
+}
+html,
+html * {
+  cursor: var(--curseur) !important;
+}
+html:has(#ecran[hidden]),
+html:has(#ecran[hidden]) * {
+  cursor: none !important;
+}
+/* Fenêtres de confirmation : le titre dans le cadre (plus sur son bord),
+   de l'air entre le texte et les boutons */
+.panneau-modale {
+  width: min(640px, 100%);
+  gap: 20px;
+  padding: 6px 30px 18px;
+}
+.panneau-modale .ruban {
+  margin: 0;
+}
+.modale-texte {
+  max-width: 500px;
+  line-height: 1.4;
+}
+.panneau-modale .rang-boutons {
+  margin-top: 10px; /* la place du cimier au-dessus du bouton choisi */
+}
+.panneau-modale .rang-boutons .btn {
+  min-width: 170px;
+}
+/* Bestiaire : la marche déborde un peu de sa place dans la grille (64 px),
+   sans agrandir les cases ; dans la fiche, taille fixe */
+.tuile .sprite-ennemi {
+  margin: -8px;
+}
+.fiche .sprite-ennemi {
+  flex: none;
+}
+/* Bestiaire : cases plus grandes (les gardiens y tiennent entiers) */
+.grille-collection.bestiaire {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+.grille-collection.bestiaire .tuile .sprite-ennemi {
+  margin: 0;
+}
+/* Fiche du bestiaire : un peu plus large, noms un peu plus petits ; et jamais
+   de nom qui dépasse (il passe à la ligne plutôt que de faire défiler) */
+.collection.bestiaire {
+  grid-template-columns: 1fr 400px;
+}
+.collection.bestiaire .fiche-nom {
+  font-size: 33.333px;
+}
+.fiche-tete > * {
+  min-width: 0;
+}
+.fiche-nom {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Coffre : machine à sous ---------- */
+.rouleau-place {
+  position: relative;
+  display: flex;
+}
+.rouleau-place .rayons {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 320px; /* toile de 80 px agrandie ×4 : de gros pixels */
+  height: 320px;
+  margin: -160px 0 0 -160px;
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: 0;
+}
+.rouleau-place .rouleau {
+  z-index: 1;
+}
+.rouleau .fenetre {
+  width: 76px;
+  height: 76px;
+  overflow: hidden;
+  flex: none;
+}
+.rouleau .bande {
+  display: flex;
+  flex-direction: column;
+}
+.rouleau .bande .pastille {
+  flex: none;
+  margin: 0;
+}
+
+/* ---------- Écran de fin : l'équipement de la partie ---------- */
+.fin-equipement {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 12px;
+}
+.fin-sep {
+  width: 2px;
+  height: 36px;
+  margin: 0 6px;
+  background: var(--da-or, #c9a24a);
+  opacity: 0.5;
+}
+
+/* ---------- Familles d'armes ---------- */
+.famille {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--f);
+}
+.famille img.ico {
+  width: 17px;
+  height: 17px;
+  image-rendering: pixelated;
+}
+.da-familles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  margin: 2px 4px 6px;
+}
+.da-familles .fam {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.da-familles .fam-embleme img.ico {
+  width: 28px;
+  height: 28px;
+  display: block;
+  image-rendering: pixelated;
+}
+.da-familles .fam:not(.active) {
+  opacity: 0.7;
+}
+.da-familles .fam-texte {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1;
+}
+.da-familles .fam-nom {
+  color: var(--f);
+  white-space: nowrap;
+}
+.da-familles small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.da-familles .pips {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.da-familles .pips i {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: 2px solid var(--f);
+  opacity: 0.6;
+}
+.da-familles .pips i.plein {
+  background: var(--f);
+  opacity: 1;
+}
+
+/* ---------- Main de poker (bonus Joker) ---------- */
+.main-poker {
+  position: absolute;
+  left: 50%;
+  bottom: 40px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.mp-cartes {
+  display: flex;
+  gap: 8px;
+}
+/* Carte de 48 × 64 affichée à ×1,5 : 3 pixels d'écran par pixel sur Retina */
+.mp-place {
+  width: 72px;
+  height: 96px;
+  border: 3px dashed rgba(232, 238, 242, 0.22);
+  border-radius: 6px;
+  background: rgba(10, 8, 14, 0.25);
+  transition: transform 0.12s steps(2);
+}
+.mp-place.pleine {
+  border-color: transparent;
+  background: none;
+}
+.mp-place img {
+  display: block;
+  width: 72px;
+  height: 96px;
+  margin: -3px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 0 rgba(10, 6, 12, 0.6));
+}
+.mp-place.arrive img {
+  animation: carte-arrive 0.24s steps(4);
+}
+@keyframes carte-arrive {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+.mp-place.gagnante {
+  transform: translateY(-16px);
+}
+.mp-place.gagnante img {
+  filter: drop-shadow(3px 0 0 #f0c050) drop-shadow(-3px 0 0 #f0c050) drop-shadow(0 3px 0 #f0c050) drop-shadow(0 -3px 0 #f0c050);
+}
+.mp-place.perdante img {
+  filter: brightness(0.4);
+}
+.mp-indice {
+  min-height: 20px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--or-clair, #f4d58d);
+  text-shadow: 2px 2px 0 #0a060c;
+}
+.mp-nom {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  font-size: 40px;
+  line-height: 1;
+  color: #f4d58d;
+  text-shadow: 3px 3px 0 #0a060c, -2px 0 0 #0a060c, 0 -2px 0 #0a060c;
+}
+.mp-nom small {
+  font-size: 20px;
+  color: #e8eef2;
+}
+.main-poker.jouee .mp-nom {
+  display: flex;
+  margin-bottom: 18px; /* les cartes du coup se soulèvent : de la place pour l'effet */
+  animation: poker-nom 0.3s steps(3);
+}
+.main-poker.jouee.rang-quinteFlush .mp-nom,
+.main-poker.jouee.rang-quinteRoyale .mp-nom,
+.main-poker.jouee.rang-carre .mp-nom {
+  color: #ffb347;
+  font-size: 53.333px;
+}
+@keyframes poker-nom {
+  from {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}

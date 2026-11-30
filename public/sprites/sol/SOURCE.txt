@@ -1,0 +1,12 @@
+automne.png (sol actuel) : « Mana Seed seasonal forest sample (autumn) » de Seliel the Shaper
+(https://seliel-the-shaper.itch.io/), pack téléchargé par Noah le 30 nov. 2026. Le jeu n'en prend
+que le sol (herbe, herbe jonchée de feuilles, terre et ses bords), rangé par
+scripts/extraire-sol-automne.py. Le readme du pack ne donne pas la licence ; celle de Mana Seed permet en général l'usage dans
+un jeu mais pas la redistribution des images seules : pas de dépôt public avec les PNG bruts.
+Crédité dans l'écran des crédits.
+Les deux touffes (colonne 5) reprennent la forme des touffes de foret.png, repeintes.
+
+foret.png (ancien sol, plus utilisé) : « TopDownFantasy-Forest » (Tiles/Tileset.png), pack téléchargé par Noah le 29 nov. 2026.
+Planche de 8 × 15 tuiles de 16 px. Le jeu n'en prend que le sol : herbe claire (bloc 3 × 3 de bords
+en 0,0 ; coins rentrants en 3,0 ; herbe décorée colonne 5), terre battue (colonnes 6-7, lignes 0-2),
+herbe sombre (bloc 3 × 3 en 0,3). Le reste (falaises, eau) et Decorations.png ne sont pas utilisés.
