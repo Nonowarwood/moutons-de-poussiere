@@ -1,0 +1,249 @@
+import { ARMES, ARMES_DE_BASE, creerArme, tirerGains } from './armes.js';
+import { BONUS, bonusAFond, recalculerMod } from './bonus.js';
+import { LEGENDAIRES, periodePendule } from './legendaires.js';
+import { MAX_BONUS, NIVEAU_COMBO, NIVEAU_MAX, maxArmes } from './regles.js';
+import { RARETES, tirerRarete } from './raretes.js';
+
+const cleChoix = (c) => `${c.type}:${c.id}`;
+const disponible = (etat, id) => !etat.debloques || etat.debloques.has(id);
+
+function candidatsArmes(etat) {
+  const j = etat.joueur;
+  const liste = [];
+  for (const a of j.armes) if (a.niveau < NIVEAU_MAX) liste.push({ type: 'arme', id: a.id, niveau: a.niveau + 1, poids: 3 });
+  if (j.armes.length < maxArmes(j)) {
+    for (const id of ARMES_DE_BASE) {
+      if (!disponible(etat, id) || j.armes.some((a) => a.id === id || ARMES[a.id].de === id)) continue;
+      liste.push({ type: 'arme', id, niveau: 1, poids: 2.4 });
+    }
+  }
+  return liste;
+}
+
+function candidatsBonus(etat) {
+  const j = etat.joueur;
+  const liste = [];
+  const nb = Object.keys(j.bonus).length;
+  for (const id of Object.keys(BONUS)) {
+    const niv = j.bonus[id] || 0;
+    if (niv > 0 && niv < BONUS[id].max && !bonusAFond(j, id)) liste.push({ type: 'bonus', id, niveau: niv + 1, poids: 2 });
+    else if (niv === 0 && nb < MAX_BONUS && disponible(etat, id)) liste.push({ type: 'bonus', id, niveau: 1, poids: 1.2 });
+  }
+  return liste;
+}
+
+function candidatsLegendaires(etat) {
+  const j = etat.joueur;
+  const liste = [];
+  for (const id of Object.keys(LEGENDAIRES)) {
+    const n = j.legendaires[id] || 0;
+    if (disponible(etat, id) && n < LEGENDAIRES[id].max) liste.push({ type: 'legendaire', id, niveau: n + 1, poids: n ? 0.7 : 1 });
+  }
+  return liste;
+}
+
+const CANDIDATS = { arme: candidatsArmes, bonus: candidatsBonus, legendaire: candidatsLegendaires };
+
+export function candidats(etat, categorie) {
+  return CANDIDATS[categorie](etat).filter((c) => !etat.bannis.has(cleChoix(c)));
+}
+
+// Un tirage ne contient que des armes ou que des bonus, jamais les deux.
+export function tirerCategorie(etat) {
+  const a = candidats(etat, 'arme').length;
+  const b = candidats(etat, 'bonus').length;
+  if (!a && !b) return 'extra';
+  if (!a) return 'bonus';
+  if (!b) return 'arme';
+  // Un peu plus souvent des armes : ce sont elles qui portent la partie.
+  return etat.hasard() < 0.58 ? 'arme' : 'bonus';
+}
+
+// Quand il n'y a plus rien à prendre (leçon des « Limit Break » de Vampire
+// Survivors) : des améliorations qu'on peut reprendre à l'infini.
+const EXTRAS = [{ type: 'extra', id: 'degats' }, { type: 'extra', id: 'pv' }, { type: 'extra', id: 'or' }];
+
+// Fixe la rareté de la carte et, pour une arme, ce que son niveau apporte.
+function preparer(etat, c, chance = 0, rareteMin = 0) {
+  const j = etat.joueur;
+  if (c.type === 'legendaire') c.rarete = 3;
+  else if (c.type === 'extra' || (c.type === 'bonus' && BONUS[c.id].sansRarete)) c.rarete = 0;
+  else c.rarete = tirerRarete(etat, j.mod.chance + chance, rareteMin);
+  if (c.type === 'arme') {
+    const a = j.armes.find((x) => x.id === c.id);
+    c.gains = c.niveau === 1 && c.rarete === 0 ? [] : tirerGains(etat, c.id, c.rarete, a?.gains, c.niveau);
+  }
+  return c;
+}
+
+function tirerPondere(etat, pool) {
+  const total = pool.reduce((s, c) => s + c.poids, 0);
+  let r = etat.hasard() * total;
+  let k = 0;
+  for (; k < pool.length - 1; k++) {
+    r -= pool[k].poids;
+    if (r <= 0) break;
+  }
+  return pool.splice(k, 1)[0];
+}
+
+// opts.categorie : 'arme' | 'bonus' | 'legendaire' (sinon tirée au sort) ;
+// opts.rareteMin, opts.chance : pour les sanctuaires ; opts.exclus : clés à
+// éviter ; opts.n : nombre de cartes (3, ou 4 avec la couronne).
+export function proposerChoix(etat, opts = {}) {
+  const j = etat.joueur;
+  const n = opts.n ?? 3 + (j.legendaires.couronne ? 1 : 0);
+  const categorie = opts.categorie || tirerCategorie(etat);
+  const exclus = opts.exclus || new Set();
+  const choix = [];
+  if (categorie !== 'extra') {
+    const pool = candidats(etat, categorie).filter((c) => !exclus.has(cleChoix(c)));
+    while (choix.length < n && pool.length) choix.push(preparer(etat, tirerPondere(etat, pool), opts.chance, opts.rareteMin));
+  }
+  if (!choix.length) for (const x of EXTRAS) if (choix.length < n && !exclus.has(cleChoix(x))) choix.push({ ...x, rarete: 0 });
+  choix.categorie = choix[0]?.type === 'extra' ? 'extra' : categorie;
+  return choix;
+}
+
+export function appliquerChoix(etat, c) {
+  const j = etat.joueur;
+  const mult = RARETES[c.rarete || 0].mult;
+  const noter = (type) => etat.stats.chronologie.push({ t: Math.round(etat.temps), type, id: c.id });
+  if (c.type === 'arme') {
+    let a = j.armes.find((x) => x.id === c.id);
+    if (a) a.niveau = c.niveau;
+    else {
+      j.armes.push((a = creerArme(c.id)));
+      noter('arme');
+    }
+    for (const g of c.gains || []) a.gains[g.stat] += g.valeur;
+  } else if (c.type === 'bonus') {
+    if (!j.bonus[c.id]) noter('bonus');
+    j.bonus[c.id] = c.niveau;
+    j.valeurs[c.id] = (j.valeurs[c.id] || 0) + (BONUS[c.id].sansRarete ? 1 : mult);
+    if (c.id === 'vitalite') {
+      j.pvMax += Math.round(20 * mult);
+      j.pv += Math.round(20 * mult);
+    }
+    recalculerMod(j);
+  } else if (c.type === 'legendaire') {
+    const n = (j.legendaires[c.id] || 0) + 1;
+    j.legendaires[c.id] = n;
+    etat.stats.legendaires++;
+    if (c.id === 'pendule') j.pendule = periodePendule(n);
+    noter('legendaire');
+    recalculerMod(j);
+  } else if (c.type === 'extra') {
+    if (c.id === 'degats') j.extra.degats++;
+    else if (c.id === 'pv') {
+      j.extra.pv++;
+      j.pvMax += 10;
+      j.pv += 10;
+    } else gagnerOr(etat, 25);
+    recalculerMod(j);
+  } else if (c.type === 'soin') {
+    j.pv = Math.min(j.pvMax, j.pv + 40);
+  }
+}
+
+export function gagnerOr(etat, valeur) {
+  const v = valeur * etat.joueur.mod.or;
+  etat.or += v;
+  etat.stats.or += v;
+}
+
+// Relancer / Bannir / Passer (leçon des deux jeux) : un peu de contrôle sur le hasard.
+// Relancer garde la même catégorie (armes ou bonus).
+export function relancer(etat, choix, opts = {}) {
+  const j = etat.joueur;
+  if (j.relances <= 0) return null;
+  j.relances--;
+  return proposerChoix(etat, { ...opts, categorie: choix.categorie === 'extra' ? undefined : choix.categorie });
+}
+
+export function bannir(etat, choix, i, opts = {}) {
+  const j = etat.joueur;
+  const c = choix[i];
+  if (j.bannissements <= 0 || !c || c.type === 'extra' || c.type === 'soin') return null;
+  j.bannissements--;
+  etat.bannis.add(cleChoix(c));
+  const exclus = new Set(choix.map(cleChoix));
+  const [remplacant] = proposerChoix(etat, { ...opts, categorie: choix.categorie, n: 1, exclus });
+  const nouveaux = [...choix];
+  if (remplacant && remplacant.type !== 'extra') nouveaux[i] = remplacant;
+  else nouveaux.splice(i, 1);
+  nouveaux.categorie = choix.categorie;
+  return nouveaux;
+}
+
+export function passer(etat) {
+  const j = etat.joueur;
+  if (j.passes <= 0) return false;
+  j.passes--;
+  gagnerOr(etat, 8);
+  return true;
+}
+
+// Une arme de base au niveau 12 dont on possède le bonus de combo.
+export function comboPret(etat) {
+  const j = etat.joueur;
+  return j.armes.find((a) => {
+    const d = ARMES[a.id];
+    return !d.evolution && d.combo && a.niveau >= NIVEAU_COMBO && (j.bonus[d.combo.bonus] || 0) > 0;
+  });
+}
+
+function evoluer(etat) {
+  const pret = comboPret(etat);
+  if (!pret) return null;
+  const de = pret.id;
+  const { bonus, devient } = ARMES[de].combo;
+  pret.id = devient; // garde son niveau et ses améliorations
+  pret.t = 0;
+  pret.positions = [];
+  etat.stats.combos++;
+  etat.stats.combosIds.push(devient);
+  etat.stats.chronologie.push({ t: Math.round(etat.temps), type: 'combo', id: devient });
+  etat.evenements.push({ type: 'combo' });
+  return { type: 'combo', de, en: devient, bonus };
+}
+
+// Coffres « petit » (pots) et « normal » (élites). Un coffre ne contient que
+// des armes ou que des bonus, toujours déjà possédés ; celui d'une élite fait
+// d'abord évoluer une arme si un combo est prêt.
+export function ouvrirCoffre(etat, sorte = 'normal') {
+  const j = etat.joueur;
+  const orBase = sorte === 'petit' ? 3 : 6;
+  gagnerOr(etat, orBase);
+  const or = Math.round(orBase * j.mod.or);
+  if (sorte === 'normal') {
+    const combo = evoluer(etat);
+    if (combo) return { ...combo, or };
+  }
+  // Le coffre s'applique d'office : il n'améliore que ce qu'on a déjà, jamais
+  // une arme ou un bonus nouveau (on ne choisit pas, ça imposerait l'objet).
+  const possedes = (cat) => candidats(etat, cat).filter((c) => c.niveau > 1);
+  const a = possedes('arme').length;
+  const b = possedes('bonus').length;
+  const categorie = !a && !b ? 'extra' : !a ? 'bonus' : !b ? 'arme' : etat.hasard() < 0.58 ? 'arme' : 'bonus';
+  const n = etat.hasard() < (sorte === 'petit' ? 0.15 : 0.25) + j.mod.chance ? 3 : 1;
+  const obtenus = [];
+  for (let k = 0; k < n; k++) {
+    const pool = categorie === 'extra' ? [] : possedes(categorie);
+    const c = pool.length ? preparer(etat, tirerPondere(etat, pool), 0.3) : { ...EXTRAS[etat.hasard.entier(EXTRAS.length)], rarete: 0 };
+    appliquerChoix(etat, c);
+    obtenus.push(c);
+  }
+  etat.evenements.push({ type: 'coffre' });
+  return { type: 'ameliorations', categorie, obtenus, or };
+}
+
+// Coffre légendaire (rare : environ 2 % des coffres) : un combo si l'un est prêt,
+// puis le choix d'un objet légendaire parmi trois.
+export function ouvrirCoffreLegendaire(etat) {
+  gagnerOr(etat, 15);
+  const combo = evoluer(etat);
+  const choix = proposerChoix(etat, { categorie: 'legendaire', n: 3 });
+  etat.evenements.push({ type: 'coffre' });
+  return { combo, choix, or: Math.round(15 * etat.joueur.mod.or) };
+}

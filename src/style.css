@@ -1,0 +1,380 @@
+/* Moutons de poussière — interface 16 bits, ambiance donjon gothique.
+   Tout est en pixels : polices pixel à leur taille native ×2 (Jersey 10 à 20 px,
+   Jacquard 24 à 48 px…), cadres en border-image (petits SVG agrandis ×2, sans
+   flou), coins en escalier, aucune ombre floue ni arrondi. */
+
+/* « Fibberish » (Nathan Scott, CC BY 3.0 ; police pixel choisie par Noah) :
+   tout le texte, titres et chiffres compris. L'originale n'a que l'ASCII :
+   fibberish-fr.ttf y ajoute les accents (scripts/fibberish-accents.py).
+   16 px par cadratin : agrandie de 20 % (size-adjust), elle tombe sur des
+   pixels entiers d'écran Retina aux tailles du jeu (20 px → 1,5 px par pixel,
+   33,333 → 2,5, 40 → 3, 60 → 4,5, 80 → 6). Ligne de base calée pour que les
+   majuscules soient centrées dans leur ligne (ascent/descent-override). */
+@font-face {
+  font-family: 'Fibberish';
+  src: url('/polices/fibberish-fr.ttf') format('truetype');
+  font-display: block;
+  size-adjust: 120%;
+  ascent-override: 72.75%;
+  descent-override: 16.5%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --cadre-fenetre: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 11 11' shape-rendering='crispEdges'><rect x='2' y='0' width='7' height='1' fill='%230a070d'/><rect x='1' y='1' width='1' height='1' fill='%230a070d'/><rect x='2' y='1' width='7' height='1' fill='%23f4d58d'/><rect x='9' y='1' width='1' height='1' fill='%230a070d'/><rect x='0' y='2' width='1' height='1' fill='%230a070d'/><rect x='1' y='2' width='1' height='1' fill='%23f4d58d'/><rect x='2' y='2' width='6' height='1' fill='%23d9a441'/><rect x='8' y='2' width='1' height='1' fill='%23b07f2a'/><rect x='9' y='2' width='1' height='1' fill='%237a5214'/><rect x='10' y='2' width='1' height='1' fill='%230a070d'/><rect x='0' y='3' width='1' height='1' fill='%230a070d'/><rect x='1' y='3' width='1' height='1' fill='%23f4d58d'/><rect x='2' y='3' width='1' height='1' fill='%23d9a441'/><rect x='3' y='3' width='4' height='1' fill='%237a5214'/><rect x='7' y='3' width='1' height='1' fill='%23f4d58d'/><rect x='8' y='3' width='1' height='1' fill='%23b07f2a'/><rect x='9' y='3' width='1' height='1' fill='%237a5214'/><rect x='10' y='3' width='1' height='1' fill='%230a070d'/><rect x='0' y='4' width='1' height='1' fill='%230a070d'/><rect x='1' y='4' width='1' height='1' fill='%23f4d58d'/><rect x='2' y='4' width='1' height='1' fill='%23d9a441'/><rect x='3' y='4' width='1' height='1' fill='%237a5214'/><rect x='4' y='4' width='3' height='1' fill='%23120d16'/><rect x='7' y='4' width='1' height='1' fill='%23f4d58d'/><rect x='8' y='4' width='1' height='1' fill='%23b07f2a'/><rect x='9' y='4' width='1' height='1' fill='%237a5214'/><rect x='10' y='4' width='1' height='1' fill='%230a070d'/><rect x='0' y='5' width='1' height='1' fill='%230a070d'/><rect x='1' y='5' width='1' height='1' fill='%23f4d58d'/><rect x='2' y='5' width='1' height='1' fill='%23d9a441'/><rect x='3' y='5' width='1' height='1' fill='%237a5214'/><rect x='4' y='5' width='1' height='1' fill='%23120d16'/><rect x='6' y='5' width='1' height='1' fill='%23120d16'/><rect x='7' y='5' width='1' height='1' fill='%23f4d58d'/><rect x='8' y='5' width='1' height='1' fill='%23b07f2a'/><rect x='9' y='5' width='1' height='1' fill='%237a5214'/><rect x='10' y='5' width='1' height='1' fill='%230a070d'/><rect x='0' y='6' width='1' height='1' fill='%230a070d'/><rect x='1' y='6' width='1' height='1' fill='%23f4d58d'/><rect x='2' y='6' width='1' height='1' fill='%23d9a441'/><rect x='3' y='6' width='1' height='1' fill='%237a5214'/><rect x='4' y='6' width='3' height='1' fill='%23120d16'/><rect x='7' y='6' width='1' height='1' fill='%23f4d58d'/><rect x='8' y='6' width='1' height='1' fill='%23b07f2a'/><rect x='9' y='6' width='1' height='1' fill='%237a5214'/><rect x='10' y='6' width='1' height='1' fill='%230a070d'/><rect x='0' y='7' width='1' height='1' fill='%230a070d'/><rect x='1' y='7' width='1' height='1' fill='%23f4d58d'/><rect x='2' y='7' width='1' height='1' fill='%23d9a441'/><rect x='3' y='7' width='5' height='1' fill='%23f4d58d'/><rect x='8' y='7' width='1' height='1' fill='%23b07f2a'/><rect x='9' y='7' width='1' height='1' fill='%237a5214'/><rect x='10' y='7' width='1' height='1' fill='%230a070d'/><rect x='0' y='8' width='1' height='1' fill='%230a070d'/><rect x='1' y='8' width='1' height='1' fill='%23f4d58d'/><rect x='2' y='8' width='7' height='1' fill='%23b07f2a'/><rect x='9' y='8' width='1' height='1' fill='%237a5214'/><rect x='10' y='8' width='1' height='1' fill='%230a070d'/><rect x='1' y='9' width='1' height='1' fill='%230a070d'/><rect x='2' y='9' width='7' height='1' fill='%237a5214'/><rect x='9' y='9' width='1' height='1' fill='%230a070d'/><rect x='2' y='10' width='7' height='1' fill='%230a070d'/></svg>");
+  --cadre-sang: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' viewBox='0 0 5 5' shape-rendering='crispEdges'><rect x='1' y='0' width='3' height='1' fill='%230a070d'/><rect x='0' y='1' width='1' height='1' fill='%230a070d'/><rect x='1' y='1' width='2' height='1' fill='%23e0566c'/><rect x='3' y='1' width='1' height='1' fill='%235c0e1f'/><rect x='4' y='1' width='1' height='1' fill='%230a070d'/><rect x='0' y='2' width='1' height='1' fill='%230a070d'/><rect x='1' y='2' width='1' height='1' fill='%23e0566c'/><rect x='3' y='2' width='1' height='1' fill='%235c0e1f'/><rect x='4' y='2' width='1' height='1' fill='%230a070d'/><rect x='0' y='3' width='1' height='1' fill='%230a070d'/><rect x='1' y='3' width='3' height='1' fill='%235c0e1f'/><rect x='4' y='3' width='1' height='1' fill='%230a070d'/><rect x='1' y='4' width='3' height='1' fill='%230a070d'/></svg>");
+  --cadre-pierre: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' viewBox='0 0 5 5' shape-rendering='crispEdges'><rect x='1' y='0' width='3' height='1' fill='%230a070d'/><rect x='0' y='1' width='1' height='1' fill='%230a070d'/><rect x='1' y='1' width='2' height='1' fill='%235a4a66'/><rect x='3' y='1' width='1' height='1' fill='%231a141f'/><rect x='4' y='1' width='1' height='1' fill='%230a070d'/><rect x='0' y='2' width='1' height='1' fill='%230a070d'/><rect x='1' y='2' width='1' height='1' fill='%235a4a66'/><rect x='3' y='2' width='1' height='1' fill='%231a141f'/><rect x='4' y='2' width='1' height='1' fill='%230a070d'/><rect x='0' y='3' width='1' height='1' fill='%230a070d'/><rect x='1' y='3' width='3' height='1' fill='%231a141f'/><rect x='4' y='3' width='1' height='1' fill='%230a070d'/><rect x='1' y='4' width='3' height='1' fill='%230a070d'/></svg>");
+  --cadre-or: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' viewBox='0 0 5 5' shape-rendering='crispEdges'><rect x='1' y='0' width='3' height='1' fill='%230a070d'/><rect x='0' y='1' width='1' height='1' fill='%230a070d'/><rect x='1' y='1' width='2' height='1' fill='%23f4d58d'/><rect x='3' y='1' width='1' height='1' fill='%237a5214'/><rect x='4' y='1' width='1' height='1' fill='%230a070d'/><rect x='0' y='2' width='1' height='1' fill='%230a070d'/><rect x='1' y='2' width='1' height='1' fill='%23f4d58d'/><rect x='3' y='2' width='1' height='1' fill='%237a5214'/><rect x='4' y='2' width='1' height='1' fill='%230a070d'/><rect x='0' y='3' width='1' height='1' fill='%230a070d'/><rect x='1' y='3' width='3' height='1' fill='%237a5214'/><rect x='4' y='3' width='1' height='1' fill='%230a070d'/><rect x='1' y='4' width='3' height='1' fill='%230a070d'/></svg>");
+  --cadre-creux: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' viewBox='0 0 5 5' shape-rendering='crispEdges'><rect x='1' y='0' width='3' height='1' fill='%230a070d'/><rect x='0' y='1' width='1' height='1' fill='%230a070d'/><rect x='1' y='1' width='2' height='1' fill='%230d0a10'/><rect x='3' y='1' width='1' height='1' fill='%234a3d55'/><rect x='4' y='1' width='1' height='1' fill='%230a070d'/><rect x='0' y='2' width='1' height='1' fill='%230a070d'/><rect x='1' y='2' width='1' height='1' fill='%230d0a10'/><rect x='3' y='2' width='1' height='1' fill='%234a3d55'/><rect x='4' y='2' width='1' height='1' fill='%230a070d'/><rect x='0' y='3' width='1' height='1' fill='%230a070d'/><rect x='1' y='3' width='3' height='1' fill='%234a3d55'/><rect x='4' y='3' width='1' height='1' fill='%230a070d'/><rect x='1' y='4' width='3' height='1' fill='%230a070d'/></svg>");
+  --nuit: #0f0c12;
+  --noir: #0a070d;
+  --pierre: #241c2b;
+  --pierre-2: #2e2437;
+  --pierre-3: #3b2f46;
+  --pierre-sombre: #17121c;
+  --or: #d9a441;
+  --or-clair: #f4d58d;
+  --or-fonce: #7a5214;
+  --sang: #a3203a;
+  --sang-clair: #e0566c;
+  --parchemin: #f1e6cf;
+  --parchemin-doux: #a99a86;
+  --gris: #6f6378;
+  --vert: #5fd3a8;
+  --xp: #4f8cf0;
+  --xp-clair: #a9c6ff;
+  --xp-fonce: #2a4fa0;
+  --titre: 'Fibberish', 'Jersey 10', serif;
+  --titre-moyen: 'Fibberish', 'Jersey 10', serif;
+  --texte: 'Fibberish', 'Jersey 10', monospace;
+  /* Coins en escalier (2 px) pour les petits éléments */
+  --encoche: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px));
+  /* Contour de texte d'un pixel (×2) */
+  --contour-texte: 2px 0 0 var(--noir), -2px 0 0 var(--noir), 0 2px 0 var(--noir), 0 -2px 0 var(--noir), 2px 2px 0 var(--noir), -2px 2px 0 var(--noir), 2px -2px 0 var(--noir), -2px -2px 0 var(--noir);
+}
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--nuit);
+  color: var(--parchemin);
+  font-family: var(--texte);
+  font-size: 20px;
+  line-height: 1.1;
+  -webkit-font-smoothing: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#monde {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+img.ico,
+.ico-piece {
+  image-rendering: pixelated;
+  display: block;
+}
+img.ico {
+  width: 34px;
+  height: 34px;
+}
+.ico-piece {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  vertical-align: -1px;
+  background: url('/icones/piece-14.png') center / 14px 14px no-repeat;
+}
+.glyphe {
+  font-family: system-ui, sans-serif;
+  font-size: 20px;
+}
+
+/* ---------- Affichage en jeu ---------- */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.haut {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* HUD en « Stone UI » (public/ui/pierre/, découpé par scripts/extraire-stone.py),
+   2 pixels d'écran par pixel du pack. Barres : médaillon (orbe ou cœur) puis
+   une piste (colonne étirée + bout droit, 19 px de haut) ; le remplissage est
+   une couleur unie sur les lignes 8 à 11 de la piste. */
+.xp,
+.vie-hud {
+  display: flex;
+  align-items: flex-start;
+}
+.xp .piste {
+  flex: 1;
+}
+.medaillon {
+  position: relative;
+  flex: none;
+}
+.medaillon img {
+  display: block;
+}
+/* Le niveau, au centre de l'orbe : l'intérieur bleu va de 3 à 14 px du
+   pack (centre 9, 9), soit un carré de 36 × 36 à 2 px par pixel. */
+.niveau {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding-left: 1px; /* compense le blanc à droite des chiffres de Jersey 10 */
+  font-size: 20px;
+  line-height: 1;
+  color: var(--parchemin);
+  text-shadow: var(--contour-texte);
+}
+.piste {
+  position: relative;
+  height: 38px;
+  border-style: solid;
+  border-width: 0 6px 0 0;
+  border-image: url('/ui/pierre/piste-rouge.png') 0 3 0 0 fill / 0 6px 0 0 stretch;
+  image-rendering: pixelated;
+}
+.piste-xp {
+  border-image-source: url('/ui/pierre/piste-bleue.png');
+}
+.piste-chef {
+  border-width: 0 6px;
+  border-image: url('/ui/pierre/piste-chef.png') 0 3 fill / 0 6px stretch;
+}
+.piste-plein {
+  position: absolute;
+  left: 0;
+  top: 16px;
+  height: 8px;
+  width: calc(100% * var(--p, 0));
+  background: #cf573c;
+  visibility: hidden;
+}
+.xp-plein {
+  background: #73bed3;
+}
+.vie-hud {
+  width: min(440px, 100%);
+}
+.vie-hud .piste {
+  flex: 1;
+}
+.coeur-hud {
+  display: block;
+}
+.vie-hud.bas .coeur-hud {
+  animation: bat 0.5s steps(1) infinite;
+}
+@keyframes bat {
+  50% {
+    opacity: 0.35;
+  }
+}
+.infos {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+}
+.emplacements {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ligne {
+  display: flex;
+  gap: 4px;
+}
+/* Cadre de pierre (7 × 10, bords 4/3/5/3 dont 2 lignes d'ombre en bas) :
+   pour un emplacement, 34 × 34 à l'intérieur, la taille des icônes. */
+.slot,
+.minimap,
+.annonce {
+  border-style: solid;
+  border-width: 8px 6px 10px;
+  border-image: url('/ui/pierre/cadre.png') 4 3 5 fill / 8px 6px 10px stretch;
+  image-rendering: pixelated;
+}
+.slot {
+  width: 46px;
+  height: 52px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  filter: brightness(0.6); /* vide : pierre assombrie, mais opaque (l'herbe ne transparaît pas) */
+}
+.slot.plein {
+  filter: none;
+}
+.slot.evolue {
+  border-image-source: url('/ui/pierre/cadre-or.png');
+}
+.slot.legendaire {
+  border-image-source: url('/ui/pierre/cadre-violet.png');
+}
+/* Familles d'armes : le cadre prend la couleur de la famille (scripts/cadres-familles.py) ;
+   une arme évoluée garde sa famille, son niveau passe en or */
+.slot.fam-acier {
+  border-image-source: url('/ui/pierre/cadre-acier.png');
+}
+.slot.fam-foudre {
+  border-image-source: url('/ui/pierre/cadre-foudre.png');
+}
+.slot.fam-eau {
+  border-image-source: url('/ui/pierre/cadre-eau.png');
+}
+.slot.fam-braise {
+  border-image-source: url('/ui/pierre/cadre-braise.png');
+}
+.slot.evolue .niv {
+  color: #1a0e13;
+  background: #f4d58d;
+}
+/* Objet à usage limité : image allongée (fusil…) gardée entière dans la case */
+.slot.objet img.ico {
+  object-fit: contain;
+}
+/* Effet passager en cours (nourriture) : cadre doré, secondes restantes */
+.slot.effet {
+  border-image-source: url('/ui/pierre/cadre-or.png');
+}
+.touche-objet {
+  position: absolute;
+  left: -8px;
+  top: -10px;
+  font-size: 20px;
+  line-height: 18px;
+  padding: 0 4px;
+  color: var(--noir);
+  background: var(--or-clair);
+}
+.slot .niv {
+  position: absolute;
+  right: -10px;
+  bottom: -10px;
+  font-size: 20px;
+  line-height: 18px;
+  padding: 0 3px;
+  color: var(--or-clair);
+  background: #090c14;
+}
+/* Chrono : en haut à droite, sans cadre (sa demande : il se mêlait à la barre du gardien) */
+.chrono {
+  grid-column: 3;
+  justify-self: end;
+  padding: 0 4px;
+  font-size: 48px;
+  line-height: 1;
+  color: var(--parchemin);
+  text-shadow: var(--contour-texte), 0 4px 0 var(--noir);
+}
+.chef {
+  /* En haut au centre, à la place libérée par le chrono (parti à droite) :
+     le bas de l'écran est pour la main de poker */
+  position: absolute;
+  top: 98px;
+  left: 50%;
+  transform: translateX(-50%);
+  /* entre les emplacements (~270 px à gauche) et le chrono (à droite) */
+  width: clamp(280px, calc(100vw - 600px), 560px);
+  text-align: center;
+}
+.chef-nom {
+  font-family: var(--titre);
+  font-size: 40px;
+  line-height: 1;
+  color: var(--sang-clair);
+  text-shadow: 4px 4px 0 var(--noir);
+}
+.annonces {
+  position: absolute;
+  top: max(28%, 196px); /* sous la barre du gardien */
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.annonce {
+  font-size: 40px;
+  line-height: 1;
+  color: var(--or-clair);
+  padding: 4px 24px 6px;
+  text-shadow: 4px 4px 0 var(--noir);
+  animation: annonce 2.6s steps(1, end) forwards, annonce-entree 0.24s steps(3) both;
+}
+.annonce.forte {
+  color: var(--sang-clair);
+  font-size: 60px;
+}
+@keyframes annonce-entree {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+@keyframes annonce {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 0.66;
+  }
+  95% {
+    opacity: 0.33;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.debug {
+  position: absolute;
+  left: 14px;
+  bottom: 10px;
+  font-size: 20px;
+  color: var(--parchemin-doux);
+  text-shadow: 2px 2px 0 var(--noir);
+}
+
+
+/* Minimap (hud.js, majMinimap) : en bas à droite, cadre de pierre comme les emplacements.
+   La toile fait 96 × 96 pixels, affichés ×2 sans flou. */
+.minimap {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  line-height: 0;
+  pointer-events: none;
+}
+.minimap-toile {
+  width: 192px;
+  height: 192px;
+  image-rendering: pixelated;
+}

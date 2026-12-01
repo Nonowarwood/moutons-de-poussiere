@@ -1,0 +1,4 @@
+« Stone UI » (pack gratuit téléchargé par Noah), découpé par scripts/extraire-stone.py.
+coeur/orbe : médaillons des barres de vie et d’expérience ; piste-* : bout droit + colonne étirée ;
+cadre : panneau carré réduit (bords 4/3/5/3) ; cadre-or et cadre-violet : recolorés.
+La police du pack n’est pas utilisée.

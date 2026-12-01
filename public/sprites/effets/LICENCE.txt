@@ -1,0 +1,9 @@
+Effets : « Hit animations » de Viktor Hahn, licence Creative Commons Attribution 4.0
+(http://creativecommons.org/licenses/by/4.0/) : le citer dans les crédits du jeu.
+Téléchargé par Noah (dossier « Attaque » du bureau). Préparé par scripts/extraire-effets.py.
+coup.png = swing01 (11 images de 64 × 64) ; impact.png = hit03 (10 images en 5 × 2, le jeu joue les 4 premières) ;
+estoc-diagonale/horizontale/verticale.png = hit01 couché dans trois orientations (voir le script).
+
+comete.png : blast02 de « Hit animations », Viktor Hahn (CC-BY 4.0).
+explosion.png, explosion-grande.png : « Explosion pack 1 » (explosion-1-b, explosion-1-d), licence CC0.
+boule-eau.png : « Water Effect 2 » (Water Ball - Startup and Infinite) ; pas de licence dans le dossier, à vérifier.

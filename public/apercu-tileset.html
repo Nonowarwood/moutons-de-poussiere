@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Contrôle du tileset Forgotten Memories</title>
+    <style>
+      :root { color-scheme: dark; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #161513; color: #eee9d9; }
+      body { max-width: 1180px; margin: 0 auto; padding: 24px; }
+      h1 { margin: 0 0 8px; font-size: 1.4rem; }
+      p, li { line-height: 1.45; }
+      .note { color: #cfc8ae; }
+      .attention { color: #ffd28c; }
+      .panneaux { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
+      section { background: #24211d; border: 1px solid #4a4438; padding: 16px; }
+      h2 { margin-top: 0; font-size: 1rem; }
+      canvas { image-rendering: pixelated; image-rendering: crisp-edges; background: #080807; max-width: 100%; height: auto; }
+      #atlas { cursor: crosshair; width: 1024px; }
+      #test { width: 448px; border: 1px solid #6d6653; }
+      label { display: grid; grid-template-columns: 1fr 5em; gap: 8px; margin: 7px 0; align-items: center; }
+      input { width: 100%; box-sizing: border-box; background: #11100e; color: #fff5dc; border: 1px solid #6d6653; padding: 5px; font: inherit; }
+      button { background: #7a6840; color: #fff8e7; border: 0; padding: 8px 10px; font: inherit; cursor: pointer; }
+      code { color: #ffe3a2; }
+      #selection { min-height: 1.5em; color: #ffe3a2; }
+      .legende { font-size: .82rem; color: #cfc8ae; }
+      @media (max-width: 720px) { body { padding: 12px; } .panneaux { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <h1>Contrôle de l’atlas — Forgotten Memories</h1>
+    <p class="note">PNG chargé : <code>2048 × 2048 px</code>. Découpage contrôlé : <code>32 × 32</code> cellules de <code>64 × 64 px</code>. Les coordonnées affichées sont <code>[colonne, ligne]</code> (origine en haut à gauche).</p>
+    <p class="attention">Cet outil ne modifie pas la carte. Sélectionner d’abord les remplissages et les raccords, puis seulement reporter les IDs validés dans <code>prototype.js</code>.</p>
+
+    <div class="panneaux">
+      <section>
+        <h2>Atlas numéroté</h2>
+        <canvas id="atlas" width="1024" height="1024" aria-label="Atlas découpé en 32 par 32"></canvas>
+        <p id="selection">Cliquez une cellule pour lire son ID.</p>
+        <p class="legende">Chaque cellule est affichée à 32 px (source : 64 px). La surbrillance jaune est la dernière cellule sélectionnée.</p>
+      </section>
+
+      <section>
+        <h2>Rendu minimal de contrôle</h2>
+        <canvas id="test" width="448" height="448" aria-label="Test de remplissage, terre et raccords"></canvas>
+        <p class="legende">Fond : herbe pleine. Au centre, des variantes de terre autour d’une tuile de référence et des raccords. À droite, les six cellules de coins rentrants (2 × 3). Les cases ne sont pas tournées ni miroirées : l’objectif est de reconnaître précisément chaque rôle visuel.</p>
+        <label>Herbe pleine <input id="grass" value="24,1" inputmode="numeric"></label>
+        <label>Terre pleine <input id="dirt" value="21,5" inputmode="numeric"></label>
+        <label>Variantes terre <input id="dirtVariants" value="21,5 22,5 23,5 24,5 25,5 26,5 27,5 28,5" inputmode="numeric"></label>
+        <label>Origine raccord 3 × 3 <input id="edge" value="0,0" inputmode="numeric"></label>
+        <label>Origine coins rentrants 2 × 3 <input id="inner" value="3,0" inputmode="numeric"></label>
+        <button id="render">Redessiner le test</button>
+        <p class="legende">Les valeurs initiales reflètent la configuration actuelle ; elles sont des hypothèses, pas des validations. Cliquez une cellule de l’atlas, puis copiez son ID dans le champ voulu.</p>
+      </section>
+    </div>
+
+    <section>
+      <h2>Zone sol agrandie</h2>
+      <div class="panneaux">
+        <canvas id="ground-left" width="512" height="512" aria-label="Huit premières colonnes de la zone sol"></canvas>
+        <canvas id="ground-right" width="512" height="512" aria-label="Huit colonnes suivantes de la zone sol"></canvas>
+      </div>
+      <p class="legende">Chaque cellule est ici à sa taille source, avec son ID. Cela permet de distinguer les remplissages réellement uniformes des détails et des bords.</p>
+    </section>
+
+    <section>
+      <h2>Extrait généré par le jeu</h2>
+      <canvas id="generated" width="512" height="512" aria-label="Extrait de terrain produit par la génération du jeu"></canvas>
+      <p class="legende">Cet extrait appelle exactement <code>creerSol(UNIVERS.sol)</code> : il sert à contrôler le tapis d’herbe et la texture de terre avant une partie.</p>
+    </section>
+
+    <script type="module">
+      import { UNIVERS } from '/src/univers/prototype.js';
+      import { creerSol, hacher } from '/src/rendu/sol.js';
+      const CELL = 64;
+      const DISPLAY = 32;
+      const img = new Image();
+      const atlas = document.querySelector('#atlas');
+      const ag = atlas.getContext('2d');
+      const test = document.querySelector('#test');
+      const tg = test.getContext('2d');
+      const generated = document.querySelector('#generated');
+      const gg = generated.getContext('2d');
+      const groundLeft = document.querySelector('#ground-left');
+      const groundRight = document.querySelector('#ground-right');
+      let selected = null;
+
+      function coord(value, fallback) {
+        const m = /^\s*(\d{1,2})\s*,\s*(\d{1,2})\s*$/.exec(value);
+        if (!m || m[1] > 31 || m[2] > 31) return fallback;
+        return [Number(m[1]), Number(m[2])];
+      }
+
+      function coords(value, fallback) {
+        const found = [...value.matchAll(/(\d{1,2})\s*,\s*(\d{1,2})/g)]
+          .map((m) => [Number(m[1]), Number(m[2])])
+          .filter(([c, r]) => c < 32 && r < 32);
+        return found.length ? found : fallback;
+      }
+
+      function tile(ctx, x, y, c, r, scale = 1) {
+        ctx.drawImage(img, c * CELL, r * CELL, CELL, CELL, x, y, CELL * scale, CELL * scale);
+      }
+
+      function drawAtlas() {
+        ag.clearRect(0, 0, atlas.width, atlas.height);
+        ag.drawImage(img, 0, 0, 2048, 2048, 0, 0, 1024, 1024);
+        ag.lineWidth = 1;
+        ag.strokeStyle = 'rgba(0, 0, 0, .55)';
+        for (let i = 0; i <= 32; i++) {
+          ag.beginPath(); ag.moveTo(i * DISPLAY + .5, 0); ag.lineTo(i * DISPLAY + .5, 1024); ag.stroke();
+          ag.beginPath(); ag.moveTo(0, i * DISPLAY + .5); ag.lineTo(1024, i * DISPLAY + .5); ag.stroke();
+        }
+        ag.font = '9px ui-monospace, monospace';
+        ag.textBaseline = 'top';
+        for (let r = 0; r < 32; r++) for (let c = 0; c < 32; c++) {
+          const x = c * DISPLAY;
+          const y = r * DISPLAY;
+          ag.fillStyle = 'rgba(0, 0, 0, .8)'; ag.fillRect(x + 1, y + 1, 25, 11);
+          ag.fillStyle = '#fff4cf'; ag.fillText(`${c},${r}`, x + 3, y + 2);
+        }
+        if (selected) {
+          ag.strokeStyle = '#ffe16b'; ag.lineWidth = 2;
+          ag.strokeRect(selected[0] * DISPLAY + 1, selected[1] * DISPLAY + 1, DISPLAY - 2, DISPLAY - 2);
+        }
+      }
+
+      function drawRegion(canvas, c0, r0) {
+        const g = canvas.getContext('2d');
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          const x = c * CELL;
+          const y = r * CELL;
+          tile(g, x, y, c0 + c, r0 + r);
+          g.fillStyle = 'rgba(0, 0, 0, .78)'; g.fillRect(x + 1, y + 1, 33, 14);
+          g.fillStyle = '#fff4cf'; g.font = '12px ui-monospace, monospace'; g.fillText(`${c0 + c},${r0 + r}`, x + 3, y + 2);
+        }
+      }
+
+      function drawTest() {
+        const grass = coord(document.querySelector('#grass').value, [1, 1]);
+        const dirt = coord(document.querySelector('#dirt').value, [21, 5]);
+        const dirtVariants = coords(document.querySelector('#dirtVariants').value, [dirt]);
+        const edge = coord(document.querySelector('#edge').value, [0, 0]);
+        const inner = coord(document.querySelector('#inner').value, [3, 0]);
+        const n = 7;
+        tg.fillStyle = '#080807'; tg.fillRect(0, 0, test.width, test.height);
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) tile(tg, x * CELL, y * CELL, ...grass);
+        for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) {
+          const d = dirtVariants[(x + y * 3) % dirtVariants.length];
+          tile(tg, (x + 2) * CELL, (y + 2) * CELL, ...d);
+        }
+        const ring = [[0,0],[1,0],[2,0],[0,1],null,[2,1],[0,2],[1,2],[2,2]];
+        for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) {
+          const p = ring[y * 3 + x];
+          if (p) tile(tg, (x + 2) * CELL, (y + 2) * CELL, edge[0] + p[0], edge[1] + p[1]);
+        }
+        for (let y = 0; y < 3; y++) for (let x = 0; x < 2; x++) tile(tg, (x + 5) * CELL, (y + 4) * CELL, inner[0] + x, inner[1] + y);
+        tg.fillStyle = 'rgba(0, 0, 0, .72)'; tg.fillRect(4, 4, 186, 18);
+        tg.fillStyle = '#fff4cf'; tg.font = '12px ui-monospace, monospace'; tg.fillText(`herbe ${grass} · terre ${dirt}`, 8, 7);
+      }
+
+      function drawGenerated() {
+        const size = 16;
+        const display = generated.width / size;
+        const cells = creerSol(UNIVERS.sol).carre(-8, -8, size);
+        gg.fillStyle = UNIVERS.sol.couleur;
+        gg.fillRect(0, 0, generated.width, generated.height);
+        cells.forEach(({ couches, terre }, index) => {
+          const x = (index % size) * display;
+          const y = Math.floor(index / size) * display;
+          const i = index % size - 8;
+          const j = Math.floor(index / size) - 8;
+          gg.fillStyle = terre ? UNIVERS.sol.terre.couleur : UNIVERS.sol.couleur;
+          gg.fillRect(x, y, display, display);
+          const cailloux = terre && UNIVERS.sol.terre.details;
+          if (cailloux && hacher(i, j, 51) < cailloux.chance) {
+            const px = x + 5 + Math.floor(hacher(i, j, 52) * (display - 10));
+            const py = y + 7 + Math.floor(hacher(i, j, 53) * (display - 12));
+            gg.fillStyle = cailloux.sombre;
+            gg.fillRect(px, py, 3, 2); gg.fillRect(px + 1, py - 1, 1, 1);
+            gg.fillStyle = cailloux.clair;
+            gg.fillRect(px, py, 1, 1);
+            if (hacher(i, j, 54) < 0.22) { gg.fillStyle = cailloux.herbe; gg.fillRect(px + 4, py - 1, 1, 2); }
+          }
+          const brins = !terre && UNIVERS.sol.herbe.details;
+          if (brins && hacher(i, j, 61) < brins.chance) {
+            const px = x + 5 + Math.floor(hacher(i, j, 62) * (display - 10));
+            const py = y + 5 + Math.floor(hacher(i, j, 63) * (display - 11));
+            gg.fillStyle = brins.sombre;
+            gg.fillRect(px, py, 1, 4); gg.fillRect(px - 1, py + 2, 1, 2); gg.fillRect(px + 1, py + 1, 1, 2);
+            gg.fillStyle = brins.clair;
+            gg.fillRect(px - 2, py + 3, 1, 1); gg.fillRect(px + 2, py + 2, 1, 1);
+            if (hacher(i, j, 64) < 0.16) { gg.fillStyle = brins.fleur; gg.fillRect(px, py - 1, 1, 1); }
+          }
+          couches.forEach(([c, r]) => tile(gg, x, y, c, r, display / CELL));
+        });
+      }
+
+      atlas.addEventListener('click', (event) => {
+        const rect = atlas.getBoundingClientRect();
+        const c = Math.floor((event.clientX - rect.left) * 32 / rect.width);
+        const r = Math.floor((event.clientY - rect.top) * 32 / rect.height);
+        selected = [c, r];
+        document.querySelector('#selection').textContent = `Cellule sélectionnée : [${c}, ${r}] — ID linéaire ${r * 32 + c}.`;
+        drawAtlas();
+      });
+      document.querySelector('#render').addEventListener('click', drawTest);
+      img.onload = () => { drawAtlas(); drawTest(); drawRegion(groundLeft, 16, 0); drawRegion(groundRight, 24, 0); drawGenerated(); };
+      img.src = '/sprites/forgotten-memories/tileset.png';
+    </script>
+  </body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>High Horse Dungeon</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/ui/ui.css" />
+  </head>
+  <body>
+    <canvas id="monde"></canvas>
+    <div id="hud" hidden>
+      <div class="haut">
+        <div class="xp">
+          <div class="medaillon"><img class="ui" src="/ui/pierre/orbe.png" alt="" /><span class="niveau">1</span></div>
+          <div class="piste piste-xp"><div class="piste-plein xp-plein"></div></div>
+        </div>
+        <div class="vie-hud">
+          <img class="ui coeur-hud" src="/ui/pierre/coeur.png" alt="" />
+          <div class="piste piste-pv"><div class="piste-plein pv-plein"></div></div>
+        </div>
+        <div class="infos">
+          <div class="emplacements">
+            <div class="ligne ligne-armes"></div>
+            <div class="ligne ligne-bonus"></div>
+            <div class="ligne ligne-legendaires"></div>
+            <div class="ligne ligne-objets"></div>
+            <div class="ligne ligne-effets"></div>
+          </div>
+          <div class="chrono">00:00</div>
+        </div>
+      </div>
+      <div class="chef" hidden>
+        <span class="chef-nom"></span>
+        <div class="piste piste-chef"><div class="piste-plein chef-plein"></div></div>
+      </div>
+      <div class="annonces"></div>
+      <div class="minimap"><canvas class="minimap-toile" width="96" height="96"></canvas></div>
+      <div class="debug" hidden></div>
+    </div>
+    <div id="ecran" hidden></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

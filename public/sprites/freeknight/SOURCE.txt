@@ -1,0 +1,4 @@
+Chevalier (acier) : « FreeKnight_v1 » (pack gratuit téléchargé par Noah), Colour2 avec contour.
+Planches de 120 × 80 recadrées sur 48 × 40 par scripts/extraire-chevalier.py.
+Idle → repos (10), Run → marche (10), Roll → glissade (12, jouée pendant le dash).
+Le pack contient aussi Hit, Death, Dash, Attack… (pas encore utilisés).

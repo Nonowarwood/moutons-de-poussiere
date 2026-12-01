@@ -1,0 +1,6 @@
+fusil.png : « Ranitayas Guns Pack (16+ pixelart guns) », Shotguns/Outlined/4Shotgun04.png, téléchargé par Noah
+le 29 nov. 2026 ; contour blanc repeint en #1a0e13 (celui du chevalier) par scripts/extraire-objets.py.
+33 × 9 px, canon vers la droite.
+gaufre, chocolat, confiture, brioche (sucrés), raviolis, oeuf, poulet, steak (salés) : « Ghostpixxells pixel food »
+(32 × 32), copiés tels quels depuis le bureau de Noah (101_waffle, 26_chocolate, 61_jam, 07_bread, 36_dumplings,
+38_friedegg, 85_roastedchicken, 95_steak).

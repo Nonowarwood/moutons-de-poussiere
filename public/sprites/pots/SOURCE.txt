@@ -1,0 +1,4 @@
+Pots : « Breakable Pots 1.1a » de Seliel the Shaper (pack gratuit téléchargé par Noah).
+Une planche par couleur, 128 × 128 : 3 lignes de 32 px (petit pot, amphore, grand pot),
+chacune avec 4 images de 32 × 32 (pot entier, éclatement, éclats en l’air, débris au sol) ;
+la dernière ligne contient 6 éclats séparés.

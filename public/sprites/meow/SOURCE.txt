@@ -1,0 +1,2 @@
+« Meow Knight » (pack gratuit téléchargé par Noah) : Idle → repos, Run → marche, Dodge → glissade (dash), Death → mort.
+Découpé par scripts/extraire-personnages.py.

@@ -1,0 +1,2 @@
+« knight 3 » (pack gratuit téléchargé par Noah) : idle → repos, walk → marche, death → mort.
+Découpé par scripts/extraire-personnages.py.
