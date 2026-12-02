@@ -5,10 +5,16 @@
 // que l'écran n'en montre jamais plus : la difficulté ne dépend pas de la fenêtre.
 export const VUE = { largeur: 1280, hauteur: 720 };
 
-// Les ennemis apparaissent juste hors de l'écran.
-export const RAYON_APPARITION = Math.hypot(VUE.largeur, VUE.hauteur) / 2 + 60;
+// Dézoom (leçon de Vampire Survivors) : plus la partie avance, plus l'écran
+// montre de monde, jusqu'à ×max (en largeur et en hauteur) à `duree` secondes.
+// Très progressif (≈ 1 % par minute) : on ne le remarque pas sur le moment.
+export const DEZOOM = { max: 1.25, duree: 1800 };
+export const echelleVue = (temps) => 1 + (DEZOOM.max - 1) * Math.min(1, Math.max(0, temps) / DEZOOM.duree);
+
+// Les ennemis apparaissent juste hors de l'écran (qui s'agrandit avec le dézoom).
+export const rayonApparition = (temps) => (Math.hypot(VUE.largeur, VUE.hauteur) / 2) * echelleVue(temps) + 60;
 // Un ennemi semé trop loin est replacé devant le joueur.
-export const RAYON_RECYCLAGE = RAYON_APPARITION + 420;
+export const rayonRecyclage = (temps) => rayonApparition(temps) + 420;
 
 // Emplacements (sa demande : le joueur était trop fort avec 6 armes et 6 bonus).
 // Le bonus « emplacement » (un seul niveau) donne une arme de plus.
@@ -27,6 +33,23 @@ export const MAX_GEMMES = 320;
 // défi, qu'on affronte exprès, 10 %.
 export const CHANCE_COFFRE_LEGENDAIRE = 0.02;
 export const CHANCE_COFFRE_LEGENDAIRE_DEFI = 0.1;
+
+// Objets « rares » lâchés au sol (cœur, aimant, bombe, sablier). Avant, chaque
+// ennemi tué avait sa petite chance, sans limite : en fin de partie, avec des
+// milliers de morts par minute, ça pleuvait (temps presque toujours figé, soin
+// continu, aimant en boucle) et les objets s'entassaient au sol.
+// Maintenant : chance par ennemi tué, PUIS un délai minimum (en s) depuis le
+// dernier objet du même type, un nombre maximum au sol, et ils disparaissent
+// au bout de DUREE_BUTIN_SOL secondes (en clignotant les 5 dernières).
+export const BUTIN_RARE = {
+  coeur: { chance: 0.003, delai: 30, maxSol: 2 },
+  aimant: { chance: 0.0012, delai: 90, maxSol: 1 },
+  bombe: { chance: 0.001, delai: 45, maxSol: 1 },
+  sablier: { chance: 0.0008, delai: 120, maxSol: 1 },
+};
+export const DUREE_BUTIN_SOL = 40;
+export const DUREE_GEL_SABLIER = 4; // secondes de temps figé (6 avant)
+export const MAX_PIECES_SOL = 60; // au-delà, une nouvelle pièce grossit une pièce existante
 
 export const PV_DEPART = 100;
 // Mouvement du joueur (refait le 30 nov. : plus vif, avec de l'élan, façon
@@ -58,9 +81,10 @@ export const MOUVEMENT = {
   // qu'on continue à peu près dans la même direction.
   glissade: { bonus: 0.6, duree: 0.45, angle: 0.3, max: 1 },
   camera: {
-    anticipation: 0.16,
-    anticipationMax: 72,
-    lissage: 0.2,
+    anticipation: 0.1, // avance de la caméra devant le héros : vitesse × ce temps (s)…
+    anticipationMax: 45, // … plafonnée à cette distance (unités du monde)
+    lissage: 0.07, // constante de temps du suivi (s) : plus petit = caméra plus collée
+    lissageAnticipation: 0.15, // … et de l'avance prise dans le sens de la course
     pasMax: 0.05,
     chocTiret: 6,
     reponseChoc: 0.035,

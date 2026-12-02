@@ -76,6 +76,21 @@ kbd {
 .calque > * {
   animation: arrivee 0.18s steps(3) both;
 }
+/* Pluie de pièces (src/ui/pluie.js) : par-dessus le voile du calque, sous ses
+   panneaux (z-index négatif dans un calque isolé). */
+.calque:has(> .pluie) {
+  isolation: isolate;
+}
+.calque > .pluie {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  image-rendering: pixelated;
+  animation: none;
+}
 @keyframes arrivee {
   from {
     transform: translateY(16px);

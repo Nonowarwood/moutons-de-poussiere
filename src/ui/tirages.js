@@ -2,12 +2,14 @@
 import { ARMES } from '../jeu/armes.js';
 import { MAX_BONUS, NIVEAU_COMBO, maxArmes } from '../jeu/regles.js';
 import { UNIVERS as U } from '../univers/actif.js';
+import { paletteRarete, creerPluie } from './pluie.js';
 import { apresChoix, statsPerso } from './stats-perso.js';
 import { cases, etiquetteFamille, infoChoix, jauge, pastille, ruban, texteGain, touche, ui } from './outils.js';
 
 const LUEURS = { epique: 'violet', legendaire: 'orange' };
 
 export function creerTirages({ ecrans, son }) {
+  const pluie = creerPluie({ ecrans });
   function combo(c, etat) {
     const j = etat.joueur;
     if (c.type === 'arme') {
@@ -148,6 +150,11 @@ export function creerTirages({ ecrans, son }) {
     );
     rendre(0);
     ecrans.pret();
+    // Pluie derrière le menu : une averse pour un objet légendaire, une
+    // petite pluie pour un niveau ou un sanctuaire.
+    // Puis elle continue tant que le menu est ouvert.
+    if (choix.categorie === 'legendaire') pluie.verser({ pieces: 110, gemmes: 50, palettes: [paletteRarete('legendaire'), paletteRarete('epique')], duree: 1.6, continu: { pieces: 32, gemmes: 14 } });
+    else pluie.verser({ pieces: 34, gemmes: 14, duree: 0.9, continu: { pieces: 16, gemmes: 6 } });
   }
 
   // ---------- Coffre : une machine à sous (leçon de Vampire Survivors) ----------
@@ -190,6 +197,8 @@ export function creerTirages({ ecrans, son }) {
     } else corps = ruban('Coffre !', 'or', 'ruban-grand');
 
     const el = ecrans.ouvrir(`<div class="ecran-coffre">${corps}${orTexte}<button class="btn btn-principal nav continuer${fini ? '' : ' attente'}">Continuer ${touche('Espace')}</button></div>`, { classe: 'voile-leger' });
+    // Grosse pluie à l'ouverture du coffre (puis une rafale par rouleau révélé)
+    pluie.verser({ pieces: res.type === 'combo' ? 120 : 80, gemmes: 24, duree: 1.4, continu: { pieces: 26, gemmes: 8 } });
 
     // Couleur et force des rayons de chaque rouleau
     const rayons = [...el.querySelectorAll('.rouleau-place')].map((place) => ({ place, toile: place.querySelector('.rayons'), couleur: U.raretes.commune.couleur, force: 0.22, angle: 0 }));
@@ -217,6 +226,9 @@ export function creerTirages({ ecrans, son }) {
       r.querySelector('.rouleau-nom').innerHTML = `${info.u.nom}${details ? `<small>${details}</small>` : ''}`;
       r.querySelector('.rouleau-gains').textContent = c.type === 'arme' && c.gains?.length ? c.gains.map((g) => texteGain(c.id, g)).join(' · ') : info.lignes[0];
       son.revele(c.rarete || 0);
+      // Rafale à la couleur de la rareté : plus fournie pour les belles trouvailles
+      const r2 = c.rarete || 0;
+      pluie.verser({ pieces: 12 + 14 * r2, gemmes: 10 + 18 * r2, palettes: [paletteRarete(info.rid)], duree: 0.5 });
       if (el.querySelectorAll('.rouleau.revele').length === res.obtenus.length) {
         fini = true;
         el.querySelector('.continuer').classList.remove('attente');

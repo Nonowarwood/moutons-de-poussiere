@@ -10,6 +10,9 @@
 //  2. les lumières sont des taches floues additionnées (chute douce, sans
 //     anneaux) ; là où elles tombent, le pixel retrouve ses vraies couleurs,
 //     un peu teintées, avec un léger halo près des sources.
+//  3. les ombres : celles des nuages (un bruit qui glisse avec le vent) et
+//     celles des objets (décor, personnages, objets : voir ombres.js, lues dans
+//     l'alpha de la toile) ont exactement le même rendu.
 // Un grain d'un demi-niveau de couleur évite les bandes dans les dégradés sombres.
 //
 // Sans WebGL (vieux navigateur, carte graphique refusée), `pret` vaut false et
@@ -41,6 +44,8 @@ uniform vec2 uOrigine;         // où tombe l'origine du monde sur la toile
 uniform float uTemps;
 uniform float uBrume;          // force de la brume (0 = pas de brume)
 uniform float uNuages;         // force des ombres de nuages (0 = aucune)
+uniform float uOmbres;         // force des ombres des objets (0 = aucune)
+uniform vec3 uTeinteOmbre;     // couleur par laquelle une ombre pleine multiplie
 uniform float uNuagesEch;      // taille des nuages (pixels)
 uniform vec2 uNuagesVit;       // vitesse des nuages (pixels par seconde)
 uniform vec3 uBrumeCoul;
@@ -64,7 +69,8 @@ float bruit(vec2 q) {
 
 void main() {
   vec2 p = floor(gl_FragCoord.xy) + 0.5;
-  vec3 c = texture2D(uMonde, p / uTaille).rgb;
+  vec4 m = texture2D(uMonde, p / uTaille);
+  vec3 c = m.rgb;
 
   // Taches de lumière floues : (1 - d²)², douce au centre comme au bord.
   vec3 teinte = vec3(0.0);
@@ -95,19 +101,25 @@ void main() {
   vec3 r = mix(nuit, jour, k);
   r += teinte * (coeur * uHalo * uNuit + max(niveau - 1.0, 0.0) * 0.25);
 
-  // Ombres de nuages : un bruit à grande échelle qui glisse avec le vent ;
-  // l'ombre assombrit et refroidit un peu, plus légère dans la lumière.
-  // En pixel art : trois paliers (rien, demi-ombre, ombre), passés de l'un à
-  // l'autre par une trame de Bayer 4 × 4 accrochée aux pixels du monde.
+  // Ombres : celles des nuages (un bruit à grande échelle qui glisse avec le
+  // vent) et celles des objets (alpha de la toile : 1 = rien, 0,5 = pleine).
+  // Une ombre assombrit et refroidit un peu ; la nuit, plus légère près des
+  // lumières. En pixel art : trois paliers (rien, demi-ombre, ombre), passés
+  // de l'un à l'autre par une trame de Bayer 4 × 4 accrochée aux pixels du
+  // monde. Nuage et objet ne s'additionnent pas : on garde la plus forte.
+  vec2 wp = vec2(p.x - uOrigine.x, uTaille.y - p.y - uOrigine.y);
+  float seuil = trame(floor(wp));
+  float oc = 0.0;
   if (uNuages > 0.0) {
-    vec2 wp = vec2(p.x - uOrigine.x, uTaille.y - p.y - uOrigine.y);
     vec2 wn = wp / uNuagesEch - uNuagesVit * uTemps / uNuagesEch;
     float n = bruit(wn) * 0.7 + bruit(wn * 2.3 + 5.7) * 0.3;
-    float o = smoothstep(0.47, 0.59, n);
-    o = floor(o * 2.0 + trame(floor(wp))) / 2.0;
-    o *= uNuages * (1.0 - k * 0.5);
-    r *= mix(vec3(1.0), vec3(0.66, 0.71, 0.86), o);
+    oc = floor(smoothstep(0.47, 0.59, n) * 2.0 + seuil) / 2.0 * uNuages;
   }
+  // (+ 0,02 : l'alpha arrive en 8 bits ; une ombre pleine doit rester pleine)
+  float oo = clamp((1.0 - m.a) * 2.0 + 0.02, 0.0, 1.0);
+  oo = floor(oo * 2.0 + seuil) / 2.0 * uOmbres;
+  float o = max(oc, oo) * (1.0 - k * 0.5 * uNuit);
+  r *= mix(vec3(1.0), uTeinteOmbre, o);
 
   // Brume : deux bruits doux qui glissent en sens contraires, accrochés au
   // monde (elle ne suit pas la caméra) ; plus légère dans la lumière.
@@ -169,14 +181,15 @@ export function creerLumiere() {
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); // le bas de l'image en y = 0, comme gl_FragCoord
 
   const u = {};
-  for (const nom of ['uMonde', 'uTaille', 'uAmbiante', 'uGris', 'uNuit', 'uFond', 'uTeinte', 'uHalo', 'uFlash', 'uOrigine', 'uTemps', 'uBrume', 'uNuages', 'uNuagesEch', 'uNuagesVit', 'uBrumeCoul', 'uBrumeEch', 'uBrumeVit', 'uN', 'uLum', 'uCoul']) u[nom] = gl.getUniformLocation(prog, nom);
+  for (const nom of ['uMonde', 'uTaille', 'uAmbiante', 'uGris', 'uNuit', 'uFond', 'uTeinte', 'uHalo', 'uFlash', 'uOrigine', 'uTemps', 'uBrume', 'uNuages', 'uOmbres', 'uTeinteOmbre', 'uNuagesEch', 'uNuagesVit', 'uBrumeCoul', 'uBrumeEch', 'uBrumeVit', 'uN', 'uLum', 'uCoul']) u[nom] = gl.getUniformLocation(prog, nom);
   gl.uniform1i(u.uMonde, 0);
 
   let tl = 0;
   let th = 0;
 
   // source : la petite toile du monde ; lum / coul : n lumières (x, y en pixels
-  // de la toile, origine en haut à gauche) ; ciel : { ambiante, gris, nuit, fond, teinte, halo, flash }.
+  // de la toile, origine en haut à gauche) ; ciel : { ambiante, gris, nuit, fond, teinte, halo, flash,
+  // nuages, ombres, teinteOmbre, … }. L'alpha de `source` porte les ombres des objets (ombres.js).
   function appliquer(source, lum, coul, n, ciel) {
     const w = source.width;
     const h = source.height;
@@ -207,6 +220,8 @@ export function creerLumiere() {
     gl.uniform1f(u.uTemps, ciel.temps);
     gl.uniform1f(u.uBrume, ciel.brume);
     gl.uniform1f(u.uNuages, ciel.nuages);
+    gl.uniform1f(u.uOmbres, ciel.ombres);
+    gl.uniform3fv(u.uTeinteOmbre, ciel.teinteOmbre);
     if (ciel.nuages > 0) {
       gl.uniform1f(u.uNuagesEch, ciel.nuagesEch);
       gl.uniform2fv(u.uNuagesVit, ciel.nuagesVit);

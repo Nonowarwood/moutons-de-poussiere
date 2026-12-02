@@ -1,6 +1,6 @@
 import { creerHasard } from './hasard.js';
 import { creerEnnemi } from './ennemis.js';
-import { lacherCoffre, lacherGemme, lacherObjet } from './combat.js';
+import { lacherCoffre, lacherGemme, lacherObjet, peutLacherRare } from './combat.js';
 
 // Ce qui est posé sur le sol : objets cassables et sanctuaires.
 const TAU = Math.PI * 2;
@@ -304,8 +304,9 @@ function genererCassables(etat) {
   const ici = `${bx},${by}`;
   if (etat.monde.dernierBloc === ici) return;
   etat.monde.dernierBloc = ici;
-  for (let cx = bx - 1; cx <= bx + 1; cx++) {
-    for (let cy = by - 1; cy <= by + 1; cy++) {
+  // Deux blocs autour du joueur : avec le dézoom, l'écran dépasse un bloc.
+  for (let cx = bx - 2; cx <= bx + 2; cx++) {
+    for (let cy = by - 2; cy <= by + 2; cy++) {
       const k = `${cx},${cy}`;
       if (etat.monde.blocs.has(k)) continue;
       etat.monde.blocs.add(k);
@@ -345,7 +346,8 @@ function majCassables(etat) {
     const dy = c.y - j.y;
     if (dx * dx + dy * dy < (c.r + j.r + 2) ** 2) {
       for (let k = 0; k < butins; k++) {
-        const type = tirerButin(etat);
+        let type = tirerButin(etat);
+        if (!peutLacherRare(etat, type)) type = 'piece'; // même limites que sur les ennemis
         if (type === 'gemme') lacherGemme(etat, c.x, c.y, 12);
         else if (type === 'petitCoffre') lacherCoffre(etat, 'petitCoffre', c.x, c.y);
         else lacherObjet(etat, type, c.x, c.y, type === 'sac' ? 10 : 1);

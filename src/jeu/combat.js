@@ -1,4 +1,4 @@
-import { CHANCE_COFFRE_LEGENDAIRE, CHANCE_COFFRE_LEGENDAIRE_DEFI, FLASH_COUP, MAX_GEMMES } from './regles.js';
+import { BUTIN_RARE, echelleVue, CHANCE_COFFRE_LEGENDAIRE, CHANCE_COFFRE_LEGENDAIRE_DEFI, FLASH_COUP, MAX_GEMMES, MAX_PIECES_SOL, rayonRecyclage } from './regles.js';
 import { periodeBouclier } from './legendaires.js';
 import { FAMILLES } from './familles.js';
 import { chanceCarte, MAX_CARTES_SOL, tirerCarte } from './poker.js';
@@ -18,7 +18,7 @@ export function construireGrille(etat) {
     grille.clear();
   } else for (const l of grille.values()) l.length = 0;
   for (const e of etat.ennemis) {
-    if (e.mort) continue;
+    if (e.mort || e.cache) continue; // un fantôme effacé ne peut pas être touché
     const x0 = Math.floor((e.x - e.r) / CELLULE);
     const x1 = Math.floor((e.x + e.r) / CELLULE);
     const y0 = Math.floor((e.y - e.r) / CELLULE);
@@ -71,7 +71,7 @@ export function plusProches(etat, x, y, n, max = Infinity) {
   const max2 = max * max;
   let pire = Infinity; // distance du n-ième, quand la liste est pleine
   for (const e of etat.ennemis) {
-    if (e.mort) continue;
+    if (e.mort || e.cache) continue;
     const dx = e.x - x;
     const dy = e.y - y;
     const d2 = dx * dx + dy * dy;
@@ -104,7 +104,7 @@ export function distSegment2(px, py, x1, y1, x2, y2) {
 // secondaire : dégâts d'une explosion ou d'un arc, qui ne déclenchent pas
 // à leur tour les effets des objets légendaires (pas de réaction en chaîne).
 export function infligerDegats(etat, e, base, source, dx = 0, dy = 0, recul = 0, secondaire = false) {
-  if (e.mort) return 0;
+  if (e.mort || e.cache) return 0;
   const j = etat.joueur;
   const l = j.legendaires;
   let d = base * j.mod.degats;
@@ -187,9 +187,32 @@ function arcElectrique(etat, cible, degats, source, n = 3) {
 }
 
 function lacher(etat, type, x, y, valeur = 0) {
+  if (type === 'piece') {
+    // Trop de pièces au sol : on grossit une pièce existante (comme les gemmes).
+    const pieces = etat.objets.filter((o) => o.type === 'piece');
+    if (pieces.length >= MAX_PIECES_SOL) {
+      pieces[etat.hasard.entier(pieces.length)].valeur += valeur;
+      return;
+    }
+  }
+  if (BUTIN_RARE[type]) etat.derniersButins[type] = etat.temps;
   etat.objets.push({ type, x: x + etat.hasard.entre(-8, 8), y: y + etat.hasard.entre(-8, 8), t: 0, valeur, attire: false, v: 0 });
 }
 export { lacher as lacherObjet };
+
+// Un objet rare (cœur, aimant, bombe, sablier) peut-il tomber maintenant ?
+// Délai depuis le dernier du même type, nombre au sol, et pas de sablier
+// pendant que le temps est déjà figé (sinon il s'enchaîne sans fin).
+export function peutLacherRare(etat, type) {
+  const r = BUTIN_RARE[type];
+  if (!r) return true;
+  if (type === 'sablier' && etat.gel > 0) return false;
+  const dernier = etat.derniersButins[type];
+  if (dernier !== undefined && etat.temps - dernier < r.delai) return false;
+  let n = 0;
+  for (const o of etat.objets) if (o.type === type && ++n >= r.maxSol) return false;
+  return true;
+}
 
 // Un coffre, qui a une petite chance d'être un coffre légendaire.
 export function lacherCoffre(etat, sorte, x, y, chance = CHANCE_COFFRE_LEGENDAIRE) {
@@ -229,22 +252,58 @@ export function tuer(etat, e, sansButin = false) {
     lacherCoffre(etat, 'coffre', e.x, e.y);
     lacher(etat, 'sac', e.x, e.y, 6);
   } else {
-    const h = etat.hasard();
-    if (h < 0.004) lacher(etat, 'coeur', e.x, e.y);
-    else if (h < 0.0055) lacher(etat, 'aimant', e.x, e.y);
-    else if (h < 0.0065) lacher(etat, 'bombe', e.x, e.y);
-    else if (h < 0.0075) lacher(etat, 'sablier', e.x, e.y);
-    else if (h < 0.0155) lacher(etat, 'piece', e.x, e.y, 1);
+    let h = etat.hasard();
+    for (const type in BUTIN_RARE) {
+      h -= BUTIN_RARE[type].chance;
+      if (h < 0) {
+        if (peutLacherRare(etat, type)) lacher(etat, type, e.x, e.y);
+        return;
+      }
+    }
+    if (h < 0.008) lacher(etat, 'piece', e.x, e.y, 1);
   }
+}
+
+// Sol plein (MAX_GEMMES) : la gemme la plus loin du joueur est absorbée par
+// LA grosse gemme rouge, et la nouvelle gemme apparaît quand même là où
+// l'ennemi est mort. (Avant, l'XP s'ajoutait à une gemme tirée au hasard,
+// souvent laissée loin derrière : passé ~10 min, la plupart des ennemis
+// tués ne lâchaient plus rien de visible.) La gemme rouge apparaît là où l'on
+// se bat ; si on l'a semée trop loin, elle revient au prochain débordement.
+function deborder(etat, x, y) {
+  const l = etat.gemmes;
+  const j = etat.joueur;
+  let loin = -1;
+  let dmax = -1;
+  let rouge = null;
+  for (let i = 0; i < l.length; i++) {
+    const g = l[i];
+    if (g.rouge) {
+      rouge = g;
+      continue;
+    }
+    const d = (g.x - j.x) ** 2 + (g.y - j.y) ** 2;
+    if (d > dmax) {
+      dmax = d;
+      loin = i;
+    }
+  }
+  if (loin < 0) return;
+  if (!rouge) {
+    rouge = { x, y, valeur: 0, attire: false, v: 0, rouge: true };
+    l.push(rouge);
+  } else if (!rouge.attire && Math.hypot(rouge.x - j.x, rouge.y - j.y) > rayonRecyclage(etat.temps)) {
+    rouge.x = x;
+    rouge.y = y;
+  }
+  rouge.valeur += l[loin].valeur;
+  l[loin] = l[l.length - 1];
+  l.pop();
 }
 
 export function lacherGemme(etat, x, y, valeur) {
   if (valeur <= 0) return;
-  if (etat.gemmes.length >= MAX_GEMMES) {
-    // Trop de gemmes au sol : on grossit une gemme existante.
-    etat.gemmes[etat.hasard.entier(etat.gemmes.length)].valeur += valeur;
-    return;
-  }
+  if (etat.gemmes.length >= MAX_GEMMES) deborder(etat, x, y);
   etat.gemmes.push({
     x: x + etat.hasard.entre(-4, 4),
     y: y + etat.hasard.entre(-4, 4),
@@ -273,8 +332,9 @@ export function blesserJoueur(etat, montant) {
 // Bombe : balaie l'écran. Les chefs et les élites perdent 10 % de leurs PV.
 export function exploserBombe(etat) {
   const j = etat.joueur;
+  const k = echelleVue(etat.temps); // tout l'écran, même dézoomé
   for (const e of etat.ennemis) {
-    if (e.mort || Math.abs(e.x - j.x) > 700 || Math.abs(e.y - j.y) > 420) continue;
+    if (e.mort || Math.abs(e.x - j.x) > 700 * k || Math.abs(e.y - j.y) > 420 * k) continue;
     if (e.elite || e.gardien || e.type === 'boss') {
       e.pv -= e.pvMax * 0.1;
       e.flash = 0.2;

@@ -496,6 +496,15 @@ function surTouche(code, ev) {
   else if (lettre === 'h') etat.monde.prochainSanctuaire = 0;
   // (objets à usage limité retirés pour l'instant : plus de touche « o » pour lâcher un coffre à objet)
   else if (lettre === 'x') appelerGardien(etat); // gardien suivant (crapaud, golem…)
+  else if (lettre === 'v') {
+    // Armes du 2 déc. 2026 : 1er appui = les 4 de base, 2e = leurs évolutions, et ainsi de suite.
+    const j = etat.joueur;
+    const base = ['hache', 'eclats', 'grenade', 'baguette'];
+    const evoluees = ['moisson', 'lames', 'poudriere', 'sceptre'];
+    const ids = j.armes.length && j.armes.every((a, i) => a.id === base[i]) ? evoluees : base;
+    j.armes = ids.map(creerArme);
+    recalculerMod(j);
+  }
   else if (lettre === 'j') {
     // Enchantement : passe au palier suivant (puis revient à zéro)
     const p = UNIVERS.enchantement?.paliers || [];

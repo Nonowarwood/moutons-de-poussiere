@@ -7,13 +7,13 @@ export const PALIERS = [2, 4, 6];
 
 export const FAMILLES = {
   acier: {
-    membres: ['poing', 'fracas', 'rayon', 'faisceau', 'pavois', 'egide', 'puissance', 'armure'],
+    membres: ['poing', 'fracas', 'rayon', 'faisceau', 'pavois', 'egide', 'hache', 'moisson', 'puissance', 'armure'],
     degats: [0, 0.1, 0.2, 0.35],
     effet: (p, f) => `+${Math.round(f.degats[p] * 100)} % de dégâts`,
     court: (p, f) => `+${Math.round(f.degats[p] * 100)} % dégâts`,
   },
   foudre: {
-    membres: ['eclair', 'orage', 'tir', 'rafale', 'cadence', 'vitesse'],
+    membres: ['eclair', 'orage', 'tir', 'rafale', 'eclats', 'lames', 'cadence', 'vitesse'],
     chance: [0, 0.08, 0.14, 0.22],
     cibles: [0, 1, 2, 3],
     part: 0.4, // dégâts de l'arc : part du coup
@@ -21,14 +21,14 @@ export const FAMILLES = {
     effet: (p, f) => `${Math.round(f.chance[p] * 100)} % de chances qu'un coup lance un arc électrique sur ${f.cibles[p]} ennemi${f.cibles[p] > 1 ? 's' : ''}`,
   },
   eau: {
-    membres: ['orbes', 'anneau', 'flaque', 'maree', 'zone', 'duree'],
+    membres: ['orbes', 'anneau', 'flaque', 'maree', 'baguette', 'sceptre', 'zone', 'duree'],
     ralenti: [0, 0.2, 0.3, 0.45],
     temps: 1.5,
     effet: (p, f) => `Les coups ralentissent de ${Math.round(f.ralenti[p] * 100)} %`,
     court: (p, f) => `Ralentit ${Math.round(f.ralenti[p] * 100)} %`,
   },
   braise: {
-    membres: ['aura', 'halo', 'boomerang', 'tourbillon', 'vitalite', 'regeneration'],
+    membres: ['aura', 'halo', 'boomerang', 'tourbillon', 'grenade', 'poudriere', 'vitalite', 'regeneration'],
     brulure: [0, 0.15, 0.25, 0.4],
     temps: 3,
     court: (p, f) => `Brûle ${Math.round(f.brulure[p] * 100)} %/s`,

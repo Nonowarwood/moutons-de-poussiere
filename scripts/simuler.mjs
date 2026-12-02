@@ -65,7 +65,20 @@ function pilote(etat) {
     fx += (dx / d) * (900 / d2);
     fy += (dy / d) * (900 / d2);
   }
-  const danger = Math.hypot(fx, fy);
+  // Couloir d'une nuée de rats : en sortir par le côté le plus proche (comme
+  // un joueur qui voit la bande rouge), et ne pas s'y attarder.
+  let couloir = false;
+  for (const r of etat.ruees) {
+    if (!r.etape) continue;
+    const lat = (j.x - r.x) * -r.dy + (j.y - r.y) * r.dx;
+    const marge = 160 + 40 - Math.abs(lat);
+    if (marge <= 0) continue;
+    couloir = true;
+    const s = lat >= 0 ? 1 : -1;
+    fx += -r.dy * s * 6;
+    fy += r.dx * s * 6;
+  }
+  const danger = couloir ? 2 : Math.hypot(fx, fy); // (dans un couloir : pas de détour pour ramasser)
   if (!SANS_TIRET && danger > 3 && j.tiretCharges > 0) etat.entree.tiret = true;
   const a = etat.temps * 0.3;
   fx += Math.cos(a) * 0.3;

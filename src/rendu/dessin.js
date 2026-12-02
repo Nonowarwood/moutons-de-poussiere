@@ -1,11 +1,12 @@
 import { UNIVERS as U } from '../univers/actif.js';
-import { MOUVEMENT, VUE, FLASH_COUP, COULEURS_DASH, etatDash } from '../jeu/regles.js';
-import { TYPES } from '../jeu/ennemis.js';
+import { MOUVEMENT, VUE, FLASH_COUP, COULEURS_DASH, etatDash, BUTIN_RARE, DUREE_BUTIN_SOL, echelleVue } from '../jeu/regles.js';
+import { RUEE, TYPES } from '../jeu/ennemis.js';
 import { decorDans, maresDans } from '../jeu/monde.js';
 import { creerSol, hacher, tirerTuile } from './sol.js';
 import { creerVent } from './vent.js';
 import { creerLumiere, cielA, MAX_LUMIERES } from './lumiere.js';
 import { creerRelief } from './relief.js';
+import { creerOmbres } from './ombres.js';
 import { CONSOMMABLES, visee } from '../jeu/consommables.js';
 import { composer } from '../univers/personnages/composer.js';
 import { assetUrl } from '../assets.js';
@@ -390,11 +391,12 @@ function dessinCarte(rang, couleur) {
 export function creerRendu(canvas) {
   const ecranCtx = canvas.getContext('2d', { alpha: false });
   const basse = document.createElement('canvas');
-  const ctx = basse.getContext('2d', { alpha: false });
+  // Avec alpha : il porte les ombres jusqu'au shader de lumière (voir ombres.js).
+  const ctx = basse.getContext('2d');
   // l, h : fenêtre (px CSS) ; f : pixels d'écran par pixel du jeu ; bl, bh :
   // taille de la toile basse ; px : pixels du jeu par px CSS ; z : pixels du
   // jeu par unité du monde ; ox, oy : où tombe l'origine du monde sur la toile.
-  const r = { l: 1, h: 1, dpr: 1, zoom: 1, f: 1, bl: 1, bh: 1, px: 1, z: 1, ox: 0, oy: 0, jx: 0, camX: null, camY: null, cameraJoueur: null, camKickX: 0, camKickY: 0, camKickCibleX: 0, camKickCibleY: 0, vitesseJoueur: null, poussiereVirage: 0, particules: [], dashParticuleTemps: 0, dashChargesPrecedentes: null, nombres: [], traces: [], cadavres: [], eclats: [], enchant: 0, etincelle: 0, lucioles: [], feuilles: [], explosions: [], gel: 0, depuisGel: 9, nuit: 0, temps: 0, debris: [], coffresOuverts: [], poussieres: [], roule: false, bouffee: 0, secousse: 0, rougeur: 0, eclat: 0 };
+  const r = { l: 1, h: 1, dpr: 1, zoom: 1, f: 1, vue: 1, ech: 1, fx: 0, fy: 0, avanceX: 0, avanceY: 0, bl: 1, bh: 1, px: 1, z: 1, ox: 0, oy: 0, jx: 0, camX: null, camY: null, cameraJoueur: null, camKickX: 0, camKickY: 0, camKickCibleX: 0, camKickCibleY: 0, vitesseJoueur: null, poussiereVirage: 0, particules: [], dashParticuleTemps: 0, dashChargesPrecedentes: null, nombres: [], traces: [], cadavres: [], eclats: [], enchant: 0, etincelle: 0, lucioles: [], feuilles: [], explosions: [], gel: 0, depuisGel: 9, nuit: 0, temps: 0, debris: [], coffresOuverts: [], poussieres: [], roule: false, bouffee: 0, secousse: 0, rougeur: 0, eclat: 0 };
   // Tous les personnages jouables sont chargés d'avance ; `perso` est celui de la partie.
   const persos = Object.fromEntries(Object.entries(U.personnages || {}).map(([id, u]) => [id, chargerPersonnage(u.sprite)]));
   // Couleurs d'armure du chevalier (U.joueur.couleurs) : le même sprite, chargé depuis un autre dossier.
@@ -410,6 +412,8 @@ export function creerRendu(canvas) {
   // lumière de bord, pieds assombris. `enRelief` : l'image à dessiner.
   const relief = creerRelief(U.relief);
   const enRelief = (img, miroir = false, l = 0, h = 0) => (options.relief && img ? relief.eclairee(img, miroir, l, h) : img);
+  // Ombres au sol de tout le monde (src/rendu/ombres.js), rendues comme celles des nuages.
+  const ombres = creerOmbres(runs);
   let vignette = null;
   let motifSol = null;
   const images = new Map();
@@ -427,14 +431,33 @@ export function creerRendu(canvas) {
     // Taille d'un pixel du jeu (U.pixel unités du monde), arrondie à un
     // nombre entier de pixels d'écran (sinon les pixels seraient inégaux).
     r.f = Math.max(1, Math.round((U.pixel ?? 1.7) * r.zoom * r.dpr));
-    r.bl = Math.ceil(canvas.width / r.f);
-    r.bh = Math.ceil(canvas.height / r.f);
-    basse.width = r.bl;
-    basse.height = r.bh;
     r.px = r.dpr / r.f;
     r.z = r.zoom * r.px;
+    ajusterToile();
+  }
+
+  // Taille de la toile basse pour le dézoom en cours (r.vue, 1 = normal) :
+  // les sprites gardent leur taille en pixels du jeu, c'est la toile qui montre
+  // plus de monde ; elle est ensuite agrandie de r.ech = r.f / r.vue pixels
+  // d'écran par pixel du jeu. MARGE : pixels en plus sur chaque bord, pour
+  // pouvoir la décaler d'une fraction de pixel (caméra fluide, voir dessiner).
+  const MARGE = 2;
+  function ajusterToile() {
+    r.ech = r.f / r.vue;
+    const bl = Math.ceil(canvas.width / r.ech) + 2 * MARGE;
+    const bh = Math.ceil(canvas.height / r.ech) + 2 * MARGE;
+    if (bl === r.bl && bh === r.bh) return;
+    r.bl = bl;
+    r.bh = bh;
+    basse.width = bl;
+    basse.height = bh;
     vignette = null;
   }
+  // Toile intermédiaire du dézoom : la toile basse agrandie d'un nombre entier
+  // de fois (pixels nets), puis réduite en lissant jusqu'à r.ech (« sharp
+  // bilinear ») : les pixels restent égaux même quand r.ech n'est pas entier.
+  const inter = document.createElement('canvas');
+  const interCtx = inter.getContext('2d', { alpha: false });
   window.addEventListener('resize', redim);
   redim();
 
@@ -566,13 +589,21 @@ export function creerRendu(canvas) {
   // Force du flash blanc d'un ennemi touché : 1 (pleine) au début, puis `reste`.
   const FC = U.flashCoup;
   const forceFlash = (e) => (e.flash <= 0 ? 0 : e.flash > FLASH_COUP - FC.plein ? 1 : FC.reste);
+  // Fantôme : opacité selon son cycle (mécanique : e.ts, TYPES.fantome.spectre).
+  // Il s'efface en `fondu` s jusqu'à `min`, et revient de même juste avant de
+  // redevenir tangible : le joueur voit venir le moment où il peut frapper.
+  const opacite = (e) => {
+    const s = TYPES[e.type].spectre;
+    if (!s || e.ts === undefined) return 1;
+    const { min, fondu } = U.ennemis[e.type].spectre;
+    const fin = s.visible + s.cache;
+    const part = e.ts < s.visible ? 1 - (e.ts - (s.visible - fondu)) / fondu : (e.ts - (fin - fondu)) / fondu;
+    return min + (1 - min) * Math.max(0, Math.min(1, part));
+  };
   const L = (u) => Math.max(1, Math.round(u * r.z));
   const pixels = () => ctx.setTransform(1, 0, 0, 1, 0, 0);
   const disque = (cx, cy, R) => {
     for (const [dy, h, w] of runs(R, R)) ctx.rect(cx - w, cy + dy, 2 * w + 1, h);
-  };
-  const ellipse = (cx, cy, rx, ry) => {
-    for (const [dy, h, w] of runs(rx, ry)) ctx.rect(cx - w, cy + dy, 2 * w + 1, h);
   };
   const losange = (cx, cy, s) => {
     for (const [dy, h, w] of runsLosange(s)) ctx.rect(cx - w, cy + dy, 2 * w + 1, h);
@@ -1049,18 +1080,24 @@ export function creerRendu(canvas) {
     const h = new URLSearchParams(location.search).get('heure');
     return h === null ? null : Number(h) * 60;
   })();
-  const ciel = { ambiante: [1, 1, 1], gris: 0, nuit: 0, fond: [0, 0, 0], teinte: 0, halo: 0, flash: 0, origine: [0, 0], temps: 0, brume: 0, brumeCoul: [1, 1, 1], brumeEch: 100, brumeVit: [0, 0], nuages: 0, nuagesEch: 500, nuagesVit: [0, 0] };
+  const ciel = { ambiante: [1, 1, 1], gris: 0, nuit: 0, fond: [0, 0, 0], teinte: 0, halo: 0, flash: 0, origine: [0, 0], temps: 0, brume: 0, brumeCoul: [1, 1, 1], brumeEch: 100, brumeVit: [0, 0], nuages: 0, nuagesEch: 500, nuagesVit: [0, 0], ombres: 0, teinteOmbre: [1, 1, 1] };
 
-  function eclairer(etat, visible) {
+  // Renvoie true si la passe WebGL a eu lieu (elle rend aussi les ombres) ;
+  // sinon, les ombres restent à résoudre (voir dessiner).
+  function eclairer(etat, visible, avecOmbres) {
     r.nuit = 0;
-    if (!lumiere.pret) return;
+    if (!lumiere.pret) return false;
     const L = U.lumiere;
+    const O = L.ombres;
     const t = heureForcee ?? etat.temps;
-    if (!options.lumieres) return;
-    const amb = cielA(L.cycle, t);
+    // Lumières coupées (Paramètres) : plein jour, sans nuages ; les ombres
+    // des objets passent quand même par le shader, pour garder leur rendu.
+    const allume = options.lumieres;
+    const amb = allume ? cielA(L.cycle, t) : [1, 1, 1, 0];
     const clarte = 0.3 * amb[0] + 0.55 * amb[1] + 0.15 * amb[2];
     const nuit = Math.max(0, Math.min(1, (1 - clarte) / 0.6));
-    if (nuit <= 0.01 && clarte >= 0.99 && !L.nuages) return; // plein jour sans nuages : rien à faire
+    const nuages = allume && L.nuages;
+    if (nuit <= 0.01 && clarte >= 0.99 && !nuages && !avecOmbres) return false; // plein jour, rien à ombrer
     r.nuit = nuit;
     const z = r.z;
     let n = 0;
@@ -1075,6 +1112,7 @@ export function creerRendu(canvas) {
     };
     let flash = 0;
     const j = etat.joueur;
+    if (allume) {
     ajouter(j.x, j.y - 8, L.joueur.rayon, L.joueur.couleur, L.joueur.force);
     for (const f of etat.effets) {
       const k = f.vie / f.vieMax;
@@ -1100,7 +1138,8 @@ export function creerRendu(canvas) {
     for (const a of j.armes) if (!a.bloque && brille(a.id)) for (const p of a.positions) ajouter(p.x, p.y, L.orbe.rayon, couleur01(couleurSource(a.id)), L.orbe.force);
     for (const zn of etat.zones) if (brille(zn.source)) ajouter(zn.x, zn.y, zn.r * L.zone.echelle, couleur01(couleurSource(zn.source)), L.zone.force);
     for (const p of etat.projectiles) if (brille(p.source)) ajouter(p.x, p.y, L.tir.rayon, couleur01(couleurSource(p.source)), L.tir.force);
-    for (const g of etat.gemmes) ajouter(g.x, g.y, L.gemme.rayon, L.gemme.couleur, L.gemme.force);
+    for (const g of etat.gemmes) ajouter(g.x, g.y, g.rouge ? L.gemme.rayon * 2.5 : L.gemme.rayon, g.rouge ? U.gemmeRouge.lumiere : L.gemme.couleur, g.rouge ? L.gemme.force * 1.6 : L.gemme.force);
+    }
 
     ciel.ambiante = amb.slice(0, 3);
     ciel.gris = amb[3];
@@ -1112,9 +1151,11 @@ export function creerRendu(canvas) {
     ciel.origine[0] = r.ox;
     ciel.origine[1] = r.oy;
     ciel.temps = r.temps;
-    ciel.brume = L.brume ? L.brume.force * Math.max(0, nuit - 0.3) / 0.7 : 0;
-    ciel.nuages = L.nuages ? L.nuages.force * (1 - nuit * 0.8) : 0;
-    if (L.nuages) {
+    ciel.brume = allume && L.brume ? L.brume.force * Math.max(0, nuit - 0.3) / 0.7 : 0;
+    ciel.nuages = nuages ? L.nuages.force * (1 - nuit * 0.8) : 0;
+    ciel.ombres = avecOmbres ? O.force * (1 - (1 - O.nuit) * nuit) : 0;
+    ciel.teinteOmbre = O.teinte;
+    if (nuages) {
       ciel.nuagesEch = L.nuages.echelle * z;
       ciel.nuagesVit = L.nuages.vitesse.map((v) => v * z);
     }
@@ -1125,6 +1166,7 @@ export function creerRendu(canvas) {
     }
     pixels();
     ctx.drawImage(lumiere.appliquer(basse, lums, couls, n, ciel), 0, 0);
+    return true;
   }
 
   // Feuilles d'automne (U.feuilles) : elles se détachent des chênes et des
@@ -1232,6 +1274,12 @@ export function creerRendu(canvas) {
       r.camKickX += (r.camKickCibleX - r.camKickX) * reponseChoc;
       r.camKickY += (r.camKickCibleY - r.camKickY) * reponseChoc;
     }
+    // Dézoom : suit le temps de la partie, en douceur.
+    const vue = etat ? echelleVue(etat.temps) : 1;
+    if (Math.abs(vue - r.vue) > 1e-4) {
+      r.vue += (vue - r.vue) * (reel > 0 ? 1 - Math.exp(-reel / 0.5) : 1);
+      ajusterToile();
+    }
     let avanceX = j ? j.vx * MOUVEMENT.camera.anticipation : 0;
     let avanceY = j ? j.vy * MOUVEMENT.camera.anticipation : 0;
     const avance = Math.hypot(avanceX, avanceY);
@@ -1240,9 +1288,16 @@ export function creerRendu(canvas) {
       avanceX *= ratio;
       avanceY *= ratio;
     }
-    const cibleX = j ? j.x + avanceX : temps * 22;
-    const cibleY = j ? j.y + avanceY : temps * 9;
     const dtCamera = Math.min(j ? dt : reel, MOUVEMENT.camera.pasMax);
+    // L'anticipation est lissée à part : un dash ou un demi-tour ne tire plus
+    // la caméra d'un coup, elle glisse vers sa nouvelle avance.
+    if (dtCamera > 0) {
+      const k = 1 - Math.exp(-dtCamera / MOUVEMENT.camera.lissageAnticipation);
+      r.avanceX += (avanceX - r.avanceX) * k;
+      r.avanceY += (avanceY - r.avanceY) * k;
+    }
+    const cibleX = j ? j.x + r.avanceX : temps * 22;
+    const cibleY = j ? j.y + r.avanceY : temps * 9;
     if (r.camX === null || r.camY === null || r.cameraJoueur !== !!j) {
       r.camX = cibleX;
       r.camY = cibleY;
@@ -1261,8 +1316,16 @@ export function creerRendu(canvas) {
     const tremble = r.secousse && options.secousses;
     const sx = tremble ? Math.round(alea(-1, 1) * r.secousse * r.px) : 0;
     const sy = tremble ? Math.round(alea(-1, 1) * r.secousse * r.px) : 0;
-    r.ox = Math.round(r.bl / 2 - vueX * z) + sx;
-    r.oy = Math.round(r.bh / 2 - vueY * z) + sy;
+    // Caméra au pixel d'écran près : le monde est dessiné au pixel du jeu près
+    // (r.ox entier), et le reste (r.fx, entre 0 et 1) décale la toile entière
+    // à l'affichage. Sans ça, la vue avançait par sauts d'un pixel du jeu (3 ou
+    // 4 pixels d'écran) : saccadé quand la caméra glisse lentement.
+    const ox = r.bl / 2 - vueX * z;
+    const oy = r.bh / 2 - vueY * z;
+    r.ox = Math.floor(ox) + sx;
+    r.oy = Math.floor(oy) + sy;
+    r.fx = ox - Math.floor(ox);
+    r.fy = oy - Math.floor(oy);
     const x0 = vueX - r.bl / 2 / z - 40;
     const x1 = vueX + r.bl / 2 / z + 40;
     const y0 = vueY - r.bh / 2 / z - 40;
@@ -1271,18 +1334,21 @@ export function creerRendu(canvas) {
 
     ctx.imageSmoothingEnabled = false;
     dessinerSol(etat, temps);
+    let avecOmbres = false;
     if (etat) {
       trouverDecor(etat, { x0, y0, x1, y1 });
-      dessinerOmbresDecor();
+      const ennemis = preparerEnnemis(etat, visible, temps, dt);
+      const objets = listerObjets(etat, visible, temps, dt);
+      // Toutes les ombres d'un coup, sur le sol nu : ce qui vient ensuite les cache.
+      avecOmbres = dessinerOmbres(etat, visible, ennemis, objets, temps);
       dessinerZones(etat, visible, temps);
+      dessinerRuees(etat, temps);
       dessinerSanctuaires(etat, visible, temps);
       dessinerCassables(etat, visible, dt);
       dessinerCadavres(visible, dt);
-      dessinerGemmes(etat, visible);
-      dessinerObjets(etat, visible, temps, dt);
+      dessinerGemmes(etat, visible, temps);
+      dessinerObjets(objets);
       dessinerPoussieres(visible, dt);
-      const ennemis = preparerEnnemis(etat, visible, temps, dt);
-      dessinerOmbresPortees(etat, ennemis.figures, temps);
       dessinerSousEnnemis(ennemis, temps);
       dessinerParProfondeur(etat, ennemis, temps, dt);
       dessinerEclats(visible, dt);
@@ -1292,7 +1358,8 @@ export function creerRendu(canvas) {
       dessinerEffets(etat);
       dessinerParticules(dt);
       dessinerFeuilles(visible, dt);
-      eclairer(etat, visible);
+      // Sans la passe WebGL, les ombres creusées dans l'alpha sont bouchées d'une couleur unie.
+      if (!eclairer(etat, visible, avecOmbres) && avecOmbres) ombres.resoudre(ctx, U.lumiere.ombres.secours);
       dessinerLucioles(camX, camY, dt);
 
       // Écran : rougeur quand on prend des coups, éclat aux moments forts, flèches.
@@ -1332,9 +1399,26 @@ export function creerRendu(canvas) {
       for (const s of etat.sanctuaires) if (!s.fait && !visible(s.x, s.y, -40)) fleche(versToile(s.x, s.y), U.sanctuaires[s.type].couleur);
       if (etat.chef && !visible(etat.chef.x, etat.chef.y, -etat.chef.r)) fleche(versToile(etat.chef.x, etat.chef.y), U.ennemis[etat.chef.type].couleur);
     }
-    // On agrandit la toile basse à la taille de l'écran, sans lissage.
-    ecranCtx.imageSmoothingEnabled = false;
-    ecranCtx.drawImage(basse, 0, 0, r.bl * r.f, r.bh * r.f);
+    // On agrandit la toile basse à la taille de l'écran, décalée de la fraction
+    // de pixel de la caméra (sa marge déborde de l'écran).
+    const dx = (r.fx - MARGE) * r.ech;
+    const dy = (r.fy - MARGE) * r.ech;
+    if (Math.abs(r.ech - r.f) < 1e-3) {
+      // Pas de dézoom : agrandissement entier, sans lissage (décalage au pixel d'écran).
+      ecranCtx.imageSmoothingEnabled = false;
+      ecranCtx.drawImage(basse, Math.round(dx), Math.round(dy), r.bl * r.f, r.bh * r.f);
+    } else {
+      const k = Math.ceil(r.ech);
+      if (inter.width !== r.bl * k || inter.height !== r.bh * k) {
+        inter.width = r.bl * k;
+        inter.height = r.bh * k;
+      }
+      interCtx.imageSmoothingEnabled = false;
+      interCtx.drawImage(basse, 0, 0, inter.width, inter.height);
+      ecranCtx.imageSmoothingEnabled = true;
+      ecranCtx.imageSmoothingQuality = 'low';
+      ecranCtx.drawImage(inter, dx, dy, r.bl * r.ech, r.bh * r.ech);
+    }
     if (etat) dessinerNombres(dt);
   }
 
@@ -1443,10 +1527,7 @@ export function creerRendu(canvas) {
         anneau(cx, cy, L(s.r), 3, arc);
         remplir(u.couleur);
       }
-      // Ombre et icône qui flotte au centre
-      ctx.beginPath();
-      ellipse(cx, cy + 9, 9, 2);
-      remplir('#000', 0.35 * a);
+      // Icône qui flotte au centre (son ombre : dessinerOmbres)
       const img = u.image && enRelief(avecContour(image(u.image)));
       const flotte = Math.round(Math.sin(temps * 3 + s.x) * 2);
       ctx.globalAlpha = a;
@@ -1558,18 +1639,35 @@ export function creerRendu(canvas) {
     }
   }
 
-  function dessinerGemmes(etat, visible) {
+  function dessinerGemmes(etat, visible, temps) {
     pixels();
-    const groupes = [[], [], []];
+    // 0-2 : petite, moyenne, grosse ; 3 : la gemme rouge (le trop-plein)
+    const groupes = [[], [], [], []];
     for (const g of etat.gemmes) {
-      if (!visible(g.x, g.y, 12)) continue;
-      groupes[g.valeur < 5 ? 0 : g.valeur < 20 ? 1 : 2].push(g);
+      if (!visible(g.x, g.y, 24)) continue;
+      groupes[g.rouge ? 3 : g.valeur < 5 ? 0 : g.valeur < 20 ? 1 : 2].push(g);
     }
-    for (let cat = 0; cat < 3; cat++) {
+    const taille = (g) =>
+      g.rouge
+        ? Math.max(6, Math.round((Math.min(24, 12 + Math.log2(1 + g.valeur) * 1.1) + (Math.sin(temps * 6) > 0 ? 1 : 0)) * r.z))
+        : Math.max(4, Math.round(Math.min(16, 8 + Math.log2(1 + g.valeur) * 1.3) * r.z));
+    // Contour noir épais d'abord, pour toutes : le losange tamponné tout autour
+    // (|dx| + |dy| <= e), comme le contour des autres choses à ramasser.
+    const e = U.contourGemmes ?? 2;
+    ctx.beginPath();
+    for (const liste of groupes) {
+      for (const g of liste) {
+        const x = X(g.x);
+        const y = Y(g.y);
+        const s = taille(g);
+        for (let dx = -e; dx <= e; dx++) for (let dy = Math.abs(dx) - e; dy <= e - Math.abs(dx); dy++) if (dx || dy) losange(x + dx, y + dy, s);
+      }
+    }
+    remplir(U.contourJouable);
+    for (let cat = 0; cat < 4; cat++) {
       const liste = groupes[cat];
       if (!liste.length) continue;
-      const u = U.gemmes[cat];
-      const taille = (g) => Math.max(4, Math.round(Math.min(16, 8 + Math.log2(1 + g.valeur) * 1.3) * r.z));
+      const u = cat === 3 ? U.gemmeRouge : U.gemmes[cat];
       ctx.beginPath();
       for (const g of liste) losange(X(g.x), Y(g.y), taille(g));
       remplir(u.contour);
@@ -1579,18 +1677,20 @@ export function creerRendu(canvas) {
       ctx.beginPath();
       for (const g of liste) {
         const s = taille(g);
-        ctx.rect(X(g.x) - 1, Y(g.y) - s + 2, 1, 2);
+        ctx.rect(X(g.x) - 1, Y(g.y) - s + 2, 1, Math.max(2, s >> 2));
       }
       remplir(u.reflet);
     }
   }
 
-  function dessinerObjets(etat, visible, temps, dt) {
+  // Objets au sol à poser cette image (leur ombre est posée à part, avec les autres).
+  function listerObjets(etat, visible, temps, dt) {
     const o2 = U.objets;
-    pixels();
     const aPoser = [];
     for (const o of etat.objets) {
       if (!visible(o.x, o.y, 30)) continue;
+      // Objet rare : il clignote ses 5 dernières secondes au sol
+      if (BUTIN_RARE[o.type] && o.t > DUREE_BUTIN_SOL - 5 && Math.sin(temps * 18) < 0) continue;
       const flotte = Math.round(Math.sin(temps * 4 + o.x) * 1.5);
       const cx = X(o.x);
       const sol = Y(o.y);
@@ -1632,10 +1732,11 @@ export function creerRendu(canvas) {
       if (img && visible(c.x, c.y, 30)) aPoser.push({ img, cx: X(c.x), cy: Y(c.y) - (img.height - imageCoffre(c.sorte).height), sol: Y(c.y), alpha: Math.min(1, (U.coffres.ouvert - c.t) / 0.4) });
     }
     r.coffresOuverts.length = w;
-    // Ombres à la taille de chaque objet, puis halos, puis les objets
-    ctx.beginPath();
-    for (const a of aPoser) ellipse(a.cx, a.sol + (a.img.height >> 1) + 2, Math.max(3, Math.round(a.img.width * 0.4)), 2);
-    remplir('#000', 0.35);
+    return aPoser;
+  }
+  // Halos, puis les objets.
+  function dessinerObjets(aPoser) {
+    pixels();
     for (const a of aPoser) {
       if (!a.halo) continue;
       ctx.beginPath();
@@ -1847,36 +1948,134 @@ export function creerRendu(canvas) {
     return { vus, figures };
   }
 
-  // Ombres portées (relief) : la silhouette de chaque personnage en images,
-  // couchée au sol à l'opposé de la lumière, sous tout le monde.
-  function dessinerOmbresPortees(etat, figures, temps) {
-    if (!options.relief) return;
-    relief.commencer(r.bl, r.bh);
+  // ---------- Ombres (src/rendu/ombres.js) ----------
+  // Toutes les ombres au sol, posées ensemble sur le sol nu puis rendues par
+  // le shader comme celles des nuages : décor, pots, sanctuaires, objets,
+  // ennemis, joueur, objets tenus, grenades. Renvoie true si une ombre est posée.
+  function dessinerOmbres(etat, visible, { vus, figures }, objets, temps) {
+    const O = ombres;
+    O.commencer(r.bl, r.bh);
+    // Décor, pots et coffres : leur silhouette couchée (plus bas). Sans le
+    // relief, à la place : l'ombre dessinée du décor, une ombre ronde sinon.
+    const silhouettes = options.relief;
+    if (!silhouettes) {
+      for (const o of decorVu) {
+        const u = U.decor[o.sorte];
+        const [sx, sy] = caseDecor(o);
+        O.image(image(u.ombre), sx, sy, u.case, u.case, X(o.x) - u.ancre[0], Y(o.y) - u.ancre[1]);
+      }
+      for (const c of etat.cassables) if (visible(c.x, c.y, 24)) O.ellipse(X(c.x), Y(c.y) + 9, 7, 2);
+    }
+    // Sanctuaires : sous l'icône qui flotte
+    for (const s of etat.sanctuaires) {
+      if (!visible(s.x, s.y, s.r + 30)) continue;
+      O.ellipse(X(s.x), Y(s.y) + 9, 9, 2, s.fait ? 1 - s.fin : 1);
+    }
+    // Objets au sol : à la taille de chacun (les coffres : leur silhouette)
+    const coffre = (a) => a.halo || a.alpha !== undefined;
+    for (const a of objets) if (!(silhouettes && coffre(a))) O.ellipse(a.cx, a.sol + (a.img.height >> 1) + 2, Math.max(3, Math.round(a.img.width * 0.4)), 2, a.alpha ?? 1);
+    // Ennemis : en boules, en images, gardiens (une ombre franche, un peu sous les pieds)
+    for (const e of vus) O.ellipse(e.px, Y(e.y) + e.pr - 1, e.pr, Math.max(1, Math.round(e.pr * 0.35)));
     for (const e of figures) {
-      const { img, ax, ay } = imageEnnemi(e, etat.joueur);
-      relief.poser(img, ax, ay, e.px, e.pied);
+      const chef = TYPES[e.type].chef;
+      const largeur = spritesEnnemis[e.type].ombre;
+      if (chef) O.ellipse(e.px, e.pied + 2, largeur + 4, 5);
+      else O.ellipse(e.px, e.pied - 1, largeur + (e.elite ? 2 : 0), 2, opacite(e));
     }
+    // Joueur : sa silhouette (plus bas) ; une ombre ronde seulement sans elle
     const j = etat.joueur;
-    if (perso?.pret) {
-      const { img, ancre, miroir } = imagePersonnage(j, temps);
-      relief.poser(img, ancre[0], ancre[1], X(j.x), Y(j.y + 12), miroir);
+    const avecImages = perso?.pret;
+    if (!(silhouettes && avecImages)) O.ellipse(X(j.x), Y(j.y + j.r * 0.85), avecImages ? (perso.sp.ombre ?? 9) : L(j.r * 0.95), avecImages ? 2 : L(j.r * 0.35));
+    // Objets tenus (ils tournent autour du joueur)
+    for (const o of j.objets) {
+      const u = U.consommables[o.id];
+      const img = u && imageObjet(u);
+      if (img) O.ellipse(X(o.x), Y(o.y + 14), Math.max(6, Math.round(img.width * 0.3)), 1);
     }
-    pixels();
-    relief.finir(ctx, r.nuit);
+    // Grenades en vol : l'ombre rétrécit quand elles montent
+    for (const p of etat.projectiles) {
+      if (p.type !== 'obus' || !visible(p.x, p.y, 40)) continue;
+      const R = Math.max(2, Math.round(L(10) * (1 - p.h / 140)));
+      O.ellipse(X(p.x), Y(p.y) + 2, R, Math.max(1, Math.round(R * 0.45)));
+    }
+    // Ombres portées (relief) : la silhouette de chaque personnage, élément du
+    // décor, pot et coffre, couchée au sol à l'opposé de la lumière.
+    if (silhouettes) {
+      const { penche, ecrasement } = relief.ombre;
+      for (const o of decorVu) {
+        const u = U.decor[o.sorte];
+        const [sx, sy] = caseDecor(o);
+        O.silhouette(image(u.planche), u.ancre[0], u.ancre[1], X(o.x), Y(o.y), false, penche, ecrasement, [sx, sy, u.case, u.case]);
+      }
+      const P = U.cassable;
+      for (const c of etat.cassables) {
+        if (!visible(c.x, c.y, 24)) continue;
+        const v = variantePot(c.t);
+        O.silhouette(image(P.planches[v.couleur].image), P.ancre[0], P.ancre[1], X(c.x), Y(c.y) + 9, false, penche, ecrasement, [0, v.forme * P.taille, P.taille, P.taille]);
+      }
+      // Coffres (posés au sol ; les petits objets flottent : leur ombre ronde suffit)
+      for (const a of objets) {
+        if (coffre(a)) O.silhouette(a.img, a.img.width >> 1, a.img.height, a.cx, a.sol + (a.img.height >> 1), false, penche, ecrasement);
+      }
+      for (const e of figures) {
+        if (opacite(e) < 1) continue; // fantôme qui s'efface : plus d'ombre portée (son ombre ronde pâlit)
+        const { img, ax, ay } = imageEnnemi(e, j);
+        O.silhouette(img, ax, ay, e.px, e.pied, false, penche, ecrasement);
+      }
+      if (avecImages) {
+        const { img, ancre, miroir } = imagePersonnage(j, temps);
+        O.silhouette(img, ancre[0], ancre[1], X(j.x), Y(j.y + 12), miroir, penche, ecrasement);
+      }
+    }
+    return O.appliquer(ctx, U.lumiere.ombres.frange);
   }
 
-  // Au sol, sous tout le monde : ombres et avertissements de charge.
+  // Couloirs des nuées de rats (mécanique : etat.ruees, RUEE) : une bande
+  // rouge qui clignote de plus en plus vite pendant l'alerte, des chevrons qui
+  // défilent dans le sens de la course, puis une trace pâle pendant le passage.
+  function dessinerRuees(etat, temps) {
+    if (!etat.ruees?.length) return;
+    pixels();
+    for (const ru of etat.ruees) {
+      if (!ru.etape) continue;
+      const alerte = ru.etape === 'alerte';
+      const { dx, dy } = ru;
+      const L0 = ru.longueur + 60;
+      const ax = X(ru.x - dx * L0);
+      const ay = Y(ru.y - dy * L0);
+      const bx = X(ru.x + dx * L0);
+      const by = Y(ru.y + dy * L0);
+      // Épaisseur verticale (ou horizontale) des tranches qui forment la bande
+      const e = Math.max(2, Math.round(L(RUEE.largeur) / Math.max(Math.abs(dx), Math.abs(dy))));
+      const presse = alerte ? 1 - ru.t / RUEE.preavis : 0; // 0 → 1 pendant l'alerte
+      const clignote = alerte ? 0.13 + 0.08 * Math.sin(temps * (14 + 22 * presse)) : 0.07;
+      ctx.beginPath();
+      trait(ax, ay, bx, by, e);
+      remplir('#ff4060', clignote);
+      // Bords francs
+      const px = -dy * (RUEE.largeur / 2);
+      const py = dx * (RUEE.largeur / 2);
+      ctx.beginPath();
+      for (const s of [1, -1]) trait(X(ru.x + px * s - dx * L0), Y(ru.y + py * s - dy * L0), X(ru.x + px * s + dx * L0), Y(ru.y + py * s + dy * L0), 2);
+      remplir('#ff4060', alerte ? 0.55 : 0.2);
+      if (!alerte) continue;
+      // Chevrons « > » sur l'axe, qui avancent dans le sens de la course
+      const pas = 90;
+      const bras = 22;
+      const decal = (temps * 260) % pas;
+      ctx.beginPath();
+      for (let s = -L0 + decal; s < L0; s += pas) {
+        const cx = ru.x + dx * s;
+        const cy = ru.y + dy * s;
+        for (const c of [1, -1]) trait(X(cx - dx * bras + -dy * bras * c), Y(cy - dy * bras + dx * bras * c), X(cx), Y(cy), 2);
+      }
+      remplir('#ffd0d6', 0.35 + 0.35 * presse);
+    }
+  }
+
+  // Au sol, sous tout le monde : avertissements de charge (les ombres : dessinerOmbres).
   function dessinerSousEnnemis({ vus, figures }, temps) {
     pixels();
-    // Ombres
-    ctx.beginPath();
-    for (const e of vus) ellipse(e.px, Y(e.y) + e.pr - 1, e.pr, Math.max(1, Math.round(e.pr * 0.35)));
-    for (const e of figures) if (!TYPES[e.type].chef) ellipse(e.px, e.pied - 1, spritesEnnemis[e.type].ombre + (e.elite ? 2 : 0), 2);
-    remplir('#000', 0.4);
-    // Gardiens : une ombre franche, comme celle du joueur, un peu sous les pieds
-    ctx.beginPath();
-    for (const e of figures) if (TYPES[e.type].chef) ellipse(e.px, e.pied + 2, spritesEnnemis[e.type].ombre + 4, 5);
-    remplir('#000', 0.5);
     // Gardiens : zone du coup marquée au sol pendant l'élan (frappe du golem :
     // tout autour ; langue du crapaud : droit devant)
     for (const e of figures) {
@@ -1998,6 +2197,8 @@ export function creerRendu(canvas) {
         const h = Math.round(img.height * ey);
         const x = e.px - Math.round(ax * ex);
         const y = e.pied - Math.round(ay * ey);
+        const a = opacite(e);
+        ctx.globalAlpha = a;
         // Élites : liseré doré tout autour (violet pour ceux d'un autel de défi)
         if (e.elite) {
           // (autour de l'image en relief : son trait ajouté ne cache pas le liseré)
@@ -2010,11 +2211,11 @@ export function creerRendu(canvas) {
         ctx.drawImage(enRelief(img), x, y, w, h);
         // Gel (sablier, pendule ou givre), puis flash blanc quand il prend un coup
         if (etat.gel > 0 || e.gele > 0) {
-          ctx.globalAlpha = 0.55;
+          ctx.globalAlpha = 0.55 * a;
           ctx.drawImage(teinte(img, '#9fd8ff'), x, y, w, h);
         }
         if (force > 0) {
-          ctx.globalAlpha = force;
+          ctx.globalAlpha = force * a;
           ctx.drawImage(teinte(img, FC.couleur), x, y, w, h);
         }
         ctx.globalAlpha = 1;
@@ -2046,7 +2247,8 @@ export function creerRendu(canvas) {
 
   // ---------- Décor (arbres, buissons, rochers) et tri par profondeur ----------
   // Le décor visible (U.decor dit comment dessiner chaque sorte) : son ombre est
-  // posée au sol, l'objet est dessiné à sa place parmi les personnages.
+  // posée au sol avec les autres (dessinerOmbres), l'objet est dessiné à sa
+  // place parmi les personnages.
   const decorVu = [];
   const caseDecor = (o) => {
     const u = U.decor[o.sorte];
@@ -2057,16 +2259,6 @@ export function creerRendu(canvas) {
     // (le saule, le plus grand : ~120 px de demi-largeur, ~200 px de haut).
     decorDans(etat, vue.x0 - 210, vue.y0 - 40, vue.x1 + 210, vue.y1 + 360, decorVu);
     decorVu.sort((a, b) => a.y - b.y);
-  }
-  function dessinerOmbresDecor() {
-    pixels();
-    for (const o of decorVu) {
-      const u = U.decor[o.sorte];
-      const img = image(u.ombre);
-      if (!img) continue;
-      const [sx, sy] = caseDecor(o);
-      ctx.drawImage(img, sx, sy, u.case, u.case, X(o.x) - u.ancre[0], Y(o.y) - u.ancre[1], u.case, u.case);
-    }
   }
   // Transparence du décor quand le joueur passe derrière : elle glisse vers sa
   // cible au lieu de sauter (ESTOMPE.vitesse : ~95 % du chemin en 3 / vitesse s).
@@ -2265,10 +2457,6 @@ export function creerRendu(canvas) {
       anneau(cx, cy, L(j.r + 12), 1);
       remplir('#7fb8f0', 0.6);
     }
-    const avecImages = perso?.pret;
-    ctx.beginPath();
-    ellipse(cx, Y(j.y + j.r * 0.85), avecImages ? (perso.sp.ombre ?? 9) : L(j.r * 0.95), avecImages ? 2 : L(j.r * 0.35));
-    remplir('#000', 0.4);
     // Enchantement : force de 0 à 5 selon les ennemis battus dans la partie
     const E = U.enchantement;
     r.enchant = 0;
@@ -2291,7 +2479,7 @@ export function creerRendu(canvas) {
       }
     }
     const clignote = j.intouchable > 0 ? (Math.sin(temps * 50) > 0 ? 0.45 : 0.85) : 1;
-    if (avecImages) dessinerPersonnage(j, temps, clignote, inclinaison, echelleX, echelleY);
+    if (perso?.pret) dessinerPersonnage(j, temps, clignote, inclinaison, echelleX, echelleY);
     else dessinerRond(j, clignote, inclinaison, echelleX, echelleY);
     // Objets à usage limité : ils tournent autour de lui (sans jamais le cacher).
     dessinerObjetsTenus(j.objets, j);
@@ -2328,9 +2516,6 @@ export function creerRendu(canvas) {
       const k = u.echelle ?? 1;
       const x = X(o.x);
       const y = Y(o.y);
-      ctx.beginPath();
-      ellipse(x, Y(o.y + 14), Math.max(6, Math.round(img.width * 0.3)), 1);
-      remplir('#000', 0.3);
       ctx.save();
       ctx.translate(x, y);
       if (CONSOMMABLES[o.id].oriente) {
@@ -2557,7 +2742,7 @@ export function creerRendu(canvas) {
     }
     // Tirs : petits disques lumineux, groupés par arme
     const balles = {};
-    for (const p of etat.projectiles) if (p.type === 'balle' && visible(p.x, p.y, 20)) (balles[p.source] ||= []).push(p);
+    for (const p of etat.projectiles) if (p.type === 'balle' && !p.sprite && visible(p.x, p.y, 20)) (balles[p.source] ||= []).push(p);
     const co = E.comete && image(E.comete.planche);
     for (const source in balles) {
       const l = balles[source];
@@ -2588,7 +2773,7 @@ export function creerRendu(canvas) {
     }
     // Os (arme « boomerang ») : un os qui tourne autour de son centre, aux
     // couleurs de l'icône : contour d'encre, os crème, ombre gris-bleu.
-    const os = etat.projectiles.filter((p) => p.type !== 'balle' && visible(p.x, p.y, 20));
+    const os = etat.projectiles.filter((p) => p.type === 'boomerang' && visible(p.x, p.y, 20));
     if (os.length) {
       const formes = os.map((p) => {
         const R = Math.max(4, Math.round(p.r * r.z * 1.2)); // demi-longueur
@@ -2612,6 +2797,44 @@ export function creerRendu(canvas) {
       passe(1, U.encre);
       passe(0, '#a7acba');
       passe(0, '#e6deca', -0.6, -0.6);
+    }
+    dessinerProjectilesImages(etat, visible, temps);
+  }
+
+  // Projectiles dessinés avec l'image de leur arme (U.armes[id].projectile) :
+  // éclats (tournés dans le sens du vol), haches (qui tournent sur elles-mêmes,
+  // avec un contour sombre pour bien les voir), grenades (en cloche, avec leur
+  // ombre au sol).
+  // ORIENTATION : angle où pointe la lame dans l'image (0 = vers la droite).
+  const ORIENTATION = { eclat: Math.PI / 4 };
+  function dessinerProjectilesImages(etat, visible, temps) {
+    for (const p of etat.projectiles) {
+      if (p.type === 'boomerang' || (p.type === 'balle' && !p.sprite)) continue;
+      if (!visible(p.x, p.y, 40)) continue;
+      let img = image(U.armes[p.source]?.projectile);
+      if (!img) continue;
+      if (p.type === 'hache') img = avecContour(img);
+      let angle = 0;
+      let taille = 2.4 * p.r; // taille de l'image dans le monde
+      let dy = 0;
+      if (p.type === 'balle') {
+        angle = Math.atan2(p.vy, p.vx) - (ORIENTATION[p.sprite] ?? 0);
+        taille = 4.2 * p.r;
+      } else if (p.type === 'hache') {
+        angle = p.rot;
+        taille = 3.4 * p.r;
+      } else if (p.type === 'obus') {
+        // (son ombre au sol, qui rétrécit quand elle monte : dessinerOmbres)
+        angle = Math.sin(temps * 9 + p.x0) * 0.35;
+        taille = 26;
+        dy = -p.h;
+      }
+      const N = 16;
+      const dir = ((Math.round(angle / (TAU / N)) % N) + N) % N;
+      const t = caseTournee(img, 0, 0, img.width, img.height, [img.width / 2, img.height / 2], dir, N);
+      const k = (taille * r.z) / img.width;
+      const w = Math.max(6, Math.round(t.width * k));
+      ctx.drawImage(t, Math.round(X(p.x) - w / 2), Math.round(Y(p.y + dy) - w / 2), w, w);
     }
   }
 
@@ -2824,10 +3047,10 @@ export function creerRendu(canvas) {
       const st = STYLES[n.style];
       // Il apparaît plus gros et se pose en 0,08 s ; les coups fatals tremblent un peu.
       const age = (n.vieMax ?? n.vie) - n.vie;
-      const s = Math.max(1, Math.round(st.echelle * r.f)) + (age < 0.08 ? st.saut : 0); // pixels d'écran par pixel de police
-      const tr = st.tremble && age < 0.2 ? Math.round(alea(-st.tremble, st.tremble)) * r.f : 0;
-      const x = X(n.x) * r.f + tr;
-      const y = Y(n.y) * r.f;
+      const s = Math.max(1, Math.round(st.echelle * r.ech)) + (age < 0.08 ? st.saut : 0); // pixels d'écran par pixel de police
+      const tr = st.tremble && age < 0.2 ? Math.round(alea(-st.tremble, st.tremble) * r.ech) : 0;
+      const x = Math.round((X(n.x) + r.fx - MARGE) * r.ech) + tr;
+      const y = Math.round((Y(n.y) + r.fy - MARGE) * r.ech);
       g.globalAlpha = Math.min(1, n.vie / 0.25);
       g.font = `${10 * s}px ${POLICE}`;
       // Contour d'un pixel de police tout autour, et une ombre en bas à droite
@@ -2858,7 +3081,7 @@ export function creerRendu(canvas) {
     // Pour la minimap : unités du monde → pixels du sol (r.z, arrondi selon la
     // fenêtre), et la taille de la vue en unités du monde.
     vueMonde() {
-      return { z: r.z, l: r.bl / r.z, h: r.bh / r.z };
+      return { z: r.z, l: (r.bl - 2 * MARGE) / r.z, h: (r.bh - 2 * MARGE) / r.z };
     },
     choisirPersonnage(id) {
       persoId = id;
@@ -2877,6 +3100,8 @@ export function creerRendu(canvas) {
       r.camKickY = 0;
       r.camKickCibleX = 0;
       r.camKickCibleY = 0;
+      r.avanceX = 0;
+      r.avanceY = 0;
       r.vitesseJoueur = null;
       r.poussiereVirage = 0;
       r.dashParticuleTemps = 0;

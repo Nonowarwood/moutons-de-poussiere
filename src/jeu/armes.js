@@ -1,4 +1,4 @@
-import { distSegment2, ennemisProches, infligerDegats, plusProches } from './combat.js';
+import { distSegment2, ennemisProches, exploser, infligerDegats, plusProches } from './combat.js';
 import { RARETES } from './raretes.js';
 
 // Les armes : uniquement la mécanique. Noms, couleurs et icônes sont dans
@@ -191,6 +191,87 @@ export const ARMES = {
     desc: 'De grandes flaques qui ralentissent tout.',
     base: { nombre: 3, taille: 66, duree: 5, degats: 3.5, tic: 0.35, recharge: 3, ralentit: 0.5 },
     maj: majFlaque,
+  },
+
+  // --- Armes ajoutées le 2 déc. 2026 (icônes du pack « 32x32 », scripts/importer-icones-armes.py) ---
+
+  // Hache : lancée en l'air, elle retombe en tournant et traverse tout ce
+  // qu'elle croise (chaque ennemi une fois par hache).
+  hache: {
+    desc: 'Lance des haches en l’air : elles retombent en tournant et traversent tout.',
+    base: { degats: 26, recharge: 1.7, nombre: 1, vitesse: 560, taille: 13, ecart: 150 },
+    gains: ['degats', 'recharge', 'nombre', 'taille', 'vitesse'],
+    echelle: { taille: ['taille'], vitesse: ['vitesse'] },
+    plafonds: { nombre: 6 },
+    libelles: { nombre: ['hache', 'haches'], taille: 'Haches plus grosses', vitesse: 'Lancées plus haut' },
+    combo: { bonus: 'croissance', devient: 'moisson' },
+    maj: majHache,
+  },
+  moisson: {
+    evolution: true,
+    de: 'hache',
+    desc: 'Une volée de grandes haches, lancées tout autour de toi.',
+    base: { degats: 44, recharge: 1.3, nombre: 3, vitesse: 620, taille: 19, ecart: 260 },
+    maj: majHache,
+  },
+
+  // Éclats : des éclats de cristal filent dans la direction où tu vas
+  // (ou celle où tu regardes à l'arrêt), l'un derrière l'autre.
+  eclats: {
+    desc: 'Des éclats de cristal filent droit devant, dans la direction où tu vas.',
+    base: { degats: 14, recharge: 0.6, nombre: 1, perce: 1, vitesse: 640, taille: 7, duree: 0.85, deuxSens: false },
+    gains: ['degats', 'recharge', 'nombre', 'perce', 'vitesse'],
+    echelle: { vitesse: ['vitesse'] },
+    plafonds: { nombre: 8, perce: 6 },
+    libelles: { nombre: ['éclat', 'éclats'], vitesse: 'Éclats plus rapides' },
+    combo: { bonus: 'multiplicite', devient: 'lames' },
+    maj: majEclats,
+  },
+  lames: {
+    evolution: true,
+    de: 'eclats',
+    desc: 'Une pluie d’éclats, devant et derrière toi, qui traversent plusieurs ennemis.',
+    base: { degats: 15, recharge: 0.45, nombre: 3, perce: 4, vitesse: 780, taille: 9, duree: 0.9, deuxSens: true },
+    maj: majEclats,
+  },
+
+  // Grenade : lancée en cloche sur un ennemi proche, elle explose en touchant le sol.
+  grenade: {
+    desc: 'Lance une grenade en cloche sur un ennemi : elle explose à l’atterrissage.',
+    base: { degats: 30, recharge: 2.3, nombre: 1, taille: 54, vol: 0.65, feu: 0 },
+    gains: ['degats', 'recharge', 'nombre', 'taille'],
+    echelle: { taille: ['taille'] },
+    plafonds: { nombre: 5 },
+    libelles: { nombre: ['grenade', 'grenades'], taille: 'Explosions plus larges', recharge: 'Lance plus souvent' },
+    combo: { bonus: 'malediction', devient: 'poudriere' },
+    maj: majGrenade,
+  },
+  poudriere: {
+    evolution: true,
+    de: 'grenade',
+    desc: 'De grosses explosions qui laissent le sol en feu.',
+    base: { degats: 62, recharge: 1.6, nombre: 2, taille: 78, vol: 0.6, feu: 7 },
+    maj: majGrenade,
+  },
+
+  // Baguette : des étincelles qui partent en tous sens puis foncent sur les
+  // ennemis (elles changent de cible si la leur meurt).
+  baguette: {
+    desc: 'Des étincelles magiques qui poursuivent les ennemis.',
+    base: { degats: 9, recharge: 1.25, nombre: 2, perce: 1, vitesse: 300, taille: 6, duree: 3, virage: 5 },
+    gains: ['degats', 'recharge', 'nombre', 'perce', 'vitesse'],
+    echelle: { vitesse: ['vitesse'] },
+    plafonds: { nombre: 8, perce: 5 },
+    libelles: { nombre: ['étincelle', 'étincelles'], vitesse: 'Étincelles plus rapides' },
+    combo: { bonus: 'aimant', devient: 'sceptre' },
+    maj: majBaguette,
+  },
+  sceptre: {
+    evolution: true,
+    de: 'baguette',
+    desc: 'Une nuée d’étincelles qui ne lâchent jamais leur proie.',
+    base: { degats: 8, recharge: 1.1, nombre: 4, perce: 2, vitesse: 390, taille: 8, duree: 3.5, virage: 9 },
+    maj: majBaguette,
   },
 };
 
@@ -493,7 +574,7 @@ function majEclair(a, etat, dt, s) {
   const j = etat.joueur;
   const m = j.mod;
   visibles.length = 0;
-  for (const e of etat.ennemis) if (!e.mort && Math.abs(e.x - j.x) < 620 && Math.abs(e.y - j.y) < 350) visibles.push(e);
+  for (const e of etat.ennemis) if (!e.mort && !e.cache && Math.abs(e.x - j.x) < 620 && Math.abs(e.y - j.y) < 350) visibles.push(e);
   if (!visibles.length) {
     a.t = 0.2;
     return;
@@ -562,4 +643,146 @@ function majFlaque(a, etat, dt, s) {
     const duree = s.duree * m.duree;
     etat.zones.push({ source: a.id, x, y, r: s.taille * m.zone, vie: duree, vieMax: duree, tic: s.tic, t: 0, degats: s.degats, ralentit: s.ralentit });
   }
+}
+
+// Hache : vitesse vers le haut, un peu de côté, puis la gravité la fait
+// retomber (comme la hache de Vampire Survivors). Mouvement dans majProjectiles.
+export const GRAVITE_HACHE = 1250;
+function majHache(a, etat, dt, s) {
+  a.t -= dt;
+  if (a.t > 0) return;
+  const j = etat.joueur;
+  const m = j.mod;
+  a.t = s.recharge * m.recharge;
+  const n = s.nombre + m.projectiles;
+  for (let k = 0; k < n; k++) {
+    // Réparties de part et d'autre, du côté où il regarde d'abord.
+    const f = n === 1 ? 0.5 : k / (n - 1);
+    const vx = (f - 0.5) * 2 * s.ecart + j.cote * 60 + etat.hasard.entre(-25, 25);
+    etat.projectiles.push({
+      type: 'hache',
+      source: a.id,
+      x: j.x,
+      y: j.y - 10,
+      vx,
+      vy: -s.vitesse * Math.sqrt(m.duree) * etat.hasard.entre(0.92, 1.08),
+      r: s.taille * Math.sqrt(m.zone),
+      degats: s.degats,
+      vie: 3,
+      rot: 0,
+      sens: vx < 0 ? -1 : 1,
+      touches: new Set(),
+    });
+  }
+  etat.evenements.push({ type: 'hache' });
+}
+
+// Éclats : en rafale (un éclat toutes les 0,06 s), dans la direction du joueur.
+const ECART_ECLATS = 0.06;
+function majEclats(a, etat, dt, s) {
+  const j = etat.joueur;
+  if (a.salve?.length) {
+    for (const c of a.salve) c.dans -= dt;
+    while (a.salve.length && a.salve[0].dans <= 0) lancerEclat(a, etat, s, a.salve.shift());
+  }
+  a.t -= dt;
+  if (a.t > 0) return;
+  a.t = s.recharge * j.mod.recharge;
+  const n = s.nombre + j.mod.projectiles;
+  a.salve = [];
+  for (let k = 0; k < n; k++) a.salve.push({ dans: k * ECART_ECLATS, decal: ((k % 3) - 1) * 7 });
+  while (a.salve.length && a.salve[0].dans <= 0) lancerEclat(a, etat, s, a.salve.shift());
+}
+
+function lancerEclat(a, etat, s, c) {
+  const j = etat.joueur;
+  const m = j.mod;
+  const d = Math.hypot(j.dirX, j.dirY) > 0.1 ? Math.atan2(j.dirY, j.dirX) : j.cote < 0 ? Math.PI : 0;
+  for (const ang of s.deuxSens ? [d, d + Math.PI] : [d]) {
+    const ux = Math.cos(ang);
+    const uy = Math.sin(ang);
+    etat.projectiles.push({
+      type: 'balle',
+      sprite: 'eclat',
+      source: a.id,
+      x: j.x - uy * c.decal,
+      y: j.y + ux * c.decal,
+      vx: ux * s.vitesse,
+      vy: uy * s.vitesse,
+      r: s.taille * Math.sqrt(m.zone),
+      degats: s.degats,
+      perce: s.perce,
+      vie: s.duree * m.duree,
+      touches: new Set(),
+    });
+  }
+  etat.evenements.push({ type: 'eclats' });
+}
+
+// Grenade : vole en cloche du joueur jusqu'à un ennemi proche (au hasard
+// parmi les 8 plus proches), puis explose. Le vol est dans majProjectiles.
+function majGrenade(a, etat, dt, s) {
+  a.t -= dt;
+  if (a.t > 0) return;
+  const j = etat.joueur;
+  const m = j.mod;
+  const cibles = plusProches(etat, j.x, j.y, 8, 460);
+  if (!cibles.length) {
+    a.t = 0.2;
+    return;
+  }
+  a.t = s.recharge * m.recharge;
+  const n = s.nombre + m.projectiles;
+  const choix = cibles.map((e) => ({ x: e.x, y: e.y }));
+  for (let k = 0; k < n; k++) {
+    const c = choix.length ? choix.splice(etat.hasard.entier(choix.length), 1)[0] : { x: j.x + etat.hasard.entre(-200, 200), y: j.y + etat.hasard.entre(-150, 150) };
+    etat.projectiles.push({
+      type: 'obus',
+      source: a.id,
+      x: j.x,
+      y: j.y,
+      x0: j.x,
+      y0: j.y,
+      x1: c.x,
+      y1: c.y,
+      t: 0,
+      T: s.vol * (0.9 + k * 0.08),
+      h: 0, // hauteur au-dessus du sol (rendu)
+      r: s.taille * Math.sqrt(m.zone),
+      degats: s.degats,
+      feu: s.feu,
+      vie: 5,
+    });
+  }
+  etat.evenements.push({ type: 'grenade' });
+}
+
+// Baguette : les étincelles partent en éventail puis virent vers leur cible.
+function majBaguette(a, etat, dt, s) {
+  a.t -= dt;
+  if (a.t > 0) return;
+  const j = etat.joueur;
+  const m = j.mod;
+  a.t = s.recharge * m.recharge;
+  const n = s.nombre + m.projectiles;
+  const base = etat.hasard() * TAU;
+  for (let k = 0; k < n; k++) {
+    const ang = base + (k * TAU) / n;
+    etat.projectiles.push({
+      type: 'balle',
+      source: a.id,
+      x: j.x,
+      y: j.y,
+      vx: Math.cos(ang) * s.vitesse,
+      vy: Math.sin(ang) * s.vitesse,
+      r: s.taille * Math.sqrt(m.zone),
+      degats: s.degats,
+      perce: s.perce,
+      vie: s.duree * m.duree,
+      guide: s.virage,
+      cible: null,
+      touches: new Set(),
+    });
+  }
+  etat.evenements.push({ type: 'baguette' });
 }

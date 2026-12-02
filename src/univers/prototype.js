@@ -114,6 +114,12 @@ export const UNIVERS = {
     // Ombres de nuages, le jour : grandes taches douces qui glissent dans le sens
     // du vent (shader). Plus légères la nuit. Échelle et vitesse en unités du monde.
     nuages: { force: 1, echelle: 520, vitesse: [18, 6.5] },
+    // Ombres des objets (décor, personnages, ennemis, objets : src/rendu/ombres.js),
+    // rendues comme celles des nuages. `teinte` : ce par quoi une ombre pleine
+    // multiplie la couleur (nuages compris) ; `force` : de jour ; `nuit` : part
+    // gardée en pleine nuit ; `frange` : pénombre tramée d'un pixel autour (0 à 1) ;
+    // `secours` : couleur d'ombre unie quand WebGL manque.
+    ombres: { teinte: [0.66, 0.71, 0.86], force: 1, nuit: 0.3, frange: 0.25, secours: '#2c2133' },
     // Brume au sol, la nuit : nappes de brouillard qui glissent (shader).
     brume: { force: 0.2, couleur: [0.5, 0.58, 0.8], echelle: 130, vitesse: [9, 3.5] },
     // Lucioles, la nuit : points qui dérivent dans l'herbe et s'allument doucement.
@@ -264,7 +270,7 @@ export const UNIVERS = {
     costaud: { nom: 'Gros slime', desc: 'Lent, mais il encaisse beaucoup et frappe fort.', couleur: '#cf7f69', contour: '#2e130d' },
     nuee: {
       nom: 'Nuée de rats',
-      desc: 'Des dizaines de rats qui traversent l’écran en ligne droite.',
+      desc: 'Une ruée : un couloir rouge s’allume sur toi, puis des dizaines de rats le traversent, plus vite que tu ne cours. Chaque rat qui te passe dessus te piétine : sors du couloir (ou traverse-les en dash).',
       couleur: '#8a4f45',
       contour: '#1f0e0c',
       sprite: {
@@ -321,6 +327,28 @@ export const UNIVERS = {
       },
     },
     colosse: { nom: 'Colosse', desc: 'Énorme et lent : un mur qui avance. Presque impossible à repousser.', couleur: '#7fa877', contour: '#142312' },
+    // Le fantôme flotte à travers tout et s'efface par moments (intouchable).
+    // Planches découpées par scripts/extraire-fantome.py (fantôme de 18 × 24 px,
+    // tourné vers la gauche ; repos.png existe aussi, 4 images).
+    // `spectre` : opacité la plus basse quand il est effacé (`min`) et durée
+    // du fondu (`fondu`, s) ; le cycle lui-même est dans la mécanique.
+    fantome: {
+      nom: 'Fantôme',
+      desc: 'Traverse arbres, rochers et monstres en ondulant. Par moments il s’efface : impossible à toucher, mais inoffensif, et il en profite pour filer.',
+      couleur: '#cbdbfc',
+      contour: '#2f2f4b',
+      spectre: { min: 0.28, fondu: 0.25 },
+      sprite: {
+        dossier: '/sprites/fantome',
+        taille: 32,
+        ancre: [16, 30], // sous le drap, au milieu
+        hauteur: 24,
+        ombre: 7,
+        animations: {
+          marche: { fichier: 'marche.png', images: 6, fps: 12.5 },
+        },
+      },
+    },
     // Nom commun des gardiens (quêtes, statistiques) ; les gardiens eux-mêmes
     // sont le crapaud et le golem, à tour de rôle toutes les 5 minutes.
     gardien: { nom: 'Gardien', couleur: '#d4607f', contour: '#2e0a18' },
@@ -489,6 +517,16 @@ export const UNIVERS = {
     egide: { nom: 'Égide', icone: '⛨', image: ico('egide-vitrail'), sprite: '/sprites/objets/egide.png', couleur: '#c9b8ff' },
     flaque: { nom: 'Flaque', icone: '◍', image: ico('flaque'), couleur: '#6fb8f0' },
     maree: { nom: 'Marée', icone: '≈', image: ico('maree'), couleur: '#4a90e0' },
+    // Armes du 2 déc. 2026 : icônes et sprites du pack « 32x32 » (scripts/importer-icones-armes.py).
+    // `projectile` : image dessinée pour chaque projectile (tournée dans le sens du vol).
+    hache: { nom: 'Hache', icone: '⚒', image: ico('hache'), projectile: '/sprites/projectiles/hache.png', couleur: '#d9c7a8' },
+    moisson: { nom: 'Moisson', icone: '⚒', image: ico('haches-croisees'), projectile: '/sprites/projectiles/hache.png', couleur: '#e0a860' },
+    eclats: { nom: 'Éclats', icone: '✧', image: ico('eclat-cristal'), projectile: '/sprites/projectiles/eclat.png', couleur: '#8f9cff' },
+    lames: { nom: 'Pluie d’éclats', icone: '✧', image: ico('eclat-cristal'), projectile: '/sprites/projectiles/eclat.png', couleur: '#b4a8ff' },
+    grenade: { nom: 'Grenade', icone: '✹', image: ico('bombe-rouge'), projectile: '/sprites/projectiles/bombe.png', couleur: '#ff6a5a' },
+    poudriere: { nom: 'Poudrière', icone: '✹', image: ico('caisse-explosifs'), projectile: '/sprites/projectiles/bombe.png', couleur: '#ff8a3d' },
+    baguette: { nom: 'Baguette', icone: '✦', image: ico('baguette'), couleur: '#f5d96a' },
+    sceptre: { nom: 'Sceptre', icone: '✦', image: ico('sceptre'), couleur: '#c6e85a' },
   },
 
   bonus: {
@@ -579,11 +617,19 @@ export const UNIVERS = {
     defi: { icone: '☠', image: ico('crane-detoure'), couleur: '#e0506e', contour: '#3d0d1c' },
   },
 
+  // Gemmes d'expérience : petite, moyenne, grosse (selon leur valeur). Chacune
+  // a sa couleur, son liseré sombre et son reflet, et toutes sont cernées d'un
+  // contour noir (`contourGemmes` pixels de U.contourJouable) : comme tout
+  // ce qu'on ramasse, elles se détachent du sol.
   gemmes: [
     { couleur: '#4fd1a5', contour: '#0b2e24', reflet: '#c4f7e4' },
     { couleur: '#5b8cf0', contour: '#0f1c44', reflet: '#c6d6ff' },
     { couleur: '#e0507a', contour: '#3d0b1d', reflet: '#ffc0d2' },
   ],
+  contourGemmes: 1,
+  // Grosse gemme rouge : elle garde l'expérience des gemmes en trop quand le
+  // sol est plein (src/jeu/combat.js, deborder). Plus grosse, elle palpite.
+  gemmeRouge: { couleur: '#e8242f', contour: '#4a0710', reflet: '#ffb3a8', lumiere: [1, 0.3, 0.25] },
   objets: {
     coeur: '#e0405e',
     aimant: '#d8344c',
@@ -634,7 +680,7 @@ export const UNIVERS = {
   },
 
   textes: {
-    nuee: 'Une nuée de rats arrive !',
+    nuee: 'Une nuée de rats ! Sors du couloir !',
     objet_fusil: 'Un fusil à pompe ! (E pour tirer)',
     objet_gaufre: 'Une gaufre ! (E pour la manger)',
     objet_chocolat: 'Du chocolat ! (E pour le manger)',

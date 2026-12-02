@@ -1,6 +1,6 @@
 import { ajouterCarte, DUREE_CARTE } from './poker.js';
-import { construireGrille, distSegment2, ennemisProches, exploserBombe, infligerDegats, majBrulures } from './combat.js';
-import { creerArme, majArmes } from './armes.js';
+import { construireGrille, distSegment2, ennemisProches, exploser, exploserBombe, infligerDegats, majBrulures, plusProches } from './combat.js';
+import { creerArme, GRAVITE_HACHE, majArmes } from './armes.js';
 import { directeur, majEnnemis, majTirsEnnemis } from './ennemis.js';
 import { recalculerMod } from './bonus.js';
 import { gagnerOr } from './ameliorations.js';
@@ -9,7 +9,7 @@ import { PERSONNAGES, PERSONNAGE_DEFAUT } from './personnages.js';
 import { majMonde, sortirDesObstacles } from './monde.js';
 import { donnerObjet, majConsommables, objetAuHasard } from './consommables.js';
 import { quetesActives, verifierQuetes } from './quetes.js';
-import { MOUVEMENT, PV_DEPART, xpPour } from './regles.js';
+import { BUTIN_RARE, DUREE_BUTIN_SOL, DUREE_GEL_SABLIER, MOUVEMENT, PV_DEPART, xpPour } from './regles.js';
 import { creerEtat } from './etat.js';
 
 // options.meta : niveaux achetés en boutique ; options.debloques : armes,
@@ -114,7 +114,7 @@ function lancerTiret(etat, mega = false) {
 function frapperMegaTiret(etat, x0, y0) {
   const j = etat.joueur;
   for (const e of etat.ennemis) {
-    if (e.mort || j.tiretMegaTouches.has(e.id)) continue;
+    if (e.mort || e.cache || j.tiretMegaTouches.has(e.id)) continue;
     const rayon = MEGA_TIRET.rayon + e.r;
     if (distSegment2(e.x, e.y, x0, y0, j.x, j.y) > rayon * rayon) continue;
     j.tiretMegaTouches.add(e.id);
@@ -222,6 +222,7 @@ function majProjectiles(etat, dt) {
   for (let i = 0; i < l.length; i++) {
     const p = l[i];
     if (p.type === 'balle') {
+      if (p.guide) guider(etat, p, dt);
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.vie -= dt;
@@ -233,6 +234,30 @@ function majProjectiles(etat, dt) {
           p.vie = 0;
           break;
         }
+      }
+    } else if (p.type === 'hache') {
+      // Hache : monte, retombe (gravité), traverse tout ; chaque ennemi une fois.
+      p.vy += GRAVITE_HACHE * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += dt * 11 * p.sens;
+      p.vie -= dt;
+      for (const e of ennemisProches(etat, p.x, p.y, p.r, tamponBalle)) {
+        if (p.touches.has(e.id)) continue;
+        p.touches.add(e.id);
+        infligerDegats(etat, e, p.degats, p.source, p.vx, p.vy, 90);
+      }
+    } else if (p.type === 'obus') {
+      // Grenade : vole en cloche jusqu'à son point d'arrivée, puis explose.
+      p.t += dt;
+      const k = Math.min(1, p.t / p.T);
+      p.x = p.x0 + (p.x1 - p.x0) * k;
+      p.y = p.y0 + (p.y1 - p.y0) * k;
+      p.h = 4 * 70 * k * (1 - k);
+      if (k >= 1) {
+        p.vie = 0;
+        exploser(etat, p.x, p.y, p.r, p.degats, p.source);
+        if (p.feu) etat.zones.push({ source: p.source, x: p.x, y: p.y, r: p.r * 0.8, vie: 2.5, vieMax: 2.5, tic: 0.4, t: 0, degats: p.feu, ralentit: 0 });
       }
     } else {
       // Boomerang : ralentit à l'aller, accélère au retour.
@@ -273,6 +298,21 @@ function majProjectiles(etat, dt) {
     if (p.vie > 0) l[w++] = p;
   }
   l.length = w;
+}
+
+// Projectile guidé (Baguette) : il vire vers sa cible, au plus de p.guide
+// radians par seconde ; il en cherche une autre si la sienne meurt.
+function guider(etat, p, dt) {
+  // (une cible déjà touchée ne compte plus : l'étincelle qui traverse passe à la suivante)
+  if (!p.cible || p.cible.mort || p.cible.cache || p.touches.has(p.cible.id)) p.cible = plusProches(etat, p.x, p.y, 4, 520).find((e) => !p.touches.has(e.id)) || null;
+  if (!p.cible) return;
+  const v = Math.hypot(p.vx, p.vy);
+  const a = Math.atan2(p.vy, p.vx);
+  let d = Math.atan2(p.cible.y - p.y, p.cible.x - p.x) - a;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  const b = a + Math.max(-p.guide * dt, Math.min(p.guide * dt, d));
+  p.vx = Math.cos(b) * v;
+  p.vy = Math.sin(b) * v;
 }
 
 function majZones(etat, dt) {
@@ -363,6 +403,8 @@ function majObjets(etat, dt) {
     const piece = o.type === 'piece' || o.type === 'sac';
     // Cartes (Joker) : on choisit les siennes, rien ne les attire ; elles finissent par disparaître
     if (o.type === 'carte' && o.t > DUREE_CARTE) continue;
+    // Objets rares (cœur, aimant, bombe, sablier) : ils disparaissent aussi
+    if (BUTIN_RARE[o.type] && o.t > DUREE_BUTIN_SOL) continue;
     const d = piece ? aspirer(o, j, dt) : Math.hypot(j.x - o.x, j.y - o.y);
     if (d < j.r + (o.type === 'carte' ? 8 : 18)) {
       // Un coffre ramassé reste un instant au sol, ouvert (pour le rendu).
@@ -389,7 +431,7 @@ function majObjets(etat, dt) {
           ajouterCarte(etat, o.carte);
           break;
         case 'sablier':
-          etat.gel = Math.max(etat.gel, 6);
+          etat.gel = Math.max(etat.gel, DUREE_GEL_SABLIER);
           etat.evenements.push({ type: 'gel' });
           etat.evenements.push({ type: 'annonce', cle: 'gel' });
           break;

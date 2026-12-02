@@ -1,4 +1,4 @@
-Icônes 32 × 32 (dossier « 32x32/icons_32x32_origine »), bordées d’1 px (pixel voisin recopié).
+Icônes 32 × 32 dessinées par Noah (dossier « 32x32/icons_32x32_origine »), bordées d’1 px (pixel voisin recopié).
 
 aimant.png  <-  grille 4/trhG8G_018_32x32.png
 ankh.png  <-  grille 5/xEmRB__040_32x32.png
@@ -56,3 +56,10 @@ sphere-bleue.png  <-  grille 2/cc4xXd_036_32x32.png
 sphere-bleue-etincelles.png  <-  particules:2-36
 tas-de-perles.png  <-  grille 1/0vPhvD_030_32x32.png
 trefle-dore.png  <-  ancien:trefle-dore
+hache.png  <-  1 Icons with back/Icons_09.png
+haches-croisees.png  <-  grille 4/trhG8G_058_32x32.png
+eclat-cristal.png  <-  grille 2/cc4xXd_012_32x32.png
+bombe-rouge.png  <-  grille 2/cc4xXd_039_32x32.png
+caisse-explosifs.png  <-  1 Icons with back/Icons_33.png
+baguette.png  <-  grille 4/trhG8G_041_32x32.png
+sceptre.png  <-  grille 4/trhG8G_043_32x32.png

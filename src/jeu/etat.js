@@ -61,8 +61,10 @@ export function creerEtat(graine) {
     projectiles: [],
     zones: [],
     tirsEnnemis: [],
+    ruees: [], // couloirs des nuées de rats (src/jeu/ennemis.js, RUEE)
     gemmes: [],
     objets: [], // objets au sol (pièces, coffres, bombes, cartes…)
+    derniersButins: {}, // type d'objet rare → etat.temps du dernier lâché (voir BUTIN_RARE)
     poker: { main: [] }, // bonus Joker : les cartes ramassées (src/jeu/poker.js)
     effets: [],
     cassables: [],

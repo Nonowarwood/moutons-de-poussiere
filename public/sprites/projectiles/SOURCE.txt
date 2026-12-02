@@ -1,0 +1,5 @@
+Sprites de projectiles : icônes détourées du pack « 32x32 » dessiné par Noah (dossier icons_32x32),
+importées par scripts/importer-icones-armes.py.
+hache.png  <-  2 Icons/Icons_09.png
+eclat.png  <-  grille 2/cc4xXd_012_32x32.png
+bombe.png  <-  grille 2/cc4xXd_039_32x32.png

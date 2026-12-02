@@ -112,6 +112,19 @@ export function creerSon({ volume = 0.8, muet: muetDepart = false } = {}) {
           // Coup de lance : un « fft » court et plus aigu que le poing
           if (libre('rayon', 120)) bip({ f: 520, f2: 160, duree: 0.07, type: 'triangle', volume: 0.08 });
           break;
+        case 'hache':
+          // Une hache qui part en l'air : un « vouf » qui monte
+          if (libre('hache', 140)) bip({ f: 140, f2: 320, duree: 0.12, type: 'triangle', volume: 0.08 });
+          break;
+        case 'eclats':
+          if (libre('eclats', 70)) bip({ f: 1800, f2: 1100, duree: 0.035, type: 'triangle', volume: 0.025 });
+          break;
+        case 'grenade':
+          if (libre('grenade', 160)) bip({ f: 400, f2: 700, duree: 0.08, type: 'square', volume: 0.03 });
+          break;
+        case 'baguette':
+          if (libre('baguette', 150)) bip({ f: 1200, f2: 2000, duree: 0.09, type: 'sine', volume: 0.05 });
+          break;
         case 'soin':
           [660, 880].forEach((f, i) => bip({ f, duree: 0.12, volume: 0.12, delai: i * 0.06 }));
           break;
@@ -125,6 +138,9 @@ export function creerSon({ volume = 0.8, muet: muetDepart = false } = {}) {
         case 'annonce':
           if (ev.fort) bip({ f: 110, f2: 82, duree: 0.7, type: 'sawtooth', volume: 0.09 });
           else bip({ f: 330, f2: 440, duree: 0.22, type: 'triangle', volume: 0.1 });
+          break;
+        case 'ruee': // un couloir de rats s'allume : grondement qui monte
+          bip({ f: 70, f2: 140, duree: 0.6, type: 'sawtooth', volume: 0.08 });
           break;
         case 'tiret':
           bip({ f: 260, f2: 900, duree: 0.12, type: 'triangle', volume: 0.09 });

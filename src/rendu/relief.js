@@ -4,7 +4,7 @@
 //
 // La lumière vient d'en haut à gauche (comme le reflet des ennemis en boules).
 //  1. Ombre portée : la silhouette du sprite, aplatie et penchée au sol vers
-//     le bas à droite (dessinée par dessin.js à partir de `silhouette`).
+//     le bas à droite (posée par dessin.js dans les ombres communes, ombres.js).
 //  2. Contour teinté (« selout ») : les sprites sans trait sombre en reçoivent
 //     un d'un pixel. Côté lumière, le trait prend une version foncée de la
 //     couleur qu'il borde ; côté ombre, il reste sombre.
@@ -13,10 +13,10 @@
 //  4. Ombre de contact : le bas du sprite (les pieds) s'assombrit, près du sol.
 
 export const RELIEF_DEFAUT = Object.freeze({
-  // Ombre portée : couleur (celle des ombres du décor), opacité de jour,
-  // penche (pixels vers la droite par pixel de hauteur), écrasement (hauteur
-  // de l'ombre / hauteur du sprite), part gardée en pleine nuit.
-  ombre: { couleur: '#2c2133', force: 0.55, penche: 0.55, ecrasement: 0.34, nuit: 0.3 },
+  // Ombre portée : penche (pixels vers la droite par pixel de hauteur),
+  // écrasement (hauteur de l'ombre / hauteur du sprite). Sa couleur et sa
+  // force sont celles de toutes les ombres (U.lumiere.ombres).
+  ombre: { penche: 0.55, ecrasement: 0.34 },
   // Contour : couleur du trait ajouté (celui du héros) ; côté lumière, part de
   // la couleur bordée (assombrie de `sombre`) mêlée au trait.
   contour: { couleur: '#1a0e13', ajouter: true, force: 0.6, sombre: 0.45 },
@@ -170,57 +170,5 @@ export function creerRelief(reglages = {}) {
     return c;
   }
 
-  // 1. Silhouette pleine (couleur de l'ombre) d'une image, pour l'ombre portée.
-  const silhouettes = new WeakMap();
-  function silhouette(img) {
-    let c = silhouettes.get(img);
-    if (c) return c;
-    c = document.createElement('canvas');
-    c.width = img.width;
-    c.height = img.height;
-    const g = c.getContext('2d');
-    g.drawImage(img, 0, 0);
-    g.globalCompositeOperation = 'source-in';
-    g.fillStyle = R.ombre.couleur;
-    g.fillRect(0, 0, c.width, c.height);
-    silhouettes.set(img, c);
-    return c;
-  }
-
-  // Calque des ombres portées : toutes les silhouettes y sont posées pleines,
-  // puis le calque est fondu une seule fois (deux ombres qui se croisent ne
-  // s'additionnent pas).
-  const calque = document.createElement('canvas');
-  const gc = calque.getContext('2d');
-  let vide = true;
-  function commencer(l, h) {
-    if (calque.width !== l || calque.height !== h) {
-      calque.width = l;
-      calque.height = h;
-    } else {
-      gc.setTransform(1, 0, 0, 1, 0, 0);
-      gc.clearRect(0, 0, l, h);
-    }
-    gc.imageSmoothingEnabled = false;
-    vide = true;
-  }
-  // Ombre de `img` dont le point d'ancrage (ax, ay) — sous les pieds — tombe en
-  // (px, py) sur la toile : x' = px ± u + penche·(−v), y' = py + écrasement·(−v).
-  function poser(img, ax, ay, px, py, miroir = false) {
-    if (!img?.width) return;
-    gc.setTransform(miroir ? -1 : 1, 0, -R.ombre.penche, -R.ombre.ecrasement, px, py);
-    gc.drawImage(silhouette(img), -ax, -ay);
-    vide = false;
-  }
-  // Fond le calque sur `ctx`, plus pâle la nuit (nuit de 0 à 1).
-  function finir(ctx, nuit = 0) {
-    if (vide) return;
-    const a = R.ombre.force * (1 - (1 - R.ombre.nuit) * nuit);
-    if (a <= 0.01) return;
-    ctx.globalAlpha = a;
-    ctx.drawImage(calque, 0, 0);
-    ctx.globalAlpha = 1;
-  }
-
-  return { eclairee, silhouette, commencer, poser, finir };
+  return { eclairee, ombre: R.ombre };
 }

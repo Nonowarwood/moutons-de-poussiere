@@ -1,4 +1,4 @@
-import { DUREE_PARTIE, MAX_ENNEMIS, RAYON_APPARITION, RAYON_RECYCLAGE } from './regles.js';
+import { DUREE_PARTIE, MAX_ENNEMIS, rayonApparition, rayonRecyclage } from './regles.js';
 import { blesserJoueur, ennemisProches, tuer } from './combat.js';
 import { sortirDesObstacles } from './monde.js';
 
@@ -8,12 +8,21 @@ export const TYPES = {
   base: { r: 12, pv: 8, vitesse: 54, dps: 10, xp: 1, recul: 1 },
   rapide: { r: 9, pv: 5, vitesse: 96, dps: 8, xp: 1, recul: 1.2 },
   costaud: { r: 22, pv: 55, vitesse: 37, dps: 18, xp: 4, recul: 0.35 },
-  nuee: { r: 8, pv: 3, vitesse: 165, dps: 7, xp: 1, recul: 0.4, ligne: true },
+  // Rats de la nuée : ils déboulent en bande serrée dans un couloir annoncé
+  // (RUEE), plus vite que le joueur ne court. Pas de dégâts continus : chaque
+  // rat qui passe sur le joueur le piétine une fois (`dps` = dégâts du coup).
+  // Solides, impossibles à repousser et presque sans expérience : on les
+  // esquive, on ne les farme pas.
+  nuee: { r: 8, pv: 10, vitesse: 250, dps: 6, xp: 0.25, recul: 0, ligne: true, pietine: true },
   cracheur: { r: 14, pv: 22, vitesse: 50, dps: 10, xp: 3, recul: 0.8, tir: { distance: 270, recharge: 4, degats: 9, vitesse: 160 } },
   // Petit ennemi qui s'arrête, vise, puis fonce sur toi.
   bondisseur: { r: 11, pv: 30, vitesse: 70, dps: 14, xp: 3, recul: 0.6, charge: { recharge: 3.2, preparation: 0.5, duree: 0.35, vitesse: 430 } },
   // Énorme et lent : un mur qui avance.
   colosse: { r: 32, pv: 260, vitesse: 30, dps: 30, xp: 12, recul: 0.12 },
+  // Fantôme : traverse arbres, rochers et autres ennemis en ondulant ; par
+  // moments il s'efface (`cache` s, toutes les `visible` + `cache` s) : on ne
+  // peut plus le toucher, il ne blesse plus, et il en profite pour filer.
+  fantome: { r: 11, pv: 16, vitesse: 60, dps: 11, xp: 2, recul: 0.9, spectre: { visible: 3, cache: 1.4, elan: 1.5, ondule: 0.45, frequence: 2.2 } },
   // Gardiens (un toutes les 5 minutes, crapaud et golem à tour de rôle) : ils
   // avancent, puis frappent avec l'une de leurs attaques quand le joueur est à
   // portée, immobiles le temps du coup. Les temps suivent leurs animations :
@@ -79,19 +88,28 @@ export const PHASES = [
   { a: 180, cible: 45, types: { base: 3, rapide: 1 } },
   { a: 300, cible: 80, types: { base: 3, rapide: 2, costaud: 1 } },
   { a: 480, cible: 120, types: { base: 3, rapide: 2, costaud: 1, cracheur: 1 } },
-  { a: 660, cible: 180, types: { base: 2, rapide: 3, costaud: 2, cracheur: 1 } },
-  { a: 900, cible: 260, types: { base: 1, rapide: 3, costaud: 2, cracheur: 1, bondisseur: 2 } },
-  { a: 1200, cible: 330, types: { rapide: 3, costaud: 2, cracheur: 2, bondisseur: 2, colosse: 1 } },
-  { a: 1500, cible: 400, types: { rapide: 3, costaud: 3, cracheur: 2, bondisseur: 3, colosse: 2 } },
-  { a: DUREE_PARTIE, cible: 470, types: { rapide: 3, costaud: 3, cracheur: 2, bondisseur: 3, colosse: 3 } },
-  { a: Infinity, cible: 550, types: { rapide: 3, costaud: 3, cracheur: 2, bondisseur: 3, colosse: 3 } },
+  { a: 660, cible: 180, types: { base: 2, rapide: 3, costaud: 2, cracheur: 1, fantome: 1 } },
+  { a: 900, cible: 260, types: { base: 1, rapide: 3, costaud: 2, cracheur: 1, bondisseur: 2, fantome: 1 } },
+  // La nuit tombe : de plus en plus de fantômes
+  { a: 1200, cible: 330, types: { rapide: 3, costaud: 2, cracheur: 2, bondisseur: 2, colosse: 1, fantome: 2 } },
+  { a: 1500, cible: 400, types: { rapide: 3, costaud: 3, cracheur: 2, bondisseur: 3, colosse: 2, fantome: 2 } },
+  { a: DUREE_PARTIE, cible: 470, types: { rapide: 3, costaud: 3, cracheur: 2, bondisseur: 3, colosse: 3, fantome: 3 } },
+  { a: Infinity, cible: 550, types: { rapide: 3, costaud: 3, cracheur: 2, bondisseur: 3, colosse: 3, fantome: 3 } },
 ];
+
+// Ruée des rats : un couloir visé sur le joueur s'allume au sol pendant
+// `preavis` s, puis `nombre` rats le traversent d'un bord à l'autre de l'écran,
+// en bande de `largeur` × `profondeur`. Plusieurs couloirs s'enchaînent à
+// `ecart` s d'intervalle, chacun visé là où le joueur est allé entre-temps.
+// Le couloir reste marqué (plus pâle) tant que les rats le parcourent.
+export const RUEE = { preavis: 1.1, largeur: 320, profondeur: 200, ecart: 1.7 };
 
 // Moments forts, à heure fixe (en secondes), jusqu'au boss de 30:00.
 function construireEvenements() {
   const ev = [];
-  const nuees = [[150, 40], [380, 50], [560, 70], [750, 90], [960, 110], [1140, 130], [1330, 150], [1520, 170], [1700, 190]];
-  for (const [t, nombre] of nuees) ev.push({ t, type: 'nuee', nombre });
+  // [moment, rats par couloir, couloirs]
+  const nuees = [[150, 40, 1], [380, 50, 1], [560, 60, 1], [750, 65, 2], [960, 75, 2], [1140, 85, 2], [1330, 90, 3], [1520, 100, 3], [1700, 110, 3]];
+  for (const [t, nombre, couloirs] of nuees) ev.push({ t, type: 'nuee', nombre, couloirs });
   const elites = ['base', 'costaud', 'cracheur', 'rapide', 'bondisseur', 'costaud', 'colosse'];
   let k = 0;
   for (let t = 210; t < DUREE_PARTIE; t += 100) ev.push({ t, type: 'elite', ennemi: elites[k++ % elites.length] });
@@ -145,7 +163,7 @@ export function creerEnnemi(etat, type, x, y, opt = {}) {
   return e;
 }
 
-export function pointAnneau(etat, rayon = RAYON_APPARITION) {
+export function pointAnneau(etat, rayon = rayonApparition(etat.temps)) {
   const j = etat.joueur;
   const ang =
     j.bouge && etat.hasard() < 0.55
@@ -174,16 +192,8 @@ function lancerEvenement(etat, ev) {
   const j = etat.joueur;
   switch (ev.type) {
     case 'nuee': {
-      const ang = etat.hasard() * Math.PI * 2;
-      const cx = j.x + Math.cos(ang) * RAYON_APPARITION;
-      const cy = j.y + Math.sin(ang) * RAYON_APPARITION;
-      const dx = -Math.cos(ang);
-      const dy = -Math.sin(ang);
-      for (let i = 0; i < ev.nombre; i++) {
-        const lat = etat.hasard.entre(-260, 260);
-        const lon = etat.hasard.entre(-120, 120);
-        creerEnnemi(etat, 'nuee', cx - dy * lat + dx * lon, cy + dx * lat + dy * lon, { ligne: { x: dx, y: dy } });
-      }
+      // Les couloirs sont visés plus tard (majRuees), là où sera le joueur.
+      for (let k = 0; k < (ev.couloirs || 1); k++) etat.ruees.push({ attente: k * RUEE.ecart, nombre: ev.nombre });
       annonce(etat, 'nuee');
       break;
     }
@@ -213,6 +223,49 @@ function lancerEvenement(etat, ev) {
   }
 }
 
+// Couloirs des ruées : attente → alerte (couloir visé sur le joueur, marqué au
+// sol) → course (les rats partent du bord de l'écran) → effacé une fois passés.
+// r.t : temps restant de l'étape en cours ; (r.x, r.y) : centre du couloir ;
+// (r.dx, r.dy) : sens de la course ; r.longueur : demi-longueur du couloir.
+function majRuees(etat, dt) {
+  if (etat.gel > 0) return; // sablier : tout attend
+  const l = etat.ruees;
+  let w = 0;
+  for (const r of l) {
+    if (!r.etape) {
+      r.attente -= dt;
+      if (r.attente <= 0) {
+        const j = etat.joueur;
+        const ang = etat.hasard() * Math.PI * 2;
+        r.etape = 'alerte';
+        r.t = RUEE.preavis;
+        r.x = j.x;
+        r.y = j.y;
+        r.dx = Math.cos(ang);
+        r.dy = Math.sin(ang);
+        r.longueur = rayonApparition(etat.temps) + 20;
+        etat.evenements.push({ type: 'ruee' });
+      }
+    } else {
+      r.t -= dt;
+      if (r.t <= 0 && r.etape === 'alerte') {
+        // Bande serrée : les rats se répartissent sur toute la largeur (un par
+        // tranche, pour qu'aucun trou ne laisse rester au milieu), en profondeur au hasard.
+        for (let i = 0; i < r.nombre; i++) {
+          const lat = ((i + etat.hasard()) / r.nombre - 0.5) * RUEE.largeur;
+          const lon = r.longueur + etat.hasard() * RUEE.profondeur;
+          creerEnnemi(etat, 'nuee', r.x - r.dy * lat - r.dx * lon, r.y + r.dx * lat - r.dy * lon, { ligne: { x: r.dx, y: r.dy } });
+        }
+        r.etape = 'course';
+        r.t = (2 * r.longueur + RUEE.profondeur) / TYPES.nuee.vitesse;
+      }
+      if (r.t <= 0) continue;
+    }
+    l[w++] = r;
+  }
+  l.length = w;
+}
+
 // Debug (touche X) : fait venir le gardien suivant.
 export const appelerGardien = (etat) => lancerEvenement(etat, { type: 'gardien' });
 
@@ -233,7 +286,7 @@ function evenementsSansFin(etat) {
   }
   if (t >= p.nuee) {
     p.nuee += 150;
-    lancerEvenement(etat, { type: 'nuee', nombre: 200 });
+    lancerEvenement(etat, { type: 'nuee', nombre: 115, couloirs: 3 });
   }
   if (t >= p.elite) {
     p.elite += 70;
@@ -245,6 +298,7 @@ export function directeur(etat, dt) {
   const d = etat.directeur;
   const t = etat.temps;
   while (d.faits < EVENEMENTS.length && EVENEMENTS[d.faits].t <= t) lancerEvenement(etat, EVENEMENTS[d.faits++]);
+  majRuees(etat, dt);
   if (etat.sansFin) evenementsSansFin(etat);
   const phase = PHASES.find((p) => t < p.a);
   // Malédiction : plus d'ennemis à l'écran.
@@ -287,6 +341,8 @@ export function majEnnemis(etat, dt) {
   const j = etat.joueur;
   const amorti = Math.exp(-9 * dt);
   let degatsRecus = 0;
+  const apparition = rayonApparition(etat.temps);
+  const recyclage = rayonRecyclage(etat.temps);
   for (const e of etat.ennemis) {
     if (e.mort) continue;
     if (e.flash > 0) e.flash -= dt;
@@ -307,7 +363,7 @@ export function majEnnemis(etat, dt) {
       // Elle ne disparaît que hors de l'écran : une fois passée et repartie
       // loin du joueur (ou, filet de sécurité, au bout d'un long moment).
       e.vie -= dt;
-      const horsEcran = d > RAYON_APPARITION + e.r;
+      const horsEcran = d > apparition + e.r;
       const sEloigne = -dx * e.lx - dy * e.ly > 0;
       if (horsEcran && (sEloigne || e.vie <= 0)) {
         tuer(etat, e, true);
@@ -401,6 +457,17 @@ export function majEnnemis(etat, dt) {
           }
         }
       }
+    } else if (def.spectre) {
+      // Cycle visible → effacé, décalé d'un fantôme à l'autre
+      const s = def.spectre;
+      const periode = s.visible + s.cache;
+      e.ts = ((e.ts ?? etat.hasard() * periode) + dt) % periode;
+      e.cache = e.ts >= s.visible;
+      // Il ondule de côté en avançant, et file plus vite quand il est effacé.
+      const cote = Math.sin(etat.temps * s.frequence + e.id) * s.ondule;
+      const k = e.cache ? s.elan : 1;
+      mx = (mx - (dy / d) * e.vitesse * cote) * k;
+      my = (my + (dx / d) * e.vitesse * cote) * k;
     } else if (def.tir) {
       if (d < def.tir.distance) {
         // Garde ses distances en tournant autour du joueur.
@@ -428,11 +495,12 @@ export function majEnnemis(etat, dt) {
     e.vx *= amorti;
     e.vy *= amorti;
 
-    // Séparation : les ennemis se poussent au lieu de s'empiler.
-    if (!def.ligne) {
+    // Séparation : les ennemis se poussent au lieu de s'empiler (le fantôme
+    // passe au travers des autres, et des arbres et rochers).
+    if (!def.ligne && !def.spectre) {
       ennemisProches(etat, e.x, e.y, e.r, voisins);
       for (const n of voisins) {
-        if (n === e || n.lx !== undefined) continue;
+        if (n === e || n.lx !== undefined || TYPES[n.type].spectre) continue;
         const sx = e.x - n.x;
         const sy = e.y - n.y;
         const dist = Math.hypot(sx, sy);
@@ -443,11 +511,18 @@ export function majEnnemis(etat, dt) {
         e.y += (sy / dist) * pousse;
       }
     }
-    sortirDesObstacles(etat, e); // ils contournent arbres et rochers
+    if (!def.spectre) sortirDesObstacles(etat, e); // ils contournent arbres et rochers
 
-    if (d < e.r + j.r && !bouclierCouvre(j, Math.atan2(e.y - j.y, e.x - j.x))) degatsRecus += e.dps * dt;
+    if (!e.cache && d < e.r + j.r && !bouclierCouvre(j, Math.atan2(e.y - j.y, e.x - j.x))) {
+      // Rat de la nuée : un coup, une seule fois (pendant un dash, il passe sans toucher)
+      if (!def.pietine) degatsRecus += e.dps * dt;
+      else if (!e.pietine) {
+        e.pietine = true;
+        degatsRecus += e.dps;
+      }
+    }
 
-    if (!def.ligne && d > RAYON_RECYCLAGE) {
+    if (!def.ligne && d > recyclage) {
       const p = pointAnneau(etat);
       e.x = p.x;
       e.y = p.y;

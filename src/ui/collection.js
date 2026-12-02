@@ -1,7 +1,7 @@
 // Collection : armes, évolutions, bonus, objets légendaires et bestiaire.
 import { ARMES } from '../jeu/armes.js';
 import { BONUS } from '../jeu/bonus.js';
-import { PHASES, TYPES } from '../jeu/ennemis.js';
+import { EVENEMENTS, PHASES, TYPES } from '../jeu/ennemis.js';
 import { LEGENDAIRES } from '../jeu/legendaires.js';
 import { DEPART, QUETES, chapitreDe, debloquesDepuis } from '../jeu/quetes.js';
 import { NIVEAU_COMBO } from '../jeu/regles.js';
@@ -73,7 +73,7 @@ function visuelEnnemi(type, grand = false) {
 function apparition(type) {
   if (TYPES[type].gardien) return 'toutes les 5 minutes (un sur deux)';
   if (type === 'boss') return chrono(1800);
-  if (type === 'nuee') return 'par vagues';
+  if (type === 'nuee') return `par vagues, dès ${chrono(EVENEMENTS.find((e) => e.type === 'nuee').t)}`;
   let debut = 0;
   for (const p of PHASES) {
     if (p.types[type]) return `dès ${chrono(debut)}`;
@@ -164,7 +164,7 @@ export function creerCollection({ ecrans }) {
               <div><dt>Apparaît</dt><dd>${apparition(t)}</dd></div>
               <div><dt>Points de vie</dt><dd>${nombre(pv)}${d.chef ? '' : ', puis plus'}</dd></div>
               <div><dt>Vitesse</dt><dd>${d.vitesse}</dd></div>
-              <div><dt>Dégâts au contact</dt><dd>${d.dps}/s</dd></div>
+              ${d.pietine ? `<div><dt>Piétinement</dt><dd>${d.dps} par rat</dd></div>` : `<div><dt>Dégâts au contact</dt><dd>${d.dps}/s</dd></div>`}
               ${d.tir ? `<div><dt>Crachat</dt><dd>${d.tir.degats} toutes les ${d.tir.recharge} s</dd></div>` : ''}
             </dl>`;
         },
