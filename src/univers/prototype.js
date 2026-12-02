@@ -138,6 +138,21 @@ export const UNIVERS = {
     coffre: { rayon: 80, couleur: [1, 0.82, 0.4], force: 0.8 },
   },
 
+  // Post-traitement (src/rendu/lumiere.js, WebGL), après la lumière. Réglage
+  // « Effets visuels » dans les Paramètres ; ?post=0 dans l'adresse pour comparer.
+  // `bloom` : ce qui brille déborde en lueur douce. `seuil` / `genou` : à partir
+  // de quel canal le plus fort (0 à 1) ça brille, et sur quelle marge ;
+  // `etalement` : largeur du flou (pixels de la demi-toile) ; `force` de jour,
+  // `nuit` en pleine nuit (les lueurs comptent plus dans le noir).
+  // `etalonnage` : `contraste` (courbe en S, 0 à 1), `vibrance` (saturation des
+  // couleurs ternes ; `contrasteNuit` : part du contraste gardée la nuit), `ombres` / `lumieres` : [r, v, b] ajoutés aux tons sombres / clairs.
+  // `vignette` : assombrissement des coins (0 à 1).
+  post: {
+    bloom: { seuil: 0.8, genou: 0.22, etalement: 1.6, passes: 2, force: 0.55, nuit: 0.95 },
+    etalonnage: { contraste: 0.22, contrasteNuit: 0.5, vibrance: 0.18, ombres: [-0.012, 0.0, 0.035], lumieres: [0.035, 0.015, -0.025] },
+    vignette: 0.28,
+  },
+
   // Décor posé par la mécanique (src/jeu/monde.js : sorte, stade 1 à 3, variante)
   // et dessiné ici : pack « Forgotten Memories » (Props.png), préparé par
   // scripts/extraire-forgotten.py → public/sprites/decor/fm-*.png. Planches de

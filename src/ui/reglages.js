@@ -25,6 +25,7 @@ export function creerReglages({ ecrans, son }) {
       nombres: () => interrupteur(p.nombres),
       lumieres: () => interrupteur(p.lumieres),
       relief: () => interrupteur(p.relief),
+      effets: () => interrupteur(p.effets),
       fps: () => interrupteur(p.fps),
       pauseAuto: () => interrupteur(p.pauseAuto),
       clavier: () => choix(p.clavier),
@@ -50,6 +51,7 @@ export function creerReglages({ ecrans, son }) {
           ${ligne('nombres', 'Chiffres de dégâts', rendus.nombres())}
           ${ligne('lumieres', 'Nuit et lumières', rendus.lumieres(), 'la nuit tombe pendant la partie')}
           ${ligne('relief', 'Relief des sprites', rendus.relief(), 'ombres portées, contours et reflets')}
+          ${ligne('effets', 'Effets visuels', rendus.effets(), 'lueurs, couleurs et vignette')}
           ${ligne('fps', 'Images par seconde', rendus.fps(), 'en bas de l’écran')}
           ${ARMURES.length > 1 ? ligne('armure', 'Couleur du chevalier', rendus.armure(), 'celle qui se voit le mieux pour toi') : ''}
           <h3 class="intertitre">${icone('manette')} Jeu</h3>
@@ -88,6 +90,7 @@ export function creerReglages({ ecrans, son }) {
       nombres: basculer('nombres'),
       lumieres: basculer('lumieres'),
       relief: basculer('relief'),
+      effets: basculer('effets'),
       fps: basculer('fps'),
       pauseAuto: basculer('pauseAuto'),
       armure: (pas = 1) => changer('armure', ARMURES[(ARMURES.indexOf(p.armure) + (pas > 0 ? 1 : ARMURES.length - 1)) % ARMURES.length]),

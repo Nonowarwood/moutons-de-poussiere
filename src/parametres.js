@@ -8,6 +8,7 @@ export const DEFAUT = {
   nombres: true, // chiffres de dégâts
   lumieres: true, // nuit et lumières (WebGL)
   relief: true, // ombres portées, contours teintés et reflets sur les sprites
+  effets: true, // bloom, étalonnage des couleurs et vignette (WebGL)
   fps: false, // images par seconde en bas de l'écran
   pauseAuto: true, // pause quand on quitte la fenêtre
   clavier: 'auto', // auto | azerty | qwerty : seulement pour les touches affichées
