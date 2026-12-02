@@ -19,6 +19,15 @@ export const duree = (s) => {
 };
 export const pct = (x) => `${Math.round(x * 100)} %`;
 export const nombre = (n) => Math.floor(n).toLocaleString('fr-FR');
+// Nombre court pour le HUD (doit tenir dans la largeur du chrono) :
+// 999, puis 1,2K … 9,9K, 10K … 999K, puis 1,2M.
+export const compact = (n) => {
+  n = Math.floor(n);
+  if (n < 1000) return String(n);
+  const [d, l] = n < 1e6 ? [1e3, 'K'] : [1e6, 'M'];
+  const v = n / d;
+  return (v < 10 ? (Math.floor(v * 10) / 10).toLocaleString('fr-FR') : String(Math.floor(v))) + l;
+};
 export const pluriel = (n, un, plusieurs = un + 's') => `${nombre(n)} ${n > 1 ? plusieurs : un}`;
 
 // Infos d'affichage de n'importe quelle source de dégâts ou d'objet.

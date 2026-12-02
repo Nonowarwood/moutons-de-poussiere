@@ -1,0 +1,3 @@
+« Pixel UI pack 3 » (04.png), découpé par scripts/extraire-pixel-ui3.py.
+barre-* : cadres de barre 48 × 11 (bouts 6 px, milieu étirable, trou sombre).
+barre-pierre : barre-gris recolorée en pierre violette (celle du HUD).

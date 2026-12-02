@@ -12,24 +12,33 @@ const BLOC = 700;
 // { x, y (pied), sorte, stade (1 à 3), v (0 à 1, la variante dessinée), place }.
 // Les arbres et les gros rochers sont solides : un cercle (cx, cy, r) près du
 // pied, que ni le joueur ni les ennemis ne traversent (les tirs, si).
-// Sortes : chene, pin, buisson, rocher (grandes planches), caillou et
-// buissonnet (petites planches) ; l'univers dit comment les dessiner.
+// Sortes : chene (feuillus : orange, bouleau jaune, bleu-vert), pin, saule
+// (rare, au cœur de certains bosquets), buisson, rocher, caillou, buissonnet,
+// souche ; l'univers dit comment les dessiner. Tailles en unités du monde
+// (un pixel d'image = U.pixel ≈ 1,7 unité).
 const PORTEE_DECOR = 2;
 const DEPART_LIBRE = 300; // rien autour du point de départ
 const CELLULE = 100; // grille des obstacles
 const SOLIDES = { // [rayon, hauteur du centre au-dessus du pied]
-  chene: { 2: [7, 2], 3: [8, 2] },
-  pin: { 2: [7, 2], 3: [8, 2] },
-  rocher: { 2: [15, 9], 3: [24, 14] },
+  chene: { 2: [6, 3], 3: [12, 5] },
+  pin: { 2: [7, 3], 3: [7, 3] },
+  saule: { 3: [30, 10] },
+  rocher: { 2: [18, 12], 3: [26, 18] },
+  souche: { 3: [32, 18] },
 };
 const PLACE = { // encombrement au sol, pour espacer les éléments
-  chene: [0, 14, 20, 26],
-  pin: [0, 12, 18, 22],
-  buisson: [0, 14, 22, 30],
+  chene: [0, 20, 34, 50],
+  pin: [0, 16, 26, 30],
+  saule: [0, 0, 0, 130],
+  buisson: [0, 16, 24, 36],
   rocher: [0, 18, 28, 40],
   caillou: [0, 8, 10, 12],
-  buissonnet: [0, 8, 10, 12],
+  buissonnet: [0, 10, 12, 14],
+  souche: [0, 10, 14, 40],
 };
+// Sur la terre battue (etat.monde.terre, si on le sait), moins de végétation :
+// chance qu'un élément de cette sorte n'y pousse pas.
+const MOINS_SUR_TERRE = { chene: 0.75, pin: 0.75, saule: 0.9, buisson: 0.6, buissonnet: 0.5, souche: 0.5 };
 const cleCase = (i, k) => (i + 32768) * 65536 + (k + 32768);
 const cleBloc = (bx, by) => (bx + 32768) * 65536 + (by + 32768);
 
@@ -113,6 +122,7 @@ function genererDecor(etat, bx, by) {
     if (x < x0 || x > x1 || y < y0 || y > y1) return;
     const place = PLACE[sorte][stade];
     if (Math.hypot(x, y) < DEPART_LIBRE + place) return;
+    if (MOINS_SUR_TERRE[sorte] && m.terre?.(x, y) && h() < MOINS_SUR_TERRE[sorte]) return;
     for (const M of mares) if (pres(M, x, y, place + 16)) return;
     for (const o of liste) if ((o.x - x) ** 2 + (o.y - y) ** 2 < (o.place + place) ** 2 * 0.8) return;
     const o = { x, y, sorte, stade, v: h(), place };
@@ -146,16 +156,19 @@ function genererDecor(etat, bx, by) {
     const cy = (by + h.entre(0.28, 0.72)) * BLOC;
     const genre = h();
     if (genre < 0.5) {
-      autour(cx, cy, 2 + h.entier(4), 0, 100, () => ['chene', h() < 0.8 ? 3 : 2]);
-      autour(cx, cy, 2 + h.entier(3), 70, 150, buissons);
-      if (h() < 0.3) autour(cx, cy, 1, 60, 140, () => ['rocher', 2]);
+      if (h() < 0.2) autour(cx, cy, 1, 0, 20, () => ['saule', 3]); // un vieux saule au milieu
+      autour(cx, cy, 2 + h.entier(4), 0, 140, () => ['chene', h() < 0.75 ? 3 : 2]);
+      autour(cx, cy, 2 + h.entier(3), 90, 190, buissons);
+      if (h() < 0.3) autour(cx, cy, 1, 80, 180, () => ['rocher', 2]);
+      if (h() < 0.35) autour(cx, cy, 1, 60, 180, () => ['souche', 1 + h.entier(3)]);
     } else if (genre < 0.75) {
-      autour(cx, cy, 3 + h.entier(4), 0, 110, () => ['pin', h() < 0.7 ? 3 : 2]);
-      autour(cx, cy, 1 + h.entier(2), 60, 140, buissons);
+      autour(cx, cy, 3 + h.entier(4), 0, 130, () => ['pin', 3]);
+      autour(cx, cy, 1 + h.entier(2), 70, 170, buissons);
+      if (h() < 0.3) autour(cx, cy, 1, 60, 170, () => ['souche', 1 + h.entier(2)]);
     } else if (genre < 0.88) {
-      autour(cx, cy, 1 + h.entier(2), 0, 90, () => ['chene', 3]);
-      autour(cx, cy, 1 + h.entier(3), 30, 120, () => ['pin', h() < 0.6 ? 3 : 2]);
-      autour(cx, cy, 2 + h.entier(2), 70, 150, buissons);
+      autour(cx, cy, 1 + h.entier(2), 0, 110, () => ['chene', 3]);
+      autour(cx, cy, 1 + h.entier(3), 40, 150, () => ['pin', 3]);
+      autour(cx, cy, 2 + h.entier(2), 90, 190, buissons);
     } else {
       autour(cx, cy, 1 + h.entier(2), 0, 70, () => ['rocher', 3]);
       autour(cx, cy, 1 + h.entier(2), 40, 120, () => ['rocher', 2]);
@@ -169,10 +182,11 @@ function genererDecor(etat, bx, by) {
     const x = h.entre(x0, x1);
     const y = h.entre(y0, y1);
     const r = h();
-    if (r < 0.35) poser('caillou', 1 + h.entier(3), x, y);
-    else if (r < 0.65) poser('buissonnet', 1 + h.entier(3), x, y);
-    else if (r < 0.85) poser('buisson', h() < 0.5 ? 1 : 2, x, y);
-    else if (r < 0.95) poser('chene', 3, x, y);
+    if (r < 0.3) poser('caillou', 1 + h.entier(3), x, y);
+    else if (r < 0.58) poser('buissonnet', 1 + h.entier(3), x, y);
+    else if (r < 0.78) poser('buisson', h() < 0.5 ? 1 : 2, x, y);
+    else if (r < 0.88) poser('chene', h() < 0.6 ? 3 : 1 + h.entier(2), x, y);
+    else if (r < 0.95) poser('souche', 1 + h.entier(2), x, y);
     else poser('rocher', 2, x, y);
   }
 }

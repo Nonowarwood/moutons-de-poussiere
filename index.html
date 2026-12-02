@@ -13,12 +13,10 @@
     <div id="hud" hidden>
       <div class="haut">
         <div class="xp">
-          <div class="medaillon"><img class="ui" src="/ui/pierre/orbe.png" alt="" /><span class="niveau">1</span></div>
-          <div class="piste piste-xp"><div class="piste-plein xp-plein"></div></div>
+          <div class="barre3 barre3-xp"><div class="barre3-plein xp-plein"></div></div>
         </div>
         <div class="vie-hud">
-          <img class="ui coeur-hud" src="/ui/pierre/coeur.png" alt="" />
-          <div class="piste piste-pv"><div class="piste-plein pv-plein"></div></div>
+          <div class="barre3 barre3-pv"><div class="barre3-plein pv-plein"></div></div>
         </div>
         <div class="infos">
           <div class="emplacements">
@@ -28,7 +26,14 @@
             <div class="ligne ligne-objets"></div>
             <div class="ligne ligne-effets"></div>
           </div>
-          <div class="chrono">00:00</div>
+          <div class="coin-chrono">
+            <div class="compteurs">
+              <span title="Pièces"><i class="ico-piece"></i><b class="c-or">0</b></span>
+              <span title="Niveau"><img src="/ui/hud/etoile.png" width="22" height="20" alt="" /><b class="niveau">1</b></span>
+              <span title="Ennemis battus"><img src="/ui/hud/crane.png" width="18" height="18" alt="" /><b class="c-battus">0</b></span>
+            </div>
+            <div class="chrono">00:00</div>
+          </div>
         </div>
       </div>
       <div class="chef" hidden>

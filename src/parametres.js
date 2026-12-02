@@ -7,6 +7,7 @@ export const DEFAUT = {
   secousses: true, // l'écran tremble sur les coups forts
   nombres: true, // chiffres de dégâts
   lumieres: true, // nuit et lumières (WebGL)
+  relief: true, // ombres portées, contours teintés et reflets sur les sprites
   fps: false, // images par seconde en bas de l'écran
   pauseAuto: true, // pause quand on quitte la fenêtre
   clavier: 'auto', // auto | azerty | qwerty : seulement pour les touches affichées

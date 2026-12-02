@@ -52,6 +52,9 @@ uniform vec3 uCoul[${MAX_LUMIERES}];
 
 float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float hasard(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+// Trame ordonnée (Bayer 4 × 4) : un seuil entre 0 et 1 par pixel, en motif régulier.
+float trame2(vec2 a) { a = mod(a, 2.0); return fract(a.x * 0.5 + a.y * a.y * 0.75); }
+float trame(vec2 a) { return trame2(floor(a * 0.5)) * 0.25 + trame2(a); }
 float bruit(vec2 q) {
   vec2 i = floor(q);
   vec2 f = fract(q);
@@ -94,10 +97,15 @@ void main() {
 
   // Ombres de nuages : un bruit à grande échelle qui glisse avec le vent ;
   // l'ombre assombrit et refroidit un peu, plus légère dans la lumière.
+  // En pixel art : trois paliers (rien, demi-ombre, ombre), passés de l'un à
+  // l'autre par une trame de Bayer 4 × 4 accrochée aux pixels du monde.
   if (uNuages > 0.0) {
-    vec2 wn = vec2(p.x - uOrigine.x, uTaille.y - p.y - uOrigine.y) / uNuagesEch - uNuagesVit * uTemps / uNuagesEch;
+    vec2 wp = vec2(p.x - uOrigine.x, uTaille.y - p.y - uOrigine.y);
+    vec2 wn = wp / uNuagesEch - uNuagesVit * uTemps / uNuagesEch;
     float n = bruit(wn) * 0.7 + bruit(wn * 2.3 + 5.7) * 0.3;
-    float o = smoothstep(0.46, 0.6, n) * uNuages * (1.0 - k * 0.5);
+    float o = smoothstep(0.47, 0.59, n);
+    o = floor(o * 2.0 + trame(floor(wp))) / 2.0;
+    o *= uNuages * (1.0 - k * 0.5);
     r *= mix(vec3(1.0), vec3(0.66, 0.71, 0.86), o);
   }
 

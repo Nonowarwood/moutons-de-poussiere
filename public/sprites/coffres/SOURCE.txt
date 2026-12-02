@@ -1,0 +1,5 @@
+coffres.png : « Treasure Chests » 1.2a (19.07c) de Seliel the Shaper (https://seliel-the-shaper.itch.io/),
+pack acheté et téléchargé par Noah le 2 déc. 2026. Planche de 5 colonnes (styles) × 6 lignes, cases de 32 px :
+lignes paires = coffre fermé, lignes impaires = le même ouvert ; trois teintes par style (lignes 0-1, 2-3, 4-5).
+Le readme du pack ne donne pas la licence ; celle de Seliel permet en général l'usage dans un jeu mais pas
+la redistribution des images seules : pas de dépôt public avec les PNG bruts. Crédité dans l'écran des crédits.

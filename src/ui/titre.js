@@ -133,6 +133,7 @@ export function creerTitre({ ecrans, son }) {
           <ul class="credits">
             ${ligne('Chevalier', '« FreeKnight » (gratuit)')}
             ${ligne('Pots', '« Breakable Pots », Seliel the Shaper')}
+            ${ligne('Coffres', '« Treasure Chests », Seliel the Shaper')}
             ${ligne('Effets des coups', '« Hit animations », Viktor Hahn (CC-BY 4.0)')}
             ${ligne('Explosions, éclaboussures', '« Explosion pack 1 » (CC0)')}
             ${ligne('Orbes d’eau', '« Water Effect 2 »')}
@@ -140,8 +141,7 @@ export function creerTitre({ ecrans, son }) {
             ${ligne('Poussière et fumée', '« Smoke Effect 01 », « Smoke N Dust 03 »')}
             ${ligne('Fusil à pompe', '« Ranitayas Guns Pack »')}
             ${ligne('Nourriture', '« Pixel food », Ghostpixxells')}
-            ${ligne('Sol : herbe et terre battue', '« TopDownFantasy-Forest » (repeint)')}
-            ${ligne('Arbres, buissons, rochers', '« Seedgrown », Kestrelworks')}
+            ${ligne('Sol, arbres, buissons, rochers, fleurs', '« Forgotten Memories »')}
             ${ligne('Interface en jeu', '« Stone UI »')}
             ${ligne('Zombie', '« Zombie Pack » (gratuit)')}
             ${ligne('Squelette', '« Skeleton Pack », Phewcumber')}

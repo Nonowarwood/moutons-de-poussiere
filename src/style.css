@@ -117,40 +117,50 @@ img.ico {
   flex-direction: column;
   gap: 8px;
 }
-/* HUD en « Stone UI » (public/ui/pierre/, découpé par scripts/extraire-stone.py),
-   2 pixels d'écran par pixel du pack. Barres : médaillon (orbe ou cœur) puis
-   une piste (colonne étirée + bout droit, 19 px de haut) ; le remplissage est
-   une couleur unie sur les lignes 8 à 11 de la piste. */
+/* Barres de vie et d'expérience en « Pixel UI pack 3 » (public/ui/pack3/,
+   découpé par scripts/extraire-pixel-ui3.py), 2 pixels d'écran par pixel du
+   pack, comme le reste de l'interface. Cadre 48 × 11 : bouts biseautés de
+   6 px, milieu étiré. Le remplissage suit le trou en parallélogramme (lignes
+   4 à 6 du cadre, colonnes 4 à 43) : une ligne claire puis deux foncées, aux
+   couleurs du pack, bout en biais. Pas de médaillon : le niveau est affiché
+   avec les compteurs, au-dessus du chrono. */
 .xp,
 .vie-hud {
   display: flex;
-  align-items: flex-start;
 }
-.xp .piste {
-  flex: 1;
-}
-.medaillon {
+.barre3 {
   position: relative;
-  flex: none;
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  border-style: solid;
+  border-width: 0 12px;
+  border-image: url('/ui/pack3/barre-pierre.png') 0 6 fill / 0 12px stretch; /* cadre gris recoloré en pierre violette */
+  image-rendering: pixelated;
 }
-.medaillon img {
-  display: block;
-}
-/* Le niveau, au centre de l'orbe : l'intérieur bleu va de 3 à 14 px du
-   pack (centre 9, 9), soit un carré de 36 × 36 à 2 px par pixel. */
-.niveau {
+.barre3-plein {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  padding-left: 1px; /* compense le blanc à droite des chiffres de Jersey 10 */
-  font-size: 20px;
-  line-height: 1;
-  color: var(--parchemin);
-  text-shadow: var(--contour-texte);
+  left: -4px; /* 8 px depuis le bord du cadre (bordure de 12 px) */
+  top: 8px;
+  height: 6px;
+  width: calc((100% + 8px) * var(--p, 0));
+  max-width: calc(100% + 8px);
+  min-width: 6px;
+  background: linear-gradient(var(--clair) 0 2px, var(--fonce) 2px);
+  clip-path: polygon(4px 0, 100% 0, 100% 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 100%, 0 100%, 0 4px, 2px 4px, 2px 2px, 4px 2px);
+  visibility: hidden;
+}
+.barre3-pv .barre3-plein {
+  --clair: #fe1e2a;
+  --fonce: #d90f1e;
+}
+.barre3-xp .barre3-plein {
+  --clair: #00cdf9;
+  --fonce: #0098dc;
+}
+/* Vie basse : la barre clignote (c'était le cœur avant) */
+.vie-hud.bas .barre3-plein {
+  animation: bat 0.5s steps(1) infinite;
 }
 .piste {
   position: relative;
@@ -176,20 +186,18 @@ img.ico {
   background: #cf573c;
   visibility: hidden;
 }
-.xp-plein {
-  background: #73bed3;
-}
 .vie-hud {
+  position: relative;
   width: min(440px, 100%);
 }
-.vie-hud .piste {
-  flex: 1;
-}
-.coeur-hud {
-  display: block;
-}
-.vie-hud.bas .coeur-hud {
-  animation: bat 0.5s steps(1) infinite;
+/* Aura de dash (src/ui/aura-vie.js) : toile posée sur la barre de vie, qui
+   déborde de 16 px à gauche et à droite, 40 px au-dessus, 12 px dessous. */
+.aura-vie {
+  position: absolute;
+  left: -16px;
+  top: -40px;
+  pointer-events: none;
+  image-rendering: pixelated;
 }
 @keyframes bat {
   50% {
@@ -284,9 +292,44 @@ img.ico {
   background: #090c14;
 }
 /* Chrono : en haut à droite, sans cadre (sa demande : il se mêlait à la barre du gardien) */
-.chrono {
+/* Coin du chrono : une ligne discrète de compteurs (pièces, niveau, battus)
+   juste au-dessus (nombres courts : 1,2K, 25K, voir compact() dans outils.js), sans cadre comme le chrono. */
+.coin-chrono {
   grid-column: 3;
   justify-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* le chrono reste centré sous les compteurs, même quand ils s'allongent */
+  gap: 2px;
+}
+.compteurs {
+  display: flex;
+  gap: 10px;
+  padding: 0 4px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--parchemin);
+  text-shadow: var(--contour-texte);
+}
+.compteurs span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+/* Icônes à 2 px par pixel avec leur propre contour noir (public/ui/hud/),
+   comme la pièce : taille fixée dans index.html. */
+.compteurs img,
+.compteurs .ico-piece {
+  image-rendering: pixelated;
+}
+.compteurs b {
+  font-weight: normal;
+  min-width: 1ch;
+}
+.compteurs .c-or {
+  color: var(--or-clair);
+}
+.chrono {
   padding: 0 4px;
   font-size: 48px;
   line-height: 1;

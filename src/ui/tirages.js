@@ -2,6 +2,7 @@
 import { ARMES } from '../jeu/armes.js';
 import { MAX_BONUS, NIVEAU_COMBO, maxArmes } from '../jeu/regles.js';
 import { UNIVERS as U } from '../univers/actif.js';
+import { apresChoix, statsPerso } from './stats-perso.js';
 import { cases, etiquetteFamille, infoChoix, jauge, pastille, ruban, texteGain, touche, ui } from './outils.js';
 
 const LUEURS = { epique: 'violet', legendaire: 'orange' };
@@ -83,6 +84,14 @@ export function creerTirages({ ecrans, son }) {
       choisir(null);
     };
 
+    // Panneau du personnage : avec l'aperçu de la carte choisie
+    const montrerStats = (carteEl) => {
+      const panneau = ecrans.calque?.querySelector('.tirage-stats-liste');
+      if (!panneau) return;
+      const c = carteEl?.classList.contains('carte') && !modeBannir ? liste[Number(carteEl.dataset.i)] : null;
+      panneau.innerHTML = statsPerso(j, apresChoix(j, c));
+    };
+
     function rendre(garder) {
       const el = ecrans.calque;
       const zone = el.querySelector('.cartes');
@@ -103,6 +112,7 @@ export function creerTirages({ ecrans, son }) {
         barre.querySelector('[data-cle=passer]:not(.inactif)')?.addEventListener('click', passer);
       }
       ecrans.reselectionner(garder);
+      montrerStats(ecrans.selection());
     }
 
     ecrans.ouvrir(
@@ -111,12 +121,16 @@ export function creerTirages({ ecrans, son }) {
           ${ruban(titre || `Niveau ${j.niveau} !`, 'or', 'ruban-grand')}
           <p class="sous"><span class="categorie"></span><span class="sous-texte"></span></p>
         </div>
-        <div class="cartes"></div>
+        <div class="tirage-corps">
+          <div class="tirage-gauche"><div class="da-panneau tirage-stats"><h3 class="da-inter">Personnage</h3><div class="tirage-stats-liste"></div></div></div>
+          <div class="cartes"></div>
+        </div>
         ${actions ? '<div class="actions"></div>' : ''}
         <div class="tirage-pied">${cases(j, { MAX_ARMES: maxArmes(j), MAX_BONUS })}</div>
       </div>`,
       {
         classe: 'voile-leger',
+        surSelection: montrerStats,
         touches: (code, ev) => {
           const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 }[code];
           if (n !== undefined) {

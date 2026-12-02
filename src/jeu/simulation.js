@@ -163,7 +163,7 @@ function majJoueur(etat, dt) {
   if (etat.entree.megaTiret) {
     etat.entree.megaTiret = false;
     // Il ne remplace jamais un dash en cours et ne consomme rien s'il manque
-    // une charge : R reste donc sans effet tant que les deux ne sont pas prêtes.
+    // une charge : E reste donc sans effet tant que les deux ne sont pas prêtes.
     if (j.tiretCharges >= MEGA_TIRET.charges && j.tiretActif <= 0) {
       j.tiretMemoire = 0;
       lancerTiret(etat, true);
@@ -365,6 +365,8 @@ function majObjets(etat, dt) {
     if (o.type === 'carte' && o.t > DUREE_CARTE) continue;
     const d = piece ? aspirer(o, j, dt) : Math.hypot(j.x - o.x, j.y - o.y);
     if (d < j.r + (o.type === 'carte' ? 8 : 18)) {
+      // Un coffre ramassé reste un instant au sol, ouvert (pour le rendu).
+      if (o.type === 'coffreObjet' || COFFRES[o.type]) etat.evenements.push({ type: 'coffreOuvert', sorte: o.type, x: o.x, y: o.y });
       switch (o.type) {
         case 'coeur':
           j.pv = Math.min(j.pvMax, j.pv + 30);

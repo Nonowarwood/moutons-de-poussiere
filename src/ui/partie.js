@@ -3,30 +3,8 @@ import { ARMES } from '../jeu/armes.js';
 import { FAMILLES, PALIERS } from '../jeu/familles.js';
 import { QUETES } from '../jeu/quetes.js';
 import { UNIVERS as U } from '../univers/actif.js';
+import { statsPerso } from './stats-perso.js';
 import { barre, chrono, ico, infoSource, nombre, pastille, pct, pluriel, recompenseTexte, ruban, touche, icone, ui } from './outils.js';
-
-const signe = (x) => `${x >= 0 ? '+' : '−'}${pct(Math.abs(x))}`;
-
-// Ce que vaut le personnage en ce moment (bonus, boutique, objets).
-function statsPerso(j) {
-  const m = j.mod;
-  const lignes = [
-    ['PV max', nombre(j.pvMax)],
-    ['Dégâts', signe(m.degats - 1)],
-    ['Cadence', signe(1 / m.recharge - 1)],
-    ['Zone', signe(m.zone - 1)],
-    ['Durée et portée', signe(m.duree - 1)],
-    ['Projectiles', `+${m.projectiles}`],
-    ['Vitesse', signe(m.vitesse - 1)],
-    ['Armure', m.armure > 0 ? `−${pct(m.armure)}` : '—'],
-    ['Régénération', m.regen > 0 ? `${m.regen.toFixed(2).replace('.', ',')} PV/s` : '—'],
-    ['Ramassage', signe(m.aimant / 70 - 1)],
-    ['Chance', pct(m.chance)],
-    ['Expérience', signe(m.xp - 1)],
-    ['Or', signe(m.or - 1)],
-  ];
-  return `<dl class="da-stats">${lignes.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
-}
 
 // Armes (avec leur part des dégâts), bonus et objets légendaires du joueur.
 function equipement(etat) {

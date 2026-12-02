@@ -1,3 +1,6 @@
+forgotten.png (sol actuel) : pack « Forgotten Memories » (TileSet.png), téléchargé par Noah le 2 déc. 2026.
+Rangé par scripts/extraire-forgotten.py (voir l’en-tête du script pour la disposition).
+
 automne.png (sol actuel) : « Mana Seed seasonal forest sample (autumn) » de Seliel the Shaper
 (https://seliel-the-shaper.itch.io/), pack téléchargé par Noah le 30 nov. 2026. Le jeu n'en prend
 que le sol (herbe, herbe jonchée de feuilles, terre et ses bords), rangé par

@@ -1,0 +1,58 @@
+Icônes 32 × 32 (dossier « 32x32/icons_32x32_origine »), bordées d’1 px (pixel voisin recopié).
+
+aimant.png  <-  grille 4/trhG8G_018_32x32.png
+ankh.png  <-  grille 5/xEmRB__040_32x32.png
+arc-electrique.png  <-  ancien:S_Thunder05
+armure-acier.png  <-  1 Icons with back/Icons_21.png
+astre-dore.png  <-  2 Icons with back/Icons_12.png
+avis-de-recherche.png  <-  grille 1/0vPhvD_037_32x32.png
+bombe.png  <-  1 Icons with back/Icons_31.png
+botte.png  <-  grille 2/cc4xXd_024_32x32.png
+bouclier-dore.png  <-  ancien:E_Gold01
+bouclier-rond.png  <-  grille 5/xEmRB__025_32x32.png
+bourse.png  <-  grille 1/0vPhvD_032_32x32.png
+carte-coeur.png  <-  grille 2/cc4xXd_020_32x32.png
+casque.png  <-  1 Icons with back/Icons_40.png
+chronometre.png  <-  grille 4/trhG8G_020_32x32.png
+cible.png  <-  grille 4/trhG8G_054_32x32.png
+coeur.png  <-  grille 4/trhG8G_025_32x32.png
+coffre-tresor.png  <-  grille 1/0vPhvD_034_32x32.png
+couronne.png  <-  grille 1/0vPhvD_031_32x32.png
+crane-detoure.png  <-  detoure:grille 4/trhG8G_021_32x32.png
+crane-maudit.png  <-  grille 4/trhG8G_024_32x32.png
+croc-sanglant.png  <-  grille 1/0vPhvD_015_32x32.png
+dague.png  <-  grille 2/cc4xXd_031_32x32.png
+des.png  <-  ancien:v2/chance
+eclair.png  <-  ancien:S_Thunder01
+egide-vitrail.png  <-  grille 5/xEmRB__031_32x32.png
+epee-ornee.png  <-  grille 4/trhG8G_010_32x32.png
+epees-croisees.png  <-  grille 4/trhG8G_012_32x32.png
+etoile-detouree.png  <-  detoure:grille 4/trhG8G_019_32x32.png
+feu-de-camp.png  <-  grille 4/trhG8G_046_32x32.png
+fiole-verte.png  <-  grille 4/trhG8G_039_32x32.png
+flaque.png  <-  ancien:v2/flaque
+flocon.png  <-  ancien:S_Ice02
+goutte-eau.png  <-  2 Icons with back/Icons_11.png
+lance.png  <-  grille 1/0vPhvD_022_32x32.png
+lingot-fer.png  <-  grille 3/kN9l6v_008_32x32.png
+maree.png  <-  ancien:S_Water03
+montre-gousset.png  <-  grille 2/cc4xXd_026_32x32.png
+oeil-fievreux.png  <-  2 Icons with back/Icons_21.png
+orage.png  <-  ancien:S_Thunder02
+orbe-electrique.png  <-  grille 5/xEmRB__026_32x32.png
+orbe-rouge.png  <-  1 Icons with back/Icons_22.png
+orbe-rouge-eclats.png  <-  2 Icons with back/Icons_23.png
+os.png  <-  2 Icons with back/Icons_40.png
+pansement.png  <-  grille 4/trhG8G_031_32x32.png
+pile-de-pieces.png  <-  2 Icons with back/Icons_01.png
+plume.png  <-  grille 5/xEmRB__018_32x32.png
+poing.png  <-  grille 2/cc4xXd_022_32x32.png
+point-interrogation.png  <-  grille 4/trhG8G_040_32x32.png
+potion-rouge.png  <-  1 Icons with back/Icons_10.png
+pousse.png  <-  grille 4/trhG8G_052_32x32.png
+sablier.png  <-  grille 4/trhG8G_030_32x32.png
+sanctuaire-charge.png  <-  seul:S_Holy02
+sphere-bleue.png  <-  grille 2/cc4xXd_036_32x32.png
+sphere-bleue-etincelles.png  <-  particules:2-36
+tas-de-perles.png  <-  grille 1/0vPhvD_030_32x32.png
+trefle-dore.png  <-  ancien:trefle-dore

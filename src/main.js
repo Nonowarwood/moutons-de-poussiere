@@ -5,13 +5,14 @@ import '@fontsource/jacquard-12';
 import '@fontsource/jersey-10';
 import { continuerSansFin, nouvellePartie, pas } from './jeu/simulation.js';
 import { appliquerChoix, bannir, ouvrirCoffre, ouvrirCoffreLegendaire, passer, proposerChoix, relancer } from './jeu/ameliorations.js';
-import { lacherObjet, tuer } from './jeu/combat.js';
+import { tuer } from './jeu/combat.js';
 import { appelerGardien } from './jeu/ennemis.js';
 import { creerArme, racine } from './jeu/armes.js';
 import { recalculerMod } from './jeu/bonus.js';
 import { BOUTIQUE, prix } from './jeu/boutique.js';
 import { QUETES, cumuler, debloquesDepuis, mesurePartie } from './jeu/quetes.js';
 import { creerRendu } from './rendu/dessin.js';
+import { creerSol } from './rendu/sol.js';
 import { creerInterface } from './ui/index.js';
 import { creerSon } from './son.js';
 import { creerEntrees } from './entrees.js';
@@ -53,6 +54,7 @@ const CHOIX_HEROS = false;
 const heros = () => (CHOIX_HEROS ? sauvegarde.personnage : 'acier');
 const params = chargerParametres();
 const toileMonde = document.getElementById('monde');
+const solMonde = UNIVERS.sol?.tuiles ? creerSol(UNIVERS.sol) : null;
 const rendu = creerRendu(toileMonde);
 // Mort du chevalier (UNIVERS.agonie) : ralenti et monde qui se désature, puis l'écran de fin.
 let agonie = null;
@@ -74,7 +76,7 @@ enregistrer(sauvegarde);
 
 function appliquerParametres() {
   son.regler({ volume: params.volume, muet: params.muet });
-  rendu.regler({ secousses: params.secousses, nombres: params.nombres, lumieres: params.lumieres, armure: params.armure });
+  rendu.regler({ secousses: params.secousses, nombres: params.nombres, lumieres: params.lumieres, relief: params.relief, armure: params.armure });
 }
 appliquerParametres();
 devinerClavier();
@@ -323,6 +325,8 @@ function lancer() {
     totaux: sauvegarde.totaux,
     personnage: heros(),
   });
+  // Où est la terre battue (le décor y pousse moins) : tuile du sol sous (x, y).
+  if (solMonde) etat.monde.terre = (x, y) => solMonde.terreBrute(Math.floor(x / (UNIVERS.pixel ?? 1) / UNIVERS.sol.taille), Math.floor(y / (UNIVERS.pixel ?? 1) / UNIVERS.sol.taille));
   rendu.choisirPersonnage(etat.joueur.personnage);
   rendu.reinitialiser();
   ui.cacherEcran();
@@ -467,12 +471,10 @@ function surTouche(code, ev) {
     etat.entree.tiret = true;
     return;
   }
-  if (code === 'KeyR' && !ev.ctrlKey && !ev.metaKey) {
+  // Méga-dash sur E (R aussi, l'ancienne touche). Les objets à usage limité
+  // (src/jeu/consommables.js) sont retirés pour l'instant : plus de touche pour eux.
+  if ((code === 'KeyE' || code === 'KeyR') && !ev.ctrlKey && !ev.metaKey) {
     etat.entree.megaTiret = true;
-    return;
-  }
-  if (code === 'KeyE') {
-    etat.entree.utiliser = true; // utiliser l'objet (le premier qui tourne autour du joueur)
     return;
   }
   if (!debug) return;
@@ -492,7 +494,7 @@ function surTouche(code, ev) {
     ouvrirSuivant();
   } else if (lettre === 'g') etat.or += 500;
   else if (lettre === 'h') etat.monde.prochainSanctuaire = 0;
-  else if (lettre === 'o') lacherObjet(etat, 'coffreObjet', etat.joueur.x + etat.joueur.cote * 90, etat.joueur.y);
+  // (objets à usage limité retirés pour l'instant : plus de touche « o » pour lâcher un coffre à objet)
   else if (lettre === 'x') appelerGardien(etat); // gardien suivant (crapaud, golem…)
   else if (lettre === 'j') {
     // Enchantement : passe au palier suivant (puis revient à zéro)

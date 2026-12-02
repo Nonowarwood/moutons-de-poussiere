@@ -56,7 +56,7 @@ Tu commences avec **Dong Man**, le chevalier d’acier : un héros équilibré q
 
 - **Déplace-toi** avec ZQSD (ou les touches indiquées selon la disposition du clavier).
 - **Espace** : esquive avec un dash.
-- **E** : utilise un objet.
+- **E** : méga-dash, qui blesse les ennemis traversés (il prend les deux charges de dash).
 - **Échap** : mets la partie en pause.
 
 Les quêtes, la boutique, la collection et les statistiques donnent de nouveaux objectifs au fil des parties.

@@ -2,63 +2,54 @@
 // Pour changer de thème (décor, personnage, ennemis, armes), on écrit un autre
 // fichier comme celui-ci et on change l'import dans src/univers/actif.js.
 // Ici : le prototype en 16 bits, ambiance donjon gothique.
-// Icônes : packs CC0 (7Soul1, Fleurman : public/icones/LICENCE.txt), 34 × 34 pixels.
+// Icônes : dossier « 32x32 » (public/icones/32x32/SOURCES.txt), 32 × 32 bordées à 34 × 34 pixels.
 
-const ico = (nom) => `/icones/${nom}.png`;
+const ico = (nom) => `/icones/32x32/${nom}.png`;
 
 export const UNIVERS = {
   nom: 'High Horse Dungeon',
   sousTitre: 'prototype · donjon 16 bits',
   but: 'Tiens 30 minutes, bats le boss, puis va le plus loin possible.',
 
-  // Le sol : « TopDownFantasy-Forest » repeint en automne (herbe ocre en aplat,
-  // terre brun gris) par scripts/sol-automne-teinte.py → public/sprites/sol/
-  // foret-automne.png (tuiles de 16 px ; l'original vert : foret.png, mêmes
-  // coordonnées), posé par src/rendu/sol.js. Herbe, terre battue là où un bruit
-  // doux dépasse `seuil` (taches et chemins d'environ `echelle` tuiles), bordée
-  // par les tuiles d'herbe du pack (bloc 3 × 3 `bords`, coins rentrants `creux`),
-  // et quelques taches d'herbe sombre (bloc 3 × 3) loin de la terre.
-  // Les tuiles à tirer : [colonne, ligne, poids].
-  // Essai écarté le 30 nov. (trop chargé) : herbe Mana Seed, sprites/sol/automne.png
-  // (scripts/extraire-sol-automne.py ; pleine [0,3], herbes ligne 3-4, terre ligne 5,
-  // creux [3,0], `diagonales: false`, pas de taches).
+  // Le sol : pack « Forgotten Memories » (TileSet.png), rangé par
+  // scripts/extraire-forgotten.py → public/sprites/sol/forgotten.png (tuiles de
+  // 16 px), posé par src/rendu/sol.js. Le terrain est décidé par cases de
+  // `case` × `case` tuiles (32 px, la grille des formes du pack) : terre battue
+  // là où un bruit doux dépasse `seuil` (taches et chemins d'environ `echelle`
+  // cases), herbe claire ailleurs, puis des taches d'herbe moyenne et, dedans,
+  // d'herbe sombre (`taches` de chaque niveau). Chaque niveau : `gabarits` = coin
+  // haut-gauche de ses bords (croix + carré troué, 20 × 10 tuiles), `pleine` =
+  // tuile d'herbe unie, `touffes` = [colonne, ligne, nombre] de ses feuilles,
+  // fleurs et brins (rangés par lignes de 16), semés sur l'herbe unie avec la
+  // chance `semis` (et pliés par le vent). `densite` : la chance varie par zones
+  // (bruit doux d'environ `echelle` tuiles), de `min` à `max` fois `semis`.
+  // Anciens sols : sprites/sol/foret-automne.png (TopDownFantasy-Forest repeint)
+  // et automne.png (Mana Seed) — scripts/sol-automne-teinte.py, extraire-sol-automne.py.
   // Sans `tuiles`, le rendu dessine des dalles de pierre (ancien donjon :
   // { dalle, variantes: [...], joint, reflet, ombre }).
   fond: '#0f0c12',
   sol: {
-    tuiles: '/sprites/sol/foret-automne.png',
+    tuiles: '/sprites/sol/forgotten.png',
     taille: 16,
-    couleur: '#a88038', // en attendant l'image
-    herbe: {
-      pleine: [1, 1],
-      tuiles: [[1, 1, 40], [5, 0, 1.2], [5, 1, 0.5], [5, 2, 1]], // pleine, petite pousse, touffe, herbe foncée
-      bords: [0, 0],
-      creux: [3, 0],
-    },
+    couleur: '#80844a', // en attendant l'image
+    case: 2,
     terre: {
-      tuiles: [[6, 0, 12], [7, 0, 1.2], [6, 1, 1], [7, 1, 0.5], [6, 2, 1], [7, 2, 1.2]], // nue, cailloux, fissures
-      // ~10 % de terre ; `nettoyages` : passes qui changent en terre l'herbe que le pack ne sait pas border
-      chemins: { echelle: 9, seuil: 0.76, detail: { poids: 0.15, echelle: 5 }, nettoyages: 10 },
+      texture: [20, 0, 16], // colonne, ligne, côté (en tuiles) de la texture qui se répète
+      // ~10 % de terre (échelles en cases de 32 px)
+      chemins: { echelle: 4.5, seuil: 0.74, detail: { poids: 0.15, echelle: 2.5 } },
     },
-    taches: { bloc: [0, 3], cellule: 12, chance: 0.4, min: 3, max: 5 },
-    // Mares (placées et rendues solides par src/jeu/monde.js) : dessinées sur le
-    // sol avec les étangs du pack, alignées sur ses tuiles. `bords` : coin haut-
-    // gauche du bloc 3 × 3 de berge, en herbe, ou en terre quand il y a de la
-    // terre tout près ; `eau` : tuiles du milieu [colonne, ligne, poids] (eau,
-    // rides, nénuphar fleuri, feuille) ; `berge` : pixels de berge autour de la
-    // partie infranchissable.
-    mares: {
-      bords: { herbe: [0, 10], terre: [3, 10] },
-      eau: [[1, 11, 24], [6, 13, 3], [6, 14, 3], [7, 13, 1.2], [7, 14, 2]],
-      berge: 5,
-    },
-    // Vent dans l'herbe (src/rendu/vent.js) : les touffes du pack ne sont plus
-    // figées dans le sol, elles plient à chaque image. `touffes` : [colonne,
-    // ligne, poids] des tuiles à brins ; `semis` : chance qu'une case d'herbe
-    // pleine reçoive en plus une touffe (légèrement décalée). Forces en pixels.
+    densite: { echelle: 7, min: 0.15, max: 1.9 },
+    nettoyages: 4, // passes qui effacent les damiers que le pack ne sait pas border
+    niveaux: [
+      { gabarits: [0, 0], pleine: [20, 16], touffes: [20, 17, 48], semis: 0.3 }, // herbe claire
+      { gabarits: [0, 10], pleine: [21, 16], touffes: [20, 20, 48], semis: 0.3, taches: { echelle: 6, seuil: 0.66, sel: 41 } }, // moyenne
+      { gabarits: [0, 20], pleine: [22, 16], touffes: [20, 23, 48], semis: 0.26, taches: { echelle: 4, seuil: 0.7, sel: 42 } }, // sombre
+    ],
+    // Mares : désactivées (src/jeu/monde.js, MARE.chance = 0) et pas encore
+    // refaites avec ce pack (WaterTiles-6frames.png) : sans `mares`, rien n'est dessiné.
+    // Vent dans l'herbe (src/rendu/vent.js) : les touffes des niveaux plient à
+    // chaque image. Forces en pixels.
     vent: {
-      touffes: [[5, 0, 1.2], [5, 1, 1]],
-      semis: 0.16,
       pointes: [236, 204, 120], // couleur vers laquelle tirent les pointes au soleil
       direction: 0.35, // radians : vers la droite, un peu vers le bas
       biais: 0.35,
@@ -82,13 +73,14 @@ export const UNIVERS = {
   // brille. `paliers` : ennemis battus pour chaque palier (1 à 5), la force
   // monte en douceur entre deux paliers. Dès le 1er : reflet qui glisse en
   // diagonale sur l'armure ; dès le 2e : liseré autour de la silhouette ; dès
-  // le 4e : liseré épais et étincelles ; au 5e : le reflet vire à l'or.
+  // le 4e : liseré épais et étincelles ; au 5e : tout vire au rouge (`ultime`,
+  // `ultimeClair` : les couleurs du méga-dash), comme la montée violet → rouge du dash.
   // (Pas de lumière en plus la nuit : la lueur du chevalier reste telle quelle.)
-  enchantement: { paliers: [1000, 2500, 5000, 10000, 20000], couleur: '#b77dff', clair: '#e6ccff', or: '#ffd36e' },
+  enchantement: { paliers: [1000, 2500, 5000, 10000, 20000], couleur: '#b77dff', clair: '#e6ccff', ultime: '#ed304b', ultimeClair: '#ff8055' },
 
   // Feuilles d'automne qui tombent des chênes et des buissons et volent avec
   // les rafales (par seconde et par arbre visible ; plus pendant une rafale).
-  feuilles: { parSeconde: 0.6, couleurs: ['#e0802e', '#c8442c', '#f0b440', '#a8452a'], max: 70, sources: { chene: [22, 26, 52], buisson: [14, 8, 20] } }, // [demi-largeur, hauteur min, max] en pixels
+  feuilles: { parSeconde: 0.6, couleurs: ['#e0802e', '#c8442c', '#f0b440', '#a8452a'], max: 70, sources: { chene: [30, 40, 100], buisson: [18, 8, 30] } }, // [demi-largeur, hauteur min, max] en pixels
 
   // Mort du chevalier : le monde continue au ralenti (`ralenti`) et se
   // désature pendant `duree` secondes, puis l'écran de fin s'ouvre.
@@ -96,7 +88,10 @@ export const UNIVERS = {
 
   // Gel d'impact : le jeu se fige un instant sur les gros coups (secondes).
   // `repos` : pas de nouveau gel juste après un autre (sinon ça saccade).
-  gelImpact: { fatal: 0.06, elite: 0.06, chef: 0.12, coupChef: 0.06, bombe: 0.08, blesse: 0.04, repos: 0.3 },
+  // `fatal` (chaque coup mortel) à 0 : en fin de partie, éclairs et orages tuent
+  // en continu et le jeu passait son temps figé (~20 % du temps, ~30 i/s ressentis).
+  // Seuls les vrais gros moments gardent leur gel : élite, chef, bombe, gros coup reçu.
+  gelImpact: { fatal: 0, elite: 0.05, chef: 0.12, coupChef: 0.06, bombe: 0.08, blesse: 0.04, repos: 1.2 },
 
   // Lumière (src/rendu/lumiere.js, WebGL) : la nuit tombe pendant la partie.
   // `cycle` : couleur du ciel selon le temps (secondes) ; plein jour au début,
@@ -124,6 +119,9 @@ export const UNIVERS = {
     // Lucioles, la nuit : points qui dérivent dans l'herbe et s'allument doucement.
     lucioles: { nombre: 3, couleur: '#e6ff9a', lumiere: [0.75, 1, 0.45], rayon: 20, force: 0.8 },
     tir: { rayon: 46, force: 0.7 },
+    // Armes qui éclairent (tirs, orbes) : les autres (os, boucliers, flaques…)
+    // sont des objets, pas des sources de lumière. Éclairs et explosions à part.
+    emetteurs: ['tir', 'rafale', 'fusil', 'orbes', 'anneau'],
     orbe: { rayon: 52, force: 0.6 },
     zone: { echelle: 1.3, force: 0.45 },
     coup: { rayon: 90, force: 0.5 },
@@ -135,19 +133,24 @@ export const UNIVERS = {
   },
 
   // Décor posé par la mécanique (src/jeu/monde.js : sorte, stade 1 à 3, variante)
-  // et dessiné ici : « Seedgrown » de Kestrelworks, en automne
-  // (public/sprites/decor/, préparé par scripts/extraire-decor.py). Planches de
+  // et dessiné ici : pack « Forgotten Memories » (Props.png), préparé par
+  // scripts/extraire-forgotten.py → public/sprites/decor/fm-*.png. Planches de
   // 3 lignes (stades) × 10 colonnes (variantes), cases de `case` px ; `ancre` =
   // le pied dans la case ; l'ombre est posée au sol à part. `estompe` : devient
-  // transparent quand le joueur passe derrière.
+  // transparent quand le joueur passe derrière (demi-largeur de la zone, en px). `carte` : couleur de chaque
+  // colonne sur la minicarte (chene : orange, bouleau jaune, bleu-vert).
+  // Ancien décor : « Seedgrown » de Kestrelworks (sprites/decor/chene-64.png…,
+  // scripts/extraire-decor.py).
   decor: {
     // `vent` : de combien de pixels le haut du feuillage peut pencher (rafales de U.sol.vent)
-    chene: { planche: '/sprites/decor/chene-64.png', ombre: '/sprites/decor/chene-64-ombre.png', case: 64, ancre: [32, 61], estompe: true, vent: 2 },
-    pin: { planche: '/sprites/decor/pin-64.png', ombre: '/sprites/decor/pin-64-ombre.png', case: 64, ancre: [32, 61], estompe: true, vent: 2 },
-    buisson: { planche: '/sprites/decor/buisson-64.png', ombre: '/sprites/decor/buisson-64-ombre.png', case: 64, ancre: [32, 61], vent: 1 },
-    rocher: { planche: '/sprites/decor/rocher-64.png', ombre: '/sprites/decor/rocher-64-ombre.png', case: 64, ancre: [32, 61], estompe: true },
-    caillou: { planche: '/sprites/decor/rocher-32.png', ombre: '/sprites/decor/rocher-32-ombre.png', case: 32, ancre: [16, 30] },
-    buissonnet: { planche: '/sprites/decor/buisson-32.png', ombre: '/sprites/decor/buisson-32-ombre.png', case: 32, ancre: [16, 30], vent: 1 },
+    chene: { planche: '/sprites/decor/fm-chene.png', ombre: '/sprites/decor/fm-chene-ombre.png', case: 144, ancre: [72, 128], estompe: 40, vent: 2, carte: ['#c8542c', '#d8a030', '#c8542c', '#3aa0a8', '#d8a030', '#c8542c', '#d8a030', '#c8542c', '#3aa0a8', '#c8542c'] },
+    pin: { planche: '/sprites/decor/fm-pin.png', ombre: '/sprites/decor/fm-pin-ombre.png', case: 144, ancre: [72, 126], estompe: 24, vent: 1 },
+    saule: { planche: '/sprites/decor/fm-saule.png', ombre: '/sprites/decor/fm-saule-ombre.png', case: 240, ancre: [120, 198], estompe: 90, vent: 2 },
+    buisson: { planche: '/sprites/decor/fm-buisson.png', ombre: '/sprites/decor/fm-buisson-ombre.png', case: 80, ancre: [40, 74], vent: 1 },
+    rocher: { planche: '/sprites/decor/fm-rocher.png', ombre: '/sprites/decor/fm-rocher-ombre.png', case: 64, ancre: [32, 60], estompe: 20 },
+    caillou: { planche: '/sprites/decor/fm-caillou.png', ombre: '/sprites/decor/fm-caillou-ombre.png', case: 32, ancre: [16, 29] },
+    buissonnet: { planche: '/sprites/decor/fm-buissonnet.png', ombre: '/sprites/decor/fm-buissonnet-ombre.png', case: 48, ancre: [24, 45], vent: 1 },
+    souche: { planche: '/sprites/decor/fm-souche.png', ombre: '/sprites/decor/fm-souche-ombre.png', case: 64, ancre: [32, 62] },
   },
   encre: '#120e16',
   texte: '#f1e6cf',
@@ -157,6 +160,12 @@ export const UNIVERS = {
   // Valeur héritée du premier chevalier (26 px de haut pour 44 unités) : la
   // changer agrandit ou rétrécit tous les sprites par rapport au monde.
   pixel: 44 / 26,
+
+  // Contour des éléments « jouables » (ce qui bouge ou se ramasse : héros,
+  // ennemis, pots, coffres, pièces, objets, sanctuaires) : celui du héros
+  // (FreeKnight), 1 pixel. Le décor n'en a pas, il reste au fond. Les images
+  // qui n'ont pas déjà un bord sombre le reçoivent au chargement (src/rendu/dessin.js, avecContour).
+  contourJouable: '#1a0e13',
 
   joueur: {
     couleur: '#ffffff',
@@ -454,66 +463,66 @@ export const UNIVERS = {
   // Familles d'armes (src/jeu/familles.js) : nom, couleur, emblème. « foudre »
   // et « braise » sont aussi les sources des arcs et des brûlures (dégâts).
   familles: {
-    acier: { nom: 'Acier', couleur: '#c9d3e0', image: ico('A_Armour02') },
-    foudre: { nom: 'Foudre', couleur: '#7fdcec', image: ico('S_Thunder01') },
-    eau: { nom: 'Eau', couleur: '#5aa7f5', image: ico('S_Water03') },
-    braise: { nom: 'Braise', couleur: '#f2814a', image: ico('S_Fire04') },
+    acier: { nom: 'Acier', couleur: '#c9d3e0', image: ico('lingot-fer') },
+    foudre: { nom: 'Foudre', couleur: '#7fdcec', image: ico('orbe-electrique') },
+    eau: { nom: 'Eau', couleur: '#5aa7f5', image: ico('goutte-eau') },
+    braise: { nom: 'Braise', couleur: '#f2814a', image: ico('feu-de-camp') },
   },
 
   armes: {
-    poing: { nom: 'Coup de poing', icone: '✊', image: ico('W_Fist004'), couleur: '#ffffff' },
-    fracas: { nom: 'Fracas', icone: '✊', image: ico('W_Fist003'), couleur: '#ffb347' },
-    tir: { nom: 'Tir', icone: '●', image: ico('tir-orbe'), couleur: '#ff8fab' },
-    rafale: { nom: 'Rafale', icone: '≡', image: ico('rafale-orbe'), couleur: '#ff5d87' },
-    orbes: { nom: 'Orbes', icone: '◎', image: ico('S_Water07'), couleur: '#86bdf7' },
-    anneau: { nom: 'Anneau', icone: '❂', image: ico('S_Magic02'), couleur: '#4f98f0' },
-    aura: { nom: 'Aura', icone: '◌', image: ico('S_Light02'), couleur: '#ffd36e' },
-    halo: { nom: 'Halo', icone: '☼', image: ico('S_Holy08'), couleur: '#ffbe2e' },
-    rayon: { nom: 'Lance', icone: '↗', image: ico('W_Spear001'), couleur: '#dcecff' },
-    faisceau: { nom: 'Lances croisées', icone: '✚', image: ico('W_Gold_Spear'), couleur: '#8fe0ff' },
-    boomerang: { nom: 'Boomerang', icone: '↺', image: ico('v2/boomerang'), couleur: '#f7a479' },
-    tourbillon: { nom: 'Tourbillon', icone: '✺', image: ico('S_Fire04'), couleur: '#f2814a' },
-    eclair: { nom: 'Éclair', icone: 'ϟ', image: ico('S_Thunder01'), couleur: '#7fdcec' },
-    orage: { nom: 'Orage', icone: '☈', image: ico('S_Thunder02'), couleur: '#3fc6e0' },
+    poing: { nom: 'Coup de poing', icone: '✊', image: ico('poing'), couleur: '#ffffff' },
+    fracas: { nom: 'Fracas', icone: '✊', image: ico('poing'), couleur: '#ffb347' },
+    tir: { nom: 'Tir', icone: '●', image: ico('orbe-rouge'), couleur: '#ff8fab' },
+    rafale: { nom: 'Rafale', icone: '≡', image: ico('orbe-rouge-eclats'), couleur: '#ff5d87' },
+    orbes: { nom: 'Orbes', icone: '◎', image: ico('sphere-bleue'), couleur: '#86bdf7' },
+    anneau: { nom: 'Anneau', icone: '❂', image: ico('sphere-bleue-etincelles'), couleur: '#4f98f0' },
+    aura: { nom: 'Aura', icone: '◌', image: ico('astre-dore'), couleur: '#ffd36e' },
+    halo: { nom: 'Halo', icone: '☼', image: ico('astre-dore'), couleur: '#ffbe2e' },
+    rayon: { nom: 'Lance', icone: '↗', image: ico('lance'), couleur: '#dcecff' },
+    faisceau: { nom: 'Lances croisées', icone: '✚', image: ico('lance'), couleur: '#8fe0ff' },
+    boomerang: { nom: 'Os', icone: '↺', image: ico('os'), couleur: '#f7a479' },
+    tourbillon: { nom: 'Tourbillon', icone: '✺', image: ico('os'), couleur: '#f2814a' },
+    eclair: { nom: 'Éclair', icone: 'ϟ', image: ico('eclair'), couleur: '#7fdcec' },
+    orage: { nom: 'Orage', icone: '☈', image: ico('orage'), couleur: '#3fc6e0' },
     // Bouclier : sprite de « weapons_and_tools » (Beast Pixels, CC BY 4.0), scripts/extraire-poker-bouclier.py
-    pavois: { nom: 'Bouclier', icone: '⛨', image: ico('bouclier'), sprite: '/sprites/objets/bouclier.png', couleur: '#9fc3ee' },
-    egide: { nom: 'Égide', icone: '⛨', image: ico('egide'), sprite: '/sprites/objets/egide.png', couleur: '#c9b8ff' },
-    flaque: { nom: 'Flaque', icone: '◍', image: ico('v2/flaque'), couleur: '#6fb8f0' },
-    maree: { nom: 'Marée', icone: '≈', image: ico('S_Water03'), couleur: '#4a90e0' },
+    pavois: { nom: 'Bouclier', icone: '⛨', image: ico('bouclier-rond'), sprite: '/sprites/objets/bouclier.png', couleur: '#9fc3ee' },
+    egide: { nom: 'Égide', icone: '⛨', image: ico('egide-vitrail'), sprite: '/sprites/objets/egide.png', couleur: '#c9b8ff' },
+    flaque: { nom: 'Flaque', icone: '◍', image: ico('flaque'), couleur: '#6fb8f0' },
+    maree: { nom: 'Marée', icone: '≈', image: ico('maree'), couleur: '#4a90e0' },
   },
 
   bonus: {
-    puissance: { nom: 'Puissance', icone: '✦', image: ico('S_Sword10'), couleur: '#e0606e' },
-    cadence: { nom: 'Cadence', icone: '»', image: ico('W_Book06'), couleur: '#e09a50' },
-    zone: { nom: 'Zone', icone: '◯', image: ico('S_Light01'), couleur: '#f0d070' },
-    duree: { nom: 'Durée', icone: '◔', image: ico('I_Clock'), couleur: '#d8c9a0' },
-    multiplicite: { nom: 'Multiplicité', icone: '⁂', image: ico('S_Bow08'), couleur: '#c0a0e8' },
-    emplacement: { nom: 'Râtelier', icone: '⚔', image: ico('S_Sword05'), couleur: '#b8a2d8' },
-    vitesse: { nom: 'Vitesse', icone: '➜', image: ico('A_Shoes05'), couleur: '#a8c8e8' },
-    vitalite: { nom: 'Vitalité', icone: '♥', image: ico('S_Holy01'), couleur: '#ff9ab8' },
-    regeneration: { nom: 'Régénération', icone: '✚', image: ico('v2/regeneration'), couleur: '#7fd37f' },
+    puissance: { nom: 'Puissance', icone: '✦', image: ico('epee-ornee'), couleur: '#e0606e' },
+    cadence: { nom: 'Cadence', icone: '»', image: ico('chronometre'), couleur: '#e09a50' },
+    zone: { nom: 'Zone', icone: '◯', image: ico('cible'), couleur: '#f0d070' },
+    duree: { nom: 'Durée', icone: '◔', image: ico('sablier'), couleur: '#d8c9a0' },
+    multiplicite: { nom: 'Multiplicité', icone: '⁂', image: ico('tas-de-perles'), couleur: '#c0a0e8' },
+    emplacement: { nom: 'Râtelier', icone: '⚔', image: ico('epees-croisees'), couleur: '#b8a2d8' },
+    vitesse: { nom: 'Vitesse', icone: '➜', image: ico('botte'), couleur: '#a8c8e8' },
+    vitalite: { nom: 'Vitalité', icone: '♥', image: ico('coeur'), couleur: '#ff9ab8' },
+    regeneration: { nom: 'Régénération', icone: '✚', image: ico('pansement'), couleur: '#7fd37f' },
     aimant: { nom: 'Aimant', icone: '∪', image: ico('aimant'), couleur: '#ff6a7e' },
-    armure: { nom: 'Armure', icone: '◆', image: ico('A_Armour02'), couleur: '#c8c8d8' },
-    chance: { nom: 'Chance', icone: '★', image: ico('v2/chance'), couleur: '#7fd37f' },
-    croissance: { nom: 'Croissance', icone: '↑', image: ico('v2/croissance'), couleur: '#d8e0f0' },
-    joker: { nom: 'Joker', icone: '🃏', image: ico('joker'), couleur: '#f0c050' },
-    malediction: { nom: 'Malédiction', icone: '☠', image: ico('v2/malediction'), couleur: '#9070c0' },
+    armure: { nom: 'Armure', icone: '◆', image: ico('armure-acier'), couleur: '#c8c8d8' },
+    chance: { nom: 'Chance', icone: '★', image: ico('des'), couleur: '#7fd37f' },
+    croissance: { nom: 'Croissance', icone: '↑', image: ico('pousse'), couleur: '#d8e0f0' },
+    joker: { nom: 'Poker', icone: '🃏', image: ico('carte-coeur'), couleur: '#f0c050' },
+    malediction: { nom: 'Malédiction', icone: '☠', image: ico('crane-maudit'), couleur: '#9070c0' },
   },
 
   // Objets légendaires (effets spéciaux)
   legendaires: {
-    renaissance: { nom: 'Seconde vie', icone: '❀', image: ico('S_Holy06'), couleur: '#ffd1dc' },
-    coupFatal: { nom: 'Coup fatal', icone: '✸', image: ico('S_Sword07'), couleur: '#ff9aa2' },
-    detonateur: { nom: 'Détonateur', icone: '✺', image: ico('I_IronBall'), couleur: '#ffb38a' },
-    fievre: { nom: 'Fièvre', icone: '♨', image: ico('S_Fire03'), couleur: '#ff8f8f' },
-    tresor: { nom: 'Trésor', icone: '◈', image: ico('I_Chest02'), couleur: '#ffe08a' },
-    bouclier: { nom: 'Bouclier', icone: '⬡', image: ico('E_Gold01'), couleur: '#bfe3ff' },
-    givre: { nom: 'Givre', icone: '❄', image: ico('S_Ice02'), couleur: '#cdeeff' },
-    couronne: { nom: 'Couronne', icone: '♛', image: ico('Ac_Medal01'), couleur: '#ffe7a3' },
-    chaine: { nom: 'Arc électrique', icone: '↯', image: ico('S_Thunder05'), couleur: '#b9f0ff' },
-    vampire: { nom: 'Vampire', icone: '❣', image: ico('I_BatWing'), couleur: '#f7a1b5' },
+    renaissance: { nom: 'Seconde vie', icone: '❀', image: ico('ankh'), couleur: '#ffd1dc' },
+    coupFatal: { nom: 'Coup fatal', icone: '✸', image: ico('dague'), couleur: '#ff9aa2' },
+    detonateur: { nom: 'Détonateur', icone: '✺', image: ico('bombe'), couleur: '#ffb38a' },
+    fievre: { nom: 'Fièvre', icone: '♨', image: ico('oeil-fievreux'), couleur: '#ff8f8f' },
+    tresor: { nom: 'Trésor', icone: '◈', image: ico('coffre-tresor'), couleur: '#ffe08a' },
+    bouclier: { nom: 'Bouclier', icone: '⬡', image: ico('bouclier-dore'), couleur: '#bfe3ff' },
+    givre: { nom: 'Givre', icone: '❄', image: ico('flocon'), couleur: '#cdeeff' },
+    couronne: { nom: 'Couronne', icone: '♛', image: ico('couronne'), couleur: '#ffe7a3' },
+    chaine: { nom: 'Arc électrique', icone: '↯', image: ico('arc-electrique'), couleur: '#b9f0ff' },
+    vampire: { nom: 'Vampire', icone: '❣', image: ico('croc-sanglant'), couleur: '#f7a1b5' },
     trefle: { nom: 'Trèfle d’or', icone: '♣', image: ico('trefle-dore'), couleur: '#f4d58d' },
-    pendule: { nom: 'Pendule', icone: '◷', image: ico('Ac_Necklace03'), couleur: '#e0d4ff' },
+    pendule: { nom: 'Pendule', icone: '◷', image: ico('montre-gousset'), couleur: '#e0d4ff' },
   },
 
   categories: { arme: 'Tirage d’armes', bonus: 'Tirage de bonus', legendaire: 'Objets légendaires', extra: 'Au-delà du maximum' },
@@ -527,26 +536,26 @@ export const UNIVERS = {
 
   // Améliorations au-delà du maximum
   extras: {
-    degats: { nom: 'Toujours plus fort', icone: '✦', image: ico('S_Sword10'), couleur: '#e0606e', texte: '+4 % de dégâts, sans limite' },
-    pv: { nom: 'Toujours plus solide', icone: '♥', image: ico('S_Holy01'), couleur: '#ff9ab8', texte: '+10 PV max, sans limite' },
-    or: { nom: 'Petite fortune', icone: '◉', image: ico('I_GoldCoin'), couleur: '#f2c14e', texte: '+25 pièces' },
+    degats: { nom: 'Toujours plus fort', icone: '✦', image: ico('epee-ornee'), couleur: '#e0606e', texte: '+4 % de dégâts, sans limite' },
+    pv: { nom: 'Toujours plus solide', icone: '♥', image: ico('coeur'), couleur: '#ff9ab8', texte: '+10 PV max, sans limite' },
+    or: { nom: 'Petite fortune', icone: '◉', image: ico('pile-de-pieces'), couleur: '#f2c14e', texte: '+25 pièces' },
   },
-  soin: { nom: 'Reprendre des forces', icone: '♥', image: ico('P_Red07'), couleur: '#e0405e' },
-  piece: { icone: '◉', image: ico('I_GoldCoin'), couleur: '#f2c14e' },
+  soin: { nom: 'Reprendre des forces', icone: '♥', image: ico('potion-rouge'), couleur: '#e0405e' },
+  piece: { icone: '◉', image: ico('pile-de-pieces'), couleur: '#f2c14e' },
 
   boutique: {
-    puissance: { nom: 'Puissance', icone: '✦', image: ico('S_Sword10') },
-    vitalite: { nom: 'Vitalité', icone: '♥', image: ico('S_Holy01') },
-    armure: { nom: 'Armure', icone: '◆', image: ico('A_Armour02') },
-    recuperation: { nom: 'Récupération', icone: '✚', image: ico('P_Green05') },
-    vitesse: { nom: 'Vitesse', icone: '➜', image: ico('A_Shoes05') },
+    puissance: { nom: 'Puissance', icone: '✦', image: ico('epee-ornee') },
+    vitalite: { nom: 'Vitalité', icone: '♥', image: ico('coeur') },
+    armure: { nom: 'Armure', icone: '◆', image: ico('casque') },
+    recuperation: { nom: 'Récupération', icone: '✚', image: ico('fiole-verte') },
+    vitesse: { nom: 'Vitesse', icone: '➜', image: ico('botte') },
     aimant: { nom: 'Aimant', icone: '∪', image: ico('aimant') },
-    chance: { nom: 'Chance', icone: '★', image: ico('v2/chance') },
-    croissance: { nom: 'Croissance', icone: '↑', image: ico('v2/croissance') },
-    avidite: { nom: 'Avidité', icone: '◉', image: ico('I_GoldCoin') },
-    tiret: { nom: 'Dash', icone: '»', image: ico('S_Wind07') },
-    relance: { nom: 'Relances', icone: '↻', image: ico('S_Wind03') },
-    bannissement: { nom: 'Bannissements', icone: '⊘', image: ico('S_Shadow13') },
+    chance: { nom: 'Chance', icone: '★', image: ico('des') },
+    croissance: { nom: 'Croissance', icone: '↑', image: ico('pousse') },
+    avidite: { nom: 'Avidité', icone: '◉', image: ico('bourse') },
+    tiret: { nom: 'Dash', icone: '»', image: ico('plume') },
+    relance: { nom: 'Relances', icone: '↻', image: ico('point-interrogation') },
+    bannissement: { nom: 'Bannissements', icone: '⊘', image: ico('avis-de-recherche') },
   },
 
   // Pots à casser (« Breakable Pots » de Seliel the Shaper, public/sprites/pots/).
@@ -565,9 +574,9 @@ export const UNIVERS = {
     debris: 2.5, // secondes au sol avant de s'effacer
   },
   sanctuaires: {
-    charge: { icone: '✦', image: ico('S_Holy02'), couleur: '#4fc4a8', contour: '#123b33' },
-    dore: { icone: '★', image: ico('S_Light02'), couleur: '#f0c050', contour: '#4a3208' },
-    defi: { icone: '☠', image: ico('E_Bones03'), couleur: '#e0506e', contour: '#3d0d1c' },
+    charge: { icone: '✦', image: ico('sanctuaire-charge'), couleur: '#4fc4a8', contour: '#123b33' },
+    dore: { icone: '★', image: ico('etoile-detouree'), couleur: '#f0c050', contour: '#4a3208' },
+    defi: { icone: '☠', image: ico('crane-detoure'), couleur: '#e0506e', contour: '#3d0d1c' },
   },
 
   gemmes: [
@@ -579,15 +588,25 @@ export const UNIVERS = {
     coeur: '#e0405e',
     aimant: '#d8344c',
     coffre: '#c9913a',
-    coffreContour: '#1a0f06',
     coffreLegendaire: '#a77be0',
-    coffreLegendaireContour: '#1a0d33',
     piece: '#f2c14e',
     pieceContour: '#3d2808',
     bombe: '#3a3446',
     sablier: '#9fd3f0',
     coffreObjet: '#5ce1e6', // coffre à objet (à usage limité) : turquoise, « d'une autre dimension »
-    coffreObjetContour: '#06201f',
+  },
+
+  // Coffres au sol : « Treasure Chests » de Seliel the Shaper (public/sprites/
+  // coffres/coffres.png, déjà cernés de leur contour). Cases de `case` px ;
+  // `types` : [colonne, ligne] du coffre fermé, l'ouvert est sur la ligne
+  // d'en dessous. Ramassé, il reste `ouvert` secondes au sol, ouvert, puis s'efface.
+  // Autres coffres de la planche : bois cuivré [0, 4] ou argenté [0, 2], tête de
+  // mort [3, 0 / 2 / 4], pierre [4, 0 / 2 / 4], bois gris [1, 2], bois blanc [1, 4].
+  coffres: {
+    planche: '/sprites/coffres/coffres.png',
+    case: 32,
+    types: { petitCoffre: [1, 0], coffre: [0, 0], coffreObjet: [2, 2], coffreLegendaire: [2, 4] },
+    ouvert: 1.2,
   },
 
   // Objets à usage limité (mécanique : src/jeu/consommables.js), qui flottent

@@ -5,11 +5,12 @@ import { QUETES } from '../jeu/quetes.js';
 import { CONSOMMABLES } from '../jeu/consommables.js';
 import { MAX_BONUS, maxArmes, xpPour } from '../jeu/regles.js';
 import { UNIVERS as U } from '../univers/actif.js';
-import { chrono, ico, recompenseTexte } from './outils.js';
+import { chrono, compact, ico, recompenseTexte } from './outils.js';
 import { evaluer, TAILLE_MAIN } from '../jeu/poker.js';
 import { decorDans } from '../jeu/monde.js';
 import { creerSol } from '../rendu/sol.js';
 import { assetUrl } from '../assets.js';
+import { creerAuraVie } from './aura-vie.js';
 
 export function creerHud() {
   const hud = document.getElementById('hud');
@@ -18,6 +19,8 @@ export function creerHud() {
     xp: q('.xp-plein'),
     niveau: q('.niveau'),
     chrono: q('.chrono'),
+    or: q('.c-or'),
+    battus: q('.c-battus'),
     armes: q('.ligne-armes'),
     bonus: q('.ligne-bonus'),
     legendaires: q('.ligne-legendaires'),
@@ -32,6 +35,7 @@ export function creerHud() {
     debug: q('.debug'),
   };
   let signature = '';
+  const auraVie = creerAuraVie(q('.barre3-pv'));
 
   // ---------- Main de poker (bonus Joker) ----------
   // Cinq places en bas de l'écran ; les cartes arrivent dans l'ordre où on les
@@ -158,8 +162,11 @@ export function creerHud() {
     const pv = Math.max(0, j.pv);
     ecrire('pv', dom.pv, Math.min(1, pv / j.pvMax).toFixed(3), remplir);
     ecrire('pvBas', dom.vie, pv / j.pvMax < 0.3, (el, v) => el.classList.toggle('bas', v));
+    auraVie.maj(etat);
     ecrire('niveau', dom.niveau, String(j.niveau), texte);
     ecrire('chrono', dom.chrono, chrono(etat.temps), texte);
+    ecrire('or', dom.or, compact(etat.or), texte);
+    ecrire('battus', dom.battus, compact(etat.stats.battus), texte);
     const sig = j.armes.map((a) => a.id + a.niveau).join() + '|' + Object.entries(j.bonus).join() + '|' + Object.entries(j.legendaires).join() + '|' + j.objets.map((o) => o.id + o.charges).join() + '|' + j.boosts.map((b) => b.id + Math.ceil(b.fin - etat.temps)).join();
     if (sig !== signature) {
       signature = sig;
@@ -196,8 +203,8 @@ export function creerHud() {
   const decorMini = [];
   const ENCRE = '#120e16';
   const PAL = STYLE === 'parchemin'
-    ? { herbe: null, terre: 'rgba(110, 70, 35, 0.28)', chene: ['#8a4a22', '#a0602a', '#6e3a1c'], pin: '#4d5a3a', buisson: '#8a4a22', rocher: '#6d6660', vue: 'rgba(60, 35, 20, 0.55)', bord: 'rgba(80, 50, 25, 0.35)' }
-    : { herbe: [168, 128, 56], terre: [116, 86, 66], chene: ['#e07a2c', '#f0b040', '#c8482c'], pin: '#5f8a4c', buisson: '#d05a30', rocher: '#a9a6ae', vue: 'rgba(255, 244, 220, 0.5)', bord: 'rgba(20, 12, 10, 0.55)' };
+    ? { herbe: null, terre: 'rgba(110, 70, 35, 0.28)', chene: ['#8a4a22', '#a0602a', '#6e3a1c'], pin: '#4d5a3a', saule: '#6e6a2a', buisson: '#8a4a22', rocher: '#6d6660', vue: 'rgba(60, 35, 20, 0.55)', bord: 'rgba(80, 50, 25, 0.35)' }
+    : { herbe: [118, 122, 68], terre: [146, 110, 72], chene: null, pin: '#4f7a52', saule: '#9a9430', buisson: '#d05a30', rocher: '#c8b890', vue: 'rgba(255, 244, 220, 0.5)', bord: 'rgba(20, 12, 10, 0.55)' };
 
   // Petites icônes en lettres (« # » = couleur, « o » = ombre de la couleur), contour d'encre autour.
   const GLYPHES = {
@@ -307,9 +314,11 @@ export function creerHud() {
       const p = pos(o.x, o.y, false, 0);
       if (!p) continue;
       const [x, y] = p;
-      if (o.sorte === 'chene' || o.sorte === 'pin') {
-        // couronne ronde (4 × 4 ou 3 × 3 sans les coins), plus sombre en bas
-        const c = o.sorte === 'pin' ? PAL.pin : PAL.chene[Math.floor(o.v * 3)];
+      if (o.sorte === 'chene' || o.sorte === 'pin' || o.sorte === 'saule') {
+        // couronne ronde (4 × 4 ou 3 × 3 sans les coins), plus sombre en bas ;
+        // les feuillus à la couleur de leur variante (U.decor.chene.carte)
+        const carte = U.decor.chene.carte;
+        const c = o.sorte !== 'chene' ? PAL[o.sorte] : PAL.chene ? PAL.chene[Math.floor(o.v * 3)] : carte[Math.min(9, Math.floor(o.v * 10))];
         const g = o.stade === 3 ? COURONNE : PETITE_COURONNE;
         const x0 = x - Math.floor(g[0].length / 2);
         const y0 = y - g.length;

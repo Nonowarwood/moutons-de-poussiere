@@ -5,6 +5,7 @@ import { decorDans, maresDans } from '../jeu/monde.js';
 import { creerSol, hacher, tirerTuile } from './sol.js';
 import { creerVent } from './vent.js';
 import { creerLumiere, cielA, MAX_LUMIERES } from './lumiere.js';
+import { creerRelief } from './relief.js';
 import { CONSOMMABLES, visee } from '../jeu/consommables.js';
 import { composer } from '../univers/personnages/composer.js';
 import { assetUrl } from '../assets.js';
@@ -61,6 +62,7 @@ function bitmap(lignes, palette) {
 }
 
 // Objets au sol, à l'échelle du chevalier (un caractère = un pixel du jeu).
+// (Les coffres sont des images : U.coffres.)
 // K contour ; L clair ; D sombre ; les autres lettres : voir les palettes.
 const DESSINS = {
   coeur: [
@@ -131,37 +133,6 @@ const DESSINS = {
     '.KDBBBBBBBDDDK.',
     '..KKDDDDDDDKK..',
     '....KKKKKKK....',
-  ],
-  coffre: [
-    '..KKKKKKKKKKKKKKKKK..',
-    '.KLLLMLLLLLLLLLMLLLK.',
-    'KLWWWMWWWWWWWWWMWWWDK',
-    'KWWWWMWWWWWWWWWMWWWDK',
-    'KWWWWMWWWWWWWWWMWWWDK',
-    'KDDDDMDDDDDDDDDMDDDDK',
-    'KKKKKKKKKGGGKKKKKKKKK',
-    'KLWWWMWWKGYGKWWMWWWDK',
-    'KWWWWMWWKGKGKWWMWWWDK',
-    'KWWWWMWWWKGKWWWMWWWDK',
-    'KWWWWMWWWWKWWWWMWWWDK',
-    'KWWWWMWWWWWWWWWMWWWDK',
-    'KWWWWMWWWWWWWWWMWWWDK',
-    'KDDDDMDDDDDDDDDMDDDDK',
-    'KDDDDMDDDDDDDDDMDDDDK',
-    '.KKKKKKKKKKKKKKKKKKK.',
-  ],
-  petitCoffre: [
-    '..KKKKKKKKKKK..',
-    '.KLLLMLLLMLLLK.',
-    'KLWWWMWWWMWWWDK',
-    'KWWWWMWWWMWWWDK',
-    'KDDDDMDDDMDDDDK',
-    'KKKKKKKGKKKKKKK',
-    'KLWWWMKYKMWWWDK',
-    'KWWWWMWKWMWWWDK',
-    'KWWWWMWWWMWWWDK',
-    'KDDDDMDDDMDDDDK',
-    '.KKKKKKKKKKKKK.',
   ],
 };
 
@@ -423,7 +394,7 @@ export function creerRendu(canvas) {
   // l, h : fenêtre (px CSS) ; f : pixels d'écran par pixel du jeu ; bl, bh :
   // taille de la toile basse ; px : pixels du jeu par px CSS ; z : pixels du
   // jeu par unité du monde ; ox, oy : où tombe l'origine du monde sur la toile.
-  const r = { l: 1, h: 1, dpr: 1, zoom: 1, f: 1, bl: 1, bh: 1, px: 1, z: 1, ox: 0, oy: 0, jx: 0, camX: null, camY: null, cameraJoueur: null, camKickX: 0, camKickY: 0, camKickCibleX: 0, camKickCibleY: 0, vitesseJoueur: null, poussiereVirage: 0, particules: [], dashParticuleTemps: 0, dashChargesPrecedentes: null, nombres: [], traces: [], cadavres: [], eclats: [], enchant: 0, etincelle: 0, lucioles: [], feuilles: [], explosions: [], gel: 0, depuisGel: 9, nuit: 0, temps: 0, debris: [], poussieres: [], roule: false, bouffee: 0, secousse: 0, rougeur: 0, eclat: 0 };
+  const r = { l: 1, h: 1, dpr: 1, zoom: 1, f: 1, bl: 1, bh: 1, px: 1, z: 1, ox: 0, oy: 0, jx: 0, camX: null, camY: null, cameraJoueur: null, camKickX: 0, camKickY: 0, camKickCibleX: 0, camKickCibleY: 0, vitesseJoueur: null, poussiereVirage: 0, particules: [], dashParticuleTemps: 0, dashChargesPrecedentes: null, nombres: [], traces: [], cadavres: [], eclats: [], enchant: 0, etincelle: 0, lucioles: [], feuilles: [], explosions: [], gel: 0, depuisGel: 9, nuit: 0, temps: 0, debris: [], coffresOuverts: [], poussieres: [], roule: false, bouffee: 0, secousse: 0, rougeur: 0, eclat: 0 };
   // Tous les personnages jouables sont chargés d'avance ; `perso` est celui de la partie.
   const persos = Object.fromEntries(Object.entries(U.personnages || {}).map(([id, u]) => [id, chargerPersonnage(u.sprite)]));
   // Couleurs d'armure du chevalier (U.joueur.couleurs) : le même sprite, chargé depuis un autre dossier.
@@ -434,7 +405,11 @@ export function creerRendu(canvas) {
   const spritesEnnemis = chargerEnnemis();
   const silhouettes = new WeakMap();
   // Réglages du joueur (écran Paramètres)
-  const options = { secousses: true, nombres: true, lumieres: true };
+  const options = { secousses: true, nombres: true, lumieres: true, relief: true };
+  // Relief des sprites (src/rendu/relief.js) : ombres portées, contour teinté,
+  // lumière de bord, pieds assombris. `enRelief` : l'image à dessiner.
+  const relief = creerRelief(U.relief);
+  const enRelief = (img, miroir = false, l = 0, h = 0) => (options.relief && img ? relief.eclairee(img, miroir, l, h) : img);
   let vignette = null;
   let motifSol = null;
   const images = new Map();
@@ -472,6 +447,61 @@ export function creerRendu(canvas) {
     }
     return img.complete && img.naturalWidth ? img : null;
   }
+  // Contour d'un pixel (U.contourJouable, celui du héros) autour d'une image,
+  // case par case (planches de `l` × `h`) : posé sur les pixels transparents qui
+  // touchent (haut, bas, gauche, droite) un pixel opaque de la même case. Une
+  // image dont le bord est déjà sombre à plus de 60 % est rendue telle quelle
+  // (sinon le trait serait double). Calculé une fois par image.
+  const contournees = new WeakMap();
+  function avecContour(img, l = 0, h = 0) {
+    if (!img) return null;
+    let c = contournees.get(img);
+    if (c) return c;
+    const W = img.naturalWidth || img.width;
+    const H = img.naturalHeight || img.height;
+    l ||= W;
+    h ||= H;
+    c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, W, H);
+    const p = d.data;
+    const opaque = (x, y) => p[(y * W + x) * 4 + 3] >= 128;
+    const voisins = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const dedans = (x, y, x0, y0) => x >= x0 && y >= y0 && x < x0 + l && y < y0 + h;
+    let bord = 0;
+    let sombre = 0;
+    const ajouts = [];
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const x0 = x - (x % l);
+        const y0 = y - (y % h);
+        if (opaque(x, y)) {
+          if (!voisins.some(([dx, dy]) => !dedans(x + dx, y + dy, x0, y0) || !opaque(x + dx, y + dy))) continue;
+          bord++;
+          const i = (y * W + x) * 4;
+          if (0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2] < 45) sombre++;
+        } else if (voisins.some(([dx, dy]) => dedans(x + dx, y + dy, x0, y0) && opaque(x + dx, y + dy))) ajouts.push(y * W + x);
+      }
+    }
+    if (bord && sombre / bord > 0.6) {
+      contournees.set(img, img);
+      return img;
+    }
+    const [R, V, B] = versRvb(U.contourJouable ?? '#1a0e13');
+    for (const k of ajouts) {
+      p[k * 4] = R;
+      p[k * 4 + 1] = V;
+      p[k * 4 + 2] = B;
+      p[k * 4 + 3] = 255;
+    }
+    g.putImageData(d, 0, 0);
+    contournees.set(img, c);
+    return c;
+  }
+
   // Barre Pixel UI pack 3 : on découpe la première image de la rangée du haut
   // de 06.png (le cadre complet à cinq losanges) et on la teinte. Les losanges
   // remplis du pack sont clairs, les vides sombres : on teinte les clairs à la
@@ -682,6 +712,9 @@ export function creerRendu(canvas) {
           }
           break;
         }
+        case 'coffreOuvert':
+          if (r.coffresOuverts.length < 8) r.coffresOuverts.push({ x: ev.x, y: ev.y, sorte: ev.sorte, t: 0 });
+          break;
         case 'casse': {
           // Le pot joue son animation de bris, ses débris restent un moment au sol.
           const pot = { x: ev.x, y: ev.y, ...variantePot(ev.t), t: 0 };
@@ -755,9 +788,10 @@ export function creerRendu(canvas) {
   const sol = U.sol.tuiles ? creerSol(U.sol) : null; // quelles tuiles poser où (src/rendu/sol.js)
 
   // ---------- Vent dans l'herbe (U.sol.vent, src/rendu/vent.js) ----------
-  // Les touffes du pack sont retirées des morceaux figés : on pose de l'herbe
-  // pleine à leur place et on les dessine à chaque image, penchées par le vent.
-  // Chaque touffe est découpée (les pixels qui diffèrent de l'herbe pleine)
+  // Les touffes (feuilles, fleurs : tuiles à fond transparent de la planche)
+  // sont semées sur l'herbe pleine de chaque niveau et dessinées à chaque
+  // image, penchées par le vent. Chaque touffe est découpée (ses pixels non
+  // transparents)
   // puis redessinée d'avance dans toutes ses penchées : chaque pixel glisse
   // d'autant plus qu'il est haut dans la touffe (le pied ne bouge pas), arrondi
   // au pixel près. Une ligne de l'atlas par (touffe, retournée, lumière), une
@@ -777,15 +811,22 @@ export function creerRendu(canvas) {
     lire.height = planche.naturalHeight;
     const lg = lire.getContext('2d', { willReadFrequently: true });
     lg.drawImage(planche, 0, 0);
-    const fond = lg.getImageData(s.herbe.pleine[0] * T, s.herbe.pleine[1] * T, T, T).data;
+    // Les touffes de tous les niveaux à la suite : [colonne, ligne] ; pour
+    // chaque niveau, [première, nombre] dans cette liste.
+    const liste = [];
+    const niveaux = s.niveaux.map((n) => {
+      const debut = liste.length;
+      if (n.touffes) for (let k = 0; k < n.touffes[2]; k++) liste.push([n.touffes[0] + (k % 16), n.touffes[1] + Math.floor(k / 16)]);
+      return [debut, liste.length - debut];
+    });
     const atlas = document.createElement('canvas');
     atlas.width = L * N;
-    atlas.height = T * v.touffes.length * 4;
+    atlas.height = T * Math.max(1, liste.length) * 4;
     const ag = atlas.getContext('2d');
     const img = ag.createImageData(atlas.width, atlas.height);
     const pointes = v.pointes || [214, 226, 96]; // couleur vers laquelle tirent les pointes au soleil
     const sortes = [];
-    v.touffes.forEach(([col, lig], si) => {
+    liste.forEach(([col, lig], si) => {
       const d = lg.getImageData(col * T, lig * T, T, T).data;
       const px = [];
       let haut = T;
@@ -793,8 +834,7 @@ export function creerRendu(canvas) {
       for (let y = 0; y < T; y++) {
         for (let x = 0; x < T; x++) {
           const i = (y * T + x) * 4;
-          // Le navigateur peut retoucher très légèrement les couleurs : on compare avec une marge.
-          if (d[i + 3] === 0 || Math.abs(d[i] - fond[i]) + Math.abs(d[i + 1] - fond[i + 1]) + Math.abs(d[i + 2] - fond[i + 2]) < 30) continue;
+          if (d[i + 3] < 128) continue;
           px.push([x, y, d[i], d[i + 1], d[i + 2]]);
           haut = Math.min(haut, y);
           bas = Math.max(bas, y);
@@ -823,30 +863,23 @@ export function creerRendu(canvas) {
       }
     });
     ag.putImageData(img, 0, 0);
-    touffes = { atlas, sortes, L, N, M, T };
+    touffes = { atlas, sortes, L, N, M, T, niveaux };
   }
 
-  // Touffe à poser en (i, j) (tuile) : celle du pack si la case en est une, ou
-  // une touffe semée sur l'herbe pleine. Renvoie [x, y, pied, sorte, retournée]
-  // en pixels du sol (x, y : coin haut-gauche de la tuile), ou null.
+  // Touffe semée en (i, j) (tuile) sur l'herbe pleine d'un niveau (U.sol.niveaux :
+  // `touffes` = [colonne, ligne, nombre] dans la planche, `semis` = chance par tuile).
+  // Renvoie [x, y, pied, sorte, retournée] en pixels du sol (x, y : coin
+  // haut-gauche de la tuile), ou null.
   function toufeDe(i, j, couches, gx, gy) {
-    const v = U.sol.vent;
-    if (couches.length !== 1) return null;
-    const [col, lig, miroir] = couches[0];
-    let sorte = v.touffes.findIndex((t) => t[0] === col && t[1] === lig);
-    let ox = 0;
-    let oy = 0;
-    let m = miroir;
-    if (sorte < 0) {
-      const p = U.sol.herbe.pleine;
-      if (col !== p[0] || lig !== p[1] || hacher(i, j, 31) >= v.semis) return null;
-      const t = tirerTuile(v.touffes, hacher(i, j, 32));
-      sorte = v.touffes.indexOf(t);
-      ox = Math.floor(hacher(i, j, 33) * 7) - 3;
-      oy = Math.floor(hacher(i, j, 34) * 7) - 3;
-      m = hacher(i, j, 35) < 0.5;
-    }
-    return [gx + ox, gy + oy, 0, sorte, m ? 1 : 0];
+    const n = sol.niveauPlein(couches);
+    if (!n) return null;
+    const niveau = U.sol.niveaux[n - 1];
+    if (!niveau.touffes || hacher(i, j, 31) >= niveau.semis * sol.densite(i, j)) return null;
+    const [premiere, nombre] = touffes.niveaux[n - 1];
+    const sorte = premiere + Math.floor(hacher(i, j, 32) * nombre);
+    const ox = Math.floor(hacher(i, j, 33) * 7) - 3;
+    const oy = Math.floor(hacher(i, j, 34) * 7) - 3;
+    return [gx + ox, gy + oy, 0, sorte, hacher(i, j, 35) < 0.5 ? 1 : 0];
   }
 
   function construireMorceau(mx, my, planche) {
@@ -860,13 +893,12 @@ export function creerRendu(canvas) {
     for (let k = 0; k < tuiles.length; k++) {
       const dx = (k % MORCEAU) * T;
       const dy = Math.floor(k / MORCEAU) * T;
-      let couches = tuiles[k];
+      const couches = tuiles[k];
       if (vent) {
         const t = toufeDe(mx * MORCEAU + (k % MORCEAU), my * MORCEAU + Math.floor(k / MORCEAU), couches, mx * MORCEAU * T + dx, my * MORCEAU * T + dy);
         if (t) {
           t[2] = t[1] + touffes.sortes[t[3]].bas;
           herbe.push(t);
-          couches = [[s.herbe.pleine[0], s.herbe.pleine[1], couches[0][2]]];
         }
       }
       // Les couches de la case, l'une sur l'autre : [colonne, ligne, retournée]
@@ -1064,9 +1096,10 @@ export function creerRendu(canvas) {
     for (const c of r.eclats) ajouter(c.x, c.y, c.r * FC.lumiere.echelle * 1.5, [1, 1, 1], FC.lumiere.force);
     for (const e of etat.ennemis) if (e.flash > FLASH_COUP - FC.plein) ajouter(e.x, e.y, e.r * FC.lumiere.echelle, [1, 1, 1], FC.lumiere.force);
     if (L.lucioles) for (const l of r.lucioles) ajouter(l.x, l.y, L.lucioles.rayon, L.lucioles.lumiere, L.lucioles.force * l.b);
-    for (const a of j.armes) if (!a.bloque) for (const p of a.positions) ajouter(p.x, p.y, L.orbe.rayon, couleur01(couleurSource(a.id)), L.orbe.force);
-    for (const zn of etat.zones) ajouter(zn.x, zn.y, zn.r * L.zone.echelle, couleur01(couleurSource(zn.source)), L.zone.force);
-    for (const p of etat.projectiles) ajouter(p.x, p.y, L.tir.rayon, couleur01(couleurSource(p.source)), L.tir.force);
+    const brille = (id) => !L.emetteurs || L.emetteurs.includes(id);
+    for (const a of j.armes) if (!a.bloque && brille(a.id)) for (const p of a.positions) ajouter(p.x, p.y, L.orbe.rayon, couleur01(couleurSource(a.id)), L.orbe.force);
+    for (const zn of etat.zones) if (brille(zn.source)) ajouter(zn.x, zn.y, zn.r * L.zone.echelle, couleur01(couleurSource(zn.source)), L.zone.force);
+    for (const p of etat.projectiles) if (brille(p.source)) ajouter(p.x, p.y, L.tir.rayon, couleur01(couleurSource(p.source)), L.tir.force);
     for (const g of etat.gemmes) ajouter(g.x, g.y, L.gemme.rayon, L.gemme.couleur, L.gemme.force);
 
     ciel.ambiante = amb.slice(0, 3);
@@ -1246,9 +1279,10 @@ export function creerRendu(canvas) {
       dessinerCassables(etat, visible, dt);
       dessinerCadavres(visible, dt);
       dessinerGemmes(etat, visible);
-      dessinerObjets(etat, visible, temps);
+      dessinerObjets(etat, visible, temps, dt);
       dessinerPoussieres(visible, dt);
       const ennemis = preparerEnnemis(etat, visible, temps, dt);
+      dessinerOmbresPortees(etat, ennemis.figures, temps);
       dessinerSousEnnemis(ennemis, temps);
       dessinerParProfondeur(etat, ennemis, temps, dt);
       dessinerEclats(visible, dt);
@@ -1392,19 +1426,28 @@ export function creerRendu(canvas) {
       ctx.beginPath();
       disque(cx, cy, R);
       remplir(u.couleur, a * (s.dedans ? 0.2 : 0.11));
+      // Anneau en tirets et arc de charge, cernés du contour des éléments jouables
+      const tirets = { tiret: 5, trou: 4, decalage: -temps * (s.dedans ? 24 : 8) };
       ctx.beginPath();
-      anneau(cx, cy, R, 1, { tiret: 5, trou: 4, decalage: -temps * (s.dedans ? 24 : 8) });
+      anneau(cx, cy, R, 3, tirets);
+      remplir(U.contourJouable, a * 0.85);
+      ctx.beginPath();
+      anneau(cx, cy, R, 1, tirets);
       remplir(u.couleur, a * 0.85);
       if (s.charge > 0 && !s.fait) {
+        const arc = { debut: -Math.PI / 2, fin: -Math.PI / 2 + TAU * s.charge };
         ctx.beginPath();
-        anneau(cx, cy, L(s.r), 3, { debut: -Math.PI / 2, fin: -Math.PI / 2 + TAU * s.charge });
+        anneau(cx, cy, L(s.r), 5, arc);
+        remplir(U.contourJouable);
+        ctx.beginPath();
+        anneau(cx, cy, L(s.r), 3, arc);
         remplir(u.couleur);
       }
       // Ombre et icône qui flotte au centre
       ctx.beginPath();
       ellipse(cx, cy + 9, 9, 2);
       remplir('#000', 0.35 * a);
-      const img = u.image && image(u.image);
+      const img = u.image && enRelief(avecContour(image(u.image)));
       const flotte = Math.round(Math.sin(temps * 3 + s.x) * 2);
       ctx.globalAlpha = a;
       if (img) ctx.drawImage(img, cx - (img.width >> 1), cy - img.height + 6 + flotte);
@@ -1493,7 +1536,7 @@ export function creerRendu(canvas) {
     const u = U.cassable;
     const T = u.taille;
     const poser = (p, n) => {
-      const planche = image(u.planches[p.couleur].image);
+      const planche = enRelief(avecContour(image(u.planches[p.couleur].image), T, T), false, T, T);
       if (planche) ctx.drawImage(planche, n * T, p.forme * T, T, T, X(p.x) - u.ancre[0], Y(p.y) + 9 - u.ancre[1], T, T);
     };
     pixels();
@@ -1542,7 +1585,7 @@ export function creerRendu(canvas) {
     }
   }
 
-  function dessinerObjets(etat, visible, temps) {
+  function dessinerObjets(etat, visible, temps, dt) {
     const o2 = U.objets;
     pixels();
     const aPoser = [];
@@ -1573,16 +1616,22 @@ export function creerRendu(canvas) {
         const legendaire = o.type === 'coffreLegendaire';
         const aObjet = o.type === 'coffreObjet';
         const petitC = o.type === 'petitCoffre';
-        const pal = legendaire
-          ? { K: o2.coffreLegendaireContour, L: '#c9a6ff', W: '#7d4fc0', D: '#4e2d85', M: '#f0c050', G: '#f0c050', Y: '#fff0a0' }
-          : aObjet
-            ? { K: o2.coffreObjetContour, L: '#9ff3ee', W: '#2fb3b0', D: '#16706e', M: '#0c3b3a', G: '#f0c050', Y: '#fff0a0' }
-            : { K: o2.coffreContour, L: '#c48a4a', W: '#9a6230', D: '#6a3f1c', M: '#4a4452', G: '#f0c050', Y: '#fff0a0' };
         // Halo qui pulse
         const halo = { r: Math.round((legendaire ? 17 : petitC ? 11 : 14) + Math.sin(temps * 5) * 1.5), c: legendaire ? o2.coffreLegendaire : aObjet ? o2.coffreObjet : o2.coffre };
-        poser(petit(petitC ? 'petitCoffre' : 'coffre', pal, legendaire ? 'coffreL' : o.type), 0, 0, halo);
+        const img = imageCoffre(o.type);
+        if (img) poser(img, 0, 0, halo);
       }
     }
+    // Coffres ramassés : ouverts au sol, puis effacés (U.coffres.ouvert secondes).
+    let w = 0;
+    for (const c of r.coffresOuverts) {
+      c.t += dt;
+      if (c.t >= U.coffres.ouvert) continue;
+      r.coffresOuverts[w++] = c;
+      const img = imageCoffre(c.sorte, true);
+      if (img && visible(c.x, c.y, 30)) aPoser.push({ img, cx: X(c.x), cy: Y(c.y) - (img.height - imageCoffre(c.sorte).height), sol: Y(c.y), alpha: Math.min(1, (U.coffres.ouvert - c.t) / 0.4) });
+    }
+    r.coffresOuverts.length = w;
     // Ombres à la taille de chaque objet, puis halos, puis les objets
     ctx.beginPath();
     for (const a of aPoser) ellipse(a.cx, a.sol + (a.img.height >> 1) + 2, Math.max(3, Math.round(a.img.width * 0.4)), 2);
@@ -1593,7 +1642,41 @@ export function creerRendu(canvas) {
       disque(a.cx, a.cy, a.halo.r);
       remplir(a.halo.c, 0.2);
     }
-    for (const a of aPoser) ctx.drawImage(a.img, a.cx - (a.img.width >> 1), a.cy - (a.img.height >> 1));
+    for (const a of aPoser) {
+      ctx.globalAlpha = a.alpha ?? 1;
+      ctx.drawImage(a.img, a.cx - (a.img.width >> 1), a.cy - (a.img.height >> 1));
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Coffre d'une sorte (U.coffres.types), fermé ou ouvert : sa case de la
+  // planche, recadrée sur ses pixels (pour être centré comme les autres objets).
+  const coffres = new Map();
+  function imageCoffre(sorte, ouvert = false) {
+    const cle = `${sorte}${ouvert ? '-ouvert' : ''}`;
+    let c = coffres.get(cle);
+    if (c) return c;
+    const u = U.coffres;
+    const planche = image(u.planche);
+    const pos = u.types[sorte];
+    if (!planche || !pos) return null;
+    const T = u.case;
+    const lire = document.createElement('canvas');
+    lire.width = lire.height = T;
+    const lg = lire.getContext('2d', { willReadFrequently: true });
+    lg.drawImage(planche, pos[0] * T, (pos[1] + (ouvert ? 1 : 0)) * T, T, T, 0, 0, T, T);
+    const d = lg.getImageData(0, 0, T, T).data;
+    let x0 = T, y0 = T, x1 = -1, y1 = -1;
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (d[(y * T + x) * 4 + 3]) {
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+    }
+    if (x1 < 0) return null;
+    c = document.createElement('canvas');
+    c.width = x1 - x0 + 1;
+    c.height = y1 - y0 + 1;
+    c.getContext('2d').drawImage(lire, -x0, -y0);
+    coffres.set(cle, c);
+    return c;
   }
 
   function teintesDe(type) {
@@ -1680,7 +1763,7 @@ export function creerRendu(canvas) {
       const img = liste[Math.min(liste.length - 1, Math.floor(c.t * a.fps))];
       const ax = c.droite ? s.taille - s.ancre[0] : s.ancre[0];
       ctx.globalAlpha = Math.min(1, (fin - c.t) / 0.5);
-      ctx.drawImage(c.t < FC.mort ? teinte(img, FC.couleur) : img, X(c.x) - ax, Y(c.y) + c.pied - s.ancre[1]);
+      ctx.drawImage(c.t < FC.mort ? teinte(img, FC.couleur) : enRelief(img), X(c.x) - ax, Y(c.y) + c.pied - s.ancre[1]);
     }
     ctx.globalAlpha = 1;
     r.cadavres.length = w;
@@ -1762,6 +1845,24 @@ export function creerRendu(canvas) {
       vus.push(e);
     }
     return { vus, figures };
+  }
+
+  // Ombres portées (relief) : la silhouette de chaque personnage en images,
+  // couchée au sol à l'opposé de la lumière, sous tout le monde.
+  function dessinerOmbresPortees(etat, figures, temps) {
+    if (!options.relief) return;
+    relief.commencer(r.bl, r.bh);
+    for (const e of figures) {
+      const { img, ax, ay } = imageEnnemi(e, etat.joueur);
+      relief.poser(img, ax, ay, e.px, e.pied);
+    }
+    const j = etat.joueur;
+    if (perso?.pret) {
+      const { img, ancre, miroir } = imagePersonnage(j, temps);
+      relief.poser(img, ancre[0], ancre[1], X(j.x), Y(j.y + 12), miroir);
+    }
+    pixels();
+    relief.finir(ctx, r.nuit);
   }
 
   // Au sol, sous tout le monde : ombres et avertissements de charge.
@@ -1899,13 +2000,14 @@ export function creerRendu(canvas) {
         const y = e.pied - Math.round(ay * ey);
         // Élites : liseré doré tout autour (violet pour ceux d'un autel de défi)
         if (e.elite) {
-          const c = teinte(img, e.legendaire ? U.objets.coffreLegendaire : U.objets.coffre);
+          // (autour de l'image en relief : son trait ajouté ne cache pas le liseré)
+          const c = teinte(enRelief(img), e.legendaire ? U.objets.coffreLegendaire : U.objets.coffre);
           ctx.drawImage(c, x - 1, y, w, h);
           ctx.drawImage(c, x + 1, y, w, h);
           ctx.drawImage(c, x, y - 1, w, h);
           ctx.drawImage(c, x, y + 1, w, h);
         }
-        ctx.drawImage(img, x, y, w, h);
+        ctx.drawImage(enRelief(img), x, y, w, h);
         // Gel (sablier, pendule ou givre), puis flash blanc quand il prend un coup
         if (etat.gel > 0 || e.gele > 0) {
           ctx.globalAlpha = 0.55;
@@ -1951,8 +2053,9 @@ export function creerRendu(canvas) {
     return [Math.min(9, Math.floor(o.v * 10)) * u.case, (o.stade - 1) * u.case];
   };
   function trouverDecor(etat, vue) {
-    // Les arbres dépassent vers le haut : on prend des pieds jusque sous l'écran.
-    decorDans(etat, vue.x0 - 60, vue.y0 - 20, vue.x1 + 60, vue.y1 + 120, decorVu);
+    // Les arbres dépassent vers le haut : on prend des pieds jusque sous l'écran
+    // (le saule, le plus grand : ~120 px de demi-largeur, ~200 px de haut).
+    decorDans(etat, vue.x0 - 210, vue.y0 - 40, vue.x1 + 210, vue.y1 + 360, decorVu);
     decorVu.sort((a, b) => a.y - b.y);
   }
   function dessinerOmbresDecor() {
@@ -1965,7 +2068,11 @@ export function creerRendu(canvas) {
       ctx.drawImage(img, sx, sy, u.case, u.case, X(o.x) - u.ancre[0], Y(o.y) - u.ancre[1], u.case, u.case);
     }
   }
-  function dessinerElementDecor(o, j) {
+  // Transparence du décor quand le joueur passe derrière : elle glisse vers sa
+  // cible au lieu de sauter (ESTOMPE.vitesse : ~95 % du chemin en 3 / vitesse s).
+  const ESTOMPE = { alpha: 0.45, vitesse: 11 };
+  const fondus = new WeakMap(); // objet du décor → opacité actuelle
+  function dessinerElementDecor(o, j, dt) {
     const u = U.decor[o.sorte];
     const img = image(u.planche);
     if (!img) return;
@@ -1975,11 +2082,18 @@ export function creerRendu(canvas) {
     // Le joueur passe derrière (ses pieds plus haut que le pied de l'objet, et
     // sa silhouette sous l'objet) : l'objet devient transparent.
     let alpha = 1;
-    if (u.estompe && o.stade > 1 && j.y + 12 < o.y) {
-      const jx = X(j.x);
-      const jy = Y(j.y + 12);
-      const m = u.case * 0.4;
-      if (jx + 10 > x + u.case / 2 - m && jx - 10 < x + u.case / 2 + m && jy > y + u.case * 0.1 && jy - 38 < y + u.ancre[1]) alpha = 0.45;
+    if (u.estompe && o.stade > 1) {
+      let cible = 1;
+      if (j.y + 12 < o.y) {
+        const jx = X(j.x);
+        const jy = Y(j.y + 12);
+        const m = u.estompe === true ? u.case * 0.4 : u.estompe; // demi-largeur de la zone (px)
+        if (jx + 10 > x + u.case / 2 - m && jx - 10 < x + u.case / 2 + m && jy > y + u.case * 0.1 && jy - 38 < y + u.ancre[1]) cible = ESTOMPE.alpha;
+      }
+      const avant = fondus.get(o);
+      alpha = avant === undefined ? cible : avant + (cible - avant) * (1 - Math.exp(-dt * ESTOMPE.vitesse));
+      if (Math.abs(alpha - cible) < 0.01) alpha = cible;
+      fondus.set(o, alpha);
     }
     ctx.globalAlpha = alpha;
     // Vent : le haut du feuillage penche avec les rafales de l'herbe, le pied
@@ -2023,7 +2137,7 @@ export function creerRendu(canvas) {
     for (const o of decorVu) {
       jusqua(o.y);
       pixels();
-      dessinerElementDecor(o, j);
+      dessinerElementDecor(o, j, dt);
     }
     jusqua(Infinity);
   }
@@ -2173,7 +2287,7 @@ export function creerRendu(canvas) {
       if (r.enchant >= 3.5 && dt > 0 && (r.etincelle -= dt) <= 0) {
         r.etincelle = alea(0.08, 0.2) / (r.enchant - 2.5);
         const vie = alea(0.5, 0.9);
-        r.particules.push({ x: j.x + alea(-10, 10), y: j.y + alea(-22, 6), vx: alea(-8, 8), vy: alea(-70, -40), r: alea(1, 1.6), vie, vieMax: vie, c: r.enchant >= 5 && Math.random() < 0.5 ? E.or : E.clair });
+        r.particules.push({ x: j.x + alea(-10, 10), y: j.y + alea(-22, 6), vx: alea(-8, 8), vy: alea(-70, -40), r: alea(1, 1.6), vie, vieMax: vie, c: r.enchant >= 5 ? (Math.random() < 0.5 ? E.ultime : E.ultimeClair) : E.clair });
       }
     }
     const clignote = j.intouchable > 0 ? (Math.sin(temps * 50) > 0 ? 0.45 : 0.85) : 1;
@@ -2348,14 +2462,14 @@ export function creerRendu(canvas) {
       const u = 1 / r.z; // un pixel du jeu en unités du monde
       const souffle = 0.75 + 0.25 * Math.sin(temps * 3);
       const a = Math.min(1, (e - 1) * 0.45) * souffle * alpha;
-      const coul = e >= 5 ? E.or : E.couleur;
+      const coul = e >= 5 ? E.ultime : E.couleur;
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) poserPersonnage(img, ancre, j.x + dx * u, j.y + dy * u, coul, a, miroir, angle, echelleX, echelleY);
       if (e > 3) for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]]) poserPersonnage(img, ancre, j.x + dx * u, j.y + dy * u, coul, a * Math.min(1, e - 3) * 0.45, miroir, angle, echelleX, echelleY);
     }
-    poserPersonnage(img, ancre, j.x, j.y, null, alpha, miroir, angle, echelleX, echelleY);
+    poserPersonnage(enRelief(img, miroir), ancre, j.x, j.y, null, alpha, miroir, angle, echelleX, echelleY);
     if (e > 0) {
       ctx.globalCompositeOperation = 'lighter';
-      poserPersonnage(reflet(img, temps, e, e >= 5 ? E.or : E.couleur), ancre, j.x, j.y, null, Math.min(0.85, 0.25 + e * 0.15) * alpha, miroir, angle, echelleX, echelleY);
+      poserPersonnage(reflet(img, temps, e, e >= 5 ? E.ultime : E.couleur), ancre, j.x, j.y, null, Math.min(0.85, 0.25 + e * 0.15) * alpha, miroir, angle, echelleX, echelleY);
       ctx.globalCompositeOperation = 'source-over';
     }
     // Touché : blanc d'abord (0,2 s de blessure au total), puis sa teinte de blessure
@@ -2472,25 +2586,32 @@ export function creerRendu(canvas) {
       for (const p of l) ctx.rect(X(p.x), Y(p.y) - 1, 1, 1);
       remplir('#ffffff');
     }
-    // Boomerangs : un V qui tourne autour de son centre (comme l'icône)
-    for (const p of etat.projectiles) {
-      if (p.type === 'balle' || !visible(p.x, p.y, 20)) continue;
-      const c = couleurSource(p.source);
-      const R = Math.max(5, Math.round(p.r * r.z * 1.3));
-      const d1 = [Math.cos(p.rot), Math.sin(p.rot)];
-      const d2 = [Math.cos(p.rot + 1.9), Math.sin(p.rot + 1.9)];
-      // Le coude est décalé pour que le centre du V soit sur le projectile
-      const ex = X(p.x) - ((d1[0] + d2[0]) * R) / 3;
-      const ey = Y(p.y) - ((d1[1] + d2[1]) * R) / 3;
-      const bras = [[ex + d1[0] * R, ey + d1[1] * R], [ex + d2[0] * R, ey + d2[1] * R]];
-      for (const [e, coul] of [[5, U.encre], [3, c]]) {
+    // Os (arme « boomerang ») : un os qui tourne autour de son centre, aux
+    // couleurs de l'icône : contour d'encre, os crème, ombre gris-bleu.
+    const os = etat.projectiles.filter((p) => p.type !== 'balle' && visible(p.x, p.y, 20));
+    if (os.length) {
+      const formes = os.map((p) => {
+        const R = Math.max(4, Math.round(p.r * r.z * 1.2)); // demi-longueur
+        const ux = Math.cos(p.rot);
+        const uy = Math.sin(p.rot);
+        const cx = X(p.x);
+        const cy = Y(p.y);
+        const k = Math.max(1.5, R * 0.32); // écart des deux bosses de chaque bout
+        const bouts = [-1, 1].map((sg) => [cx + ux * R * sg, cy + uy * R * sg]);
+        const bosses = bouts.flatMap(([bx, by]) => [[bx - uy * k, by + ux * k], [bx + uy * k, by - ux * k]]);
+        return { R, bouts, bosses, e: Math.max(2, Math.round(R * 0.4)), b: Math.max(1, Math.round(R * 0.3)) };
+      });
+      const passe = (plus, coul, dx = 0, dy = 0) => {
         ctx.beginPath();
-        for (const [bx, by] of bras) trait(ex, ey, bx, by, e);
+        for (const f of formes) {
+          trait(f.bouts[0][0] + dx, f.bouts[0][1] + dy, f.bouts[1][0] + dx, f.bouts[1][1] + dy, f.e + 2 * plus);
+          for (const [bx, by] of f.bosses) disque(Math.round(bx + dx), Math.round(by + dy), f.b + plus);
+        }
         remplir(coul);
-      }
-      ctx.beginPath();
-      ctx.rect(Math.round(ex), Math.round(ey) - 1, 1, 1);
-      remplir('#ffffff', 0.8);
+      };
+      passe(1, U.encre);
+      passe(0, '#a7acba');
+      passe(0, '#e6deca', -0.6, -0.6);
     }
   }
 
@@ -2763,6 +2884,7 @@ export function creerRendu(canvas) {
       r.gel = 0;
       r.depuisGel = 9;
       r.particules.length = 0;
+      r.coffresOuverts.length = 0;
       r.nombres.length = 0;
       r.traces.length = 0;
       r.cadavres.length = 0;

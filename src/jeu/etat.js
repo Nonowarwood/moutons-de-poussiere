@@ -67,7 +67,7 @@ export function creerEtat(graine) {
     effets: [],
     cassables: [],
     sanctuaires: [],
-    monde: { blocs: new Set(), dernierBloc: '', prochainSanctuaire: 30, nbSanctuaires: 0, decor: new Map(), solides: new Map(), mares: new Map() },
+    monde: { blocs: new Set(), dernierBloc: '', prochainSanctuaire: 30, nbSanctuaires: 0, decor: new Map(), solides: new Map(), mares: new Map(), terre: null }, // terre : (x, y) => sol en terre battue ? (donné par main.js)
     // Ce qui s'est passé pendant le pas (pour le son, les particules, l'interface).
     evenements: [],
     prochainId: 1,

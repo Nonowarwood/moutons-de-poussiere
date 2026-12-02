@@ -1,3 +1,7 @@
+fm-*.png (décor actuel) : pack « Forgotten Memories » (Props.png), téléchargé par Noah le 2 déc. 2026.
+Planches de 3 lignes (stades) × 10 colonnes (variantes), cases carrées. fm-X.png = l’objet seul,
+fm-X-ombre.png = son ombre seule. Préparé par scripts/extraire-forgotten.py.
+
 Décor : « Seedgrown » de Kestrelworks (https://kestrelworks.itch.io), gratuit, saison automne.
 Planches de 3 lignes (stades : jeune pousse, jeune, adulte) × 10 colonnes (variantes),
 cases de 64 ou 32 px. X-64.png = l’objet seul, X-64-ombre.png = son ombre seule.
