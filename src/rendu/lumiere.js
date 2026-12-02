@@ -139,6 +139,97 @@ void main() {
 }
 `;
 
+// ---------- Post-traitement (U.post) ----------
+// Trois petites passes à mi-résolution de la toile (déjà petite) pour le
+// bloom, puis une passe finale : bloom + étalonnage + vignette. Le tout coûte
+// quelques dixièmes de milliseconde : on travaille sur ~1/16 des pixels de l'écran.
+
+const PRECISION = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+`;
+
+// Bloom, étape 1 : ne garde que ce qui brille vraiment (gemmes, tirs, éclats,
+// flashs blancs), sur une toile deux fois plus petite. La lecture lissée au
+// centre d'un bloc 2 × 2 en fait la moyenne. On se fie au canal le plus fort
+// (une couleur pure et vive brille autant qu'un blanc), avec un genou doux.
+const EXTRAIT = `${PRECISION}
+uniform sampler2D uTex;
+uniform vec2 uTaille;
+uniform float uSeuil;
+uniform float uGenou;
+void main() {
+  vec3 c = texture2D(uTex, gl_FragCoord.xy / uTaille).rgb;
+  float m = max(c.r, max(c.g, c.b));
+  float k = smoothstep(uSeuil, uSeuil + uGenou, m);
+  gl_FragColor = vec4(c * k * k, 1.0);
+}
+`;
+
+// Bloom, étape 2 : flou gaussien séparé (9 points en 5 lectures lissées),
+// une fois à l'horizontale, une fois à la verticale.
+const FLOU = `${PRECISION}
+uniform sampler2D uTex;
+uniform vec2 uTaille;
+uniform vec2 uPas;   // direction × étalement, en fraction de texture
+void main() {
+  vec2 p = gl_FragCoord.xy / uTaille;
+  vec3 c = texture2D(uTex, p).rgb * 0.2270270;
+  c += texture2D(uTex, p + uPas * 1.3846154).rgb * 0.3162162;
+  c += texture2D(uTex, p - uPas * 1.3846154).rgb * 0.3162162;
+  c += texture2D(uTex, p + uPas * 3.2307692).rgb * 0.0702703;
+  c += texture2D(uTex, p - uPas * 3.2307692).rgb * 0.0702703;
+  gl_FragColor = vec4(c, 1.0);
+}
+`;
+
+// Passe finale : la scène + son bloom, puis l'étalonnage « automne » :
+//  - contraste en S doux (les ombres creusent, les lumières montent) ;
+//  - vibrance : les couleurs ternes gagnent en saturation, pas les vives ;
+//  - ombres refroidies (bleu-violet), lumières réchauffées (or) ;
+//  - vignette légère qui ramène l'œil au centre.
+// Le bloom est ajouté en « écran » (1 - (1 - a)(1 - b)) : il ne brûle jamais en blanc pur.
+const COMPOSE = `${PRECISION}
+uniform sampler2D uScene;
+uniform sampler2D uBloom;
+uniform vec2 uTaille;
+uniform float uBloomForce;
+uniform float uContraste;
+uniform float uVibrance;
+uniform vec3 uFroid;
+uniform vec3 uChaud;
+uniform float uVignette;
+float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() {
+  vec2 p = floor(gl_FragCoord.xy) + 0.5;
+  vec2 uv = p / uTaille;
+  vec3 c = texture2D(uScene, uv).rgb;
+  vec3 b = texture2D(uBloom, uv).rgb * uBloomForce;
+  c = 1.0 - (1.0 - c) * (1.0 - clamp(b, 0.0, 1.0));
+
+  c = clamp(c, 0.0, 1.0);
+  c = mix(c, c * c * (3.0 - 2.0 * c), uContraste);
+
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+  c = mix(vec3(l), c, 1.0 + uVibrance * (1.0 - sat));
+
+  float o = 1.0 - smoothstep(0.0, 0.55, l);
+  float h = smoothstep(0.45, 1.0, l);
+  c += uFroid * o + uChaud * h;
+
+  vec2 q = uv - 0.5;
+  q.x *= uTaille.x / uTaille.y;
+  c *= 1.0 - uVignette * smoothstep(0.4, 1.0, length(q) * 1.25);
+
+  c += (grain(p + 17.0) - 0.5) / 255.0;
+  gl_FragColor = vec4(c, 1.0);
+}
+`;
+
 export function creerLumiere() {
   const toile = document.createElement('canvas');
   const gl = toile.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true });
@@ -151,38 +242,92 @@ export function creerLumiere() {
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
     return s;
   };
-  let prog;
-  try {
-    prog = gl.createProgram();
+  // Un programme et ses uniformes (le sommet « a » toujours en 0).
+  const programme = (source, noms) => {
+    const prog = gl.createProgram();
     gl.attachShader(prog, shader(gl.VERTEX_SHADER, SOMMETS));
-    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, PIXELS));
+    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, source));
+    gl.bindAttribLocation(prog, 0, 'a');
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    const u = {};
+    for (const nom of noms) u[nom] = gl.getUniformLocation(prog, nom);
+    return { prog, u };
+  };
+  let principal;
+  try {
+    principal = programme(PIXELS, ['uMonde', 'uTaille', 'uAmbiante', 'uGris', 'uNuit', 'uFond', 'uTeinte', 'uHalo', 'uFlash', 'uOrigine', 'uTemps', 'uBrume', 'uNuages', 'uOmbres', 'uTeinteOmbre', 'uNuagesEch', 'uNuagesVit', 'uBrumeCoul', 'uBrumeEch', 'uBrumeVit', 'uN', 'uLum', 'uCoul']);
   } catch (e) {
     console.warn('Lumière WebGL indisponible :', e);
     return { pret: false };
   }
-  gl.useProgram(prog);
+  const u = principal.u;
+  gl.useProgram(principal.prog);
+  gl.uniform1i(u.uMonde, 0);
 
   // Un grand triangle qui couvre tout l'écran.
   const tampon = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, tampon);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const a = gl.getAttribLocation(prog, 'a');
-  gl.enableVertexAttribArray(a);
-  gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-  const texture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const nouvelleTexture = (filtre) => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filtre);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filtre);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  };
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); // le bas de l'image en y = 0, comme gl_FragCoord
+  const texture = nouvelleTexture(gl.NEAREST);
 
-  const u = {};
-  for (const nom of ['uMonde', 'uTaille', 'uAmbiante', 'uGris', 'uNuit', 'uFond', 'uTeinte', 'uHalo', 'uFlash', 'uOrigine', 'uTemps', 'uBrume', 'uNuages', 'uOmbres', 'uTeinteOmbre', 'uNuagesEch', 'uNuagesVit', 'uBrumeCoul', 'uBrumeEch', 'uBrumeVit', 'uN', 'uLum', 'uCoul']) u[nom] = gl.getUniformLocation(prog, nom);
-  gl.uniform1i(u.uMonde, 0);
+  // Post-traitement : ses programmes et ses toiles intermédiaires (textures
+  // lissées, pour les moyennes du bloom). Sans eux, on reste sur la seule lumière.
+  let post = null;
+  try {
+    const cible = () => {
+      const tex = nouvelleTexture(gl.LINEAR);
+      const fbo = gl.createFramebuffer();
+      return { tex, fbo, l: 0, h: 0 };
+    };
+    post = {
+      extrait: programme(EXTRAIT, ['uTex', 'uTaille', 'uSeuil', 'uGenou']),
+      flou: programme(FLOU, ['uTex', 'uTaille', 'uPas']),
+      compose: programme(COMPOSE, ['uScene', 'uBloom', 'uTaille', 'uBloomForce', 'uContraste', 'uVibrance', 'uFroid', 'uChaud', 'uVignette']),
+      scene: cible(),
+      a: cible(),
+      b: cible(),
+    };
+  } catch (e) {
+    console.warn('Post-traitement WebGL indisponible :', e);
+    post = null;
+  }
+  // (Re)taille une cible ; false si la carte graphique la refuse.
+  const tailler = (c, l, h) => {
+    if (c.l === l && c.h === h) return true;
+    gl.bindTexture(gl.TEXTURE_2D, c.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, l, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, c.fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c.tex, 0);
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    c.l = l;
+    c.h = h;
+    return ok;
+  };
+  // Dessine `p` dans la cible `c` (null : la toile), en lisant `tex`.
+  const passe = (p, c, l, h, tex) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, c ? c.fbo : null);
+    gl.viewport(0, 0, l, h);
+    gl.useProgram(p.prog);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.uniform1i(p.u.uTex ?? p.u.uScene, 0);
+    gl.uniform2f(p.u.uTaille, l, h);
+  };
 
   let tl = 0;
   let th = 0;
@@ -190,14 +335,27 @@ export function creerLumiere() {
   // source : la petite toile du monde ; lum / coul : n lumières (x, y en pixels
   // de la toile, origine en haut à gauche) ; ciel : { ambiante, gris, nuit, fond, teinte, halo, flash,
   // nuages, ombres, teinteOmbre, … }. L'alpha de `source` porte les ombres des objets (ombres.js).
-  function appliquer(source, lum, coul, n, ciel) {
+  // reglage : le post-traitement (U.post, avec `bloom` déjà dosé selon la nuit), ou null.
+  function appliquer(source, lum, coul, n, ciel, reglage = null) {
     const w = source.width;
     const h = source.height;
     if (toile.width !== w || toile.height !== h) {
       toile.width = w;
       toile.height = h;
     }
+    const hl = Math.ceil(w / 2);
+    const hh = Math.ceil(h / 2);
+    let fx = reglage && post;
+    if (fx && !(tailler(post.scene, w, h) && tailler(post.a, hl, hh) && tailler(post.b, hl, hh))) {
+      console.warn('Post-traitement WebGL : toiles intermédiaires refusées');
+      post = null;
+      fx = null;
+    }
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fx ? post.scene.fbo : null);
     gl.viewport(0, 0, w, h);
+    gl.useProgram(principal.prog);
+    gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, texture);
     if (w !== tl || h !== th) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
@@ -237,10 +395,46 @@ export function creerLumiere() {
       gl.uniform3fv(u.uCoul, coul.subarray(0, MAX_LUMIERES * 3));
     }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (!fx) return toile;
+
+    // Bloom : extrait (scène → a), flou horizontal (a → b), vertical (b → a).
+    const B = reglage.bloom;
+    const bloom = B && B.force > 0;
+    if (bloom) {
+      passe(post.extrait, post.a, hl, hh, post.scene.tex);
+      gl.uniform1f(post.extrait.u.uSeuil, B.seuil);
+      gl.uniform1f(post.extrait.u.uGenou, B.genou);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      for (let i = 0; i < (B.passes ?? 1); i++) {
+        const e = B.etalement * (i + 1);
+        passe(post.flou, post.b, hl, hh, post.a.tex);
+        gl.uniform2f(post.flou.u.uPas, e / hl, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        passe(post.flou, post.a, hl, hh, post.b.tex);
+        gl.uniform2f(post.flou.u.uPas, 0, e / hh);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+    }
+
+    // Finale : scène + bloom, étalonnage, vignette → la toile.
+    const C = post.compose;
+    const E = reglage.etalonnage;
+    passe(C, null, w, h, post.scene.tex);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, post.a.tex);
+    gl.uniform1i(C.u.uBloom, 1);
+    gl.uniform1f(C.u.uBloomForce, bloom ? B.force : 0);
+    gl.uniform1f(C.u.uContraste, E.contraste);
+    gl.uniform1f(C.u.uVibrance, E.vibrance);
+    gl.uniform3fv(C.u.uFroid, E.ombres);
+    gl.uniform3fv(C.u.uChaud, E.lumieres);
+    gl.uniform1f(C.u.uVignette, reglage.vignette);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.activeTexture(gl.TEXTURE0);
     return toile;
   }
 
-  return { pret: true, appliquer };
+  return { pret: true, appliquer, post: () => !!post };
 }
 
 // Ciel à l'instant t (secondes de partie), entre les étapes de `cycle` :

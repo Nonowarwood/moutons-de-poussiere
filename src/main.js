@@ -76,7 +76,7 @@ enregistrer(sauvegarde);
 
 function appliquerParametres() {
   son.regler({ volume: params.volume, muet: params.muet });
-  rendu.regler({ secousses: params.secousses, nombres: params.nombres, lumieres: params.lumieres, relief: params.relief, armure: params.armure });
+  rendu.regler({ secousses: params.secousses, nombres: params.nombres, lumieres: params.lumieres, relief: params.relief, effets: params.effets, armure: params.armure });
 }
 appliquerParametres();
 devinerClavier();
@@ -537,7 +537,7 @@ function mettreEnScene() {
 // En mode test, l'état est lisible depuis la console (window.jeu.etat).
 let perf = null;
 let fige = false; // mesure : on dessine toujours la même scène
-if (debug) window.jeu = { get etat() { return etat; }, get perf() { return perf; }, get mode() { return mode; }, sauvegarde, mettreEnScene, figer: (v) => (fige = v) };
+if (debug) window.jeu = { get etat() { return etat; }, get perf() { return perf; }, get mode() { return mode; }, sauvegarde, mettreEnScene, figer: (v) => (fige = v), effets: (v) => rendu.regler({ effets: v }) };
 
 window.addEventListener('blur', () => params.pauseAuto && pauser());
 document.addEventListener('visibilitychange', () => document.hidden && params.pauseAuto && pauser());

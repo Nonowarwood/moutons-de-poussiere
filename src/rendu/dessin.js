@@ -407,7 +407,7 @@ export function creerRendu(canvas) {
   const spritesEnnemis = chargerEnnemis();
   const silhouettes = new WeakMap();
   // Réglages du joueur (écran Paramètres)
-  const options = { secousses: true, nombres: true, lumieres: true, relief: true };
+  const options = { secousses: true, nombres: true, lumieres: true, relief: true, effets: true };
   // Relief des sprites (src/rendu/relief.js) : ombres portées, contour teinté,
   // lumière de bord, pieds assombris. `enRelief` : l'image à dessiner.
   const relief = creerRelief(U.relief);
@@ -1080,6 +1080,11 @@ export function creerRendu(canvas) {
     const h = new URLSearchParams(location.search).get('heure');
     return h === null ? null : Number(h) * 60;
   })();
+  // Post-traitement (U.post) : bloom, étalonnage, vignette. ?post=0 le coupe.
+  const P = U.post;
+  const postCoupe = new URLSearchParams(location.search).get('post') === '0';
+  const postDose = P && { ...P, bloom: { ...P.bloom }, etalonnage: { ...P.etalonnage } };
+  const postActif = () => !!P && options.effets && !postCoupe && lumiere.pret && lumiere.post();
   const ciel = { ambiante: [1, 1, 1], gris: 0, nuit: 0, fond: [0, 0, 0], teinte: 0, halo: 0, flash: 0, origine: [0, 0], temps: 0, brume: 0, brumeCoul: [1, 1, 1], brumeEch: 100, brumeVit: [0, 0], nuages: 0, nuagesEch: 500, nuagesVit: [0, 0], ombres: 0, teinteOmbre: [1, 1, 1] };
 
   // Renvoie true si la passe WebGL a eu lieu (elle rend aussi les ombres) ;
@@ -1097,7 +1102,8 @@ export function creerRendu(canvas) {
     const clarte = 0.3 * amb[0] + 0.55 * amb[1] + 0.15 * amb[2];
     const nuit = Math.max(0, Math.min(1, (1 - clarte) / 0.6));
     const nuages = allume && L.nuages;
-    if (nuit <= 0.01 && clarte >= 0.99 && !nuages && !avecOmbres) return false; // plein jour, rien à ombrer
+    const effets = postActif();
+    if (nuit <= 0.01 && clarte >= 0.99 && !nuages && !avecOmbres && !effets) return false; // plein jour, rien à ombrer
     r.nuit = nuit;
     const z = r.z;
     let n = 0;
@@ -1165,7 +1171,12 @@ export function creerRendu(canvas) {
       ciel.brumeVit = L.brume.vitesse.map((v) => v * z);
     }
     pixels();
-    ctx.drawImage(lumiere.appliquer(basse, lums, couls, n, ciel), 0, 0);
+    if (effets) {
+      // La nuit : lueurs plus fortes, contraste plus doux (les ombres sont déjà sombres).
+      postDose.bloom.force = P.bloom.force + (P.bloom.nuit - P.bloom.force) * nuit;
+      postDose.etalonnage.contraste = P.etalonnage.contraste * (1 - (1 - (P.etalonnage.contrasteNuit ?? 1)) * nuit);
+    }
+    ctx.drawImage(lumiere.appliquer(basse, lums, couls, n, ciel, effets ? postDose : null), 0, 0);
     return true;
   }
 
