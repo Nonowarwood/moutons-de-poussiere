@@ -3,7 +3,7 @@ import { construireGrille, distSegment2, ennemisProches, exploser, exploserBombe
 import { creerArme, GRAVITE_HACHE, majArmes } from './armes.js';
 import { directeur, majEnnemis, majTirsEnnemis } from './ennemis.js';
 import { recalculerMod } from './bonus.js';
-import { gagnerOr, ouvrirCoffrePayant } from './ameliorations.js';
+import { gagnerOr, payerCoffrePayant } from './ameliorations.js';
 import { periodePendule } from './legendaires.js';
 import { PERSONNAGES, PERSONNAGE_DEFAUT } from './personnages.js';
 import { majMonde, sortirDesObstacles } from './monde.js';
@@ -17,8 +17,9 @@ import { majClairiere } from './marchand.js';
 // options.meta : niveaux achetés en boutique ; options.debloques : armes,
 // bonus et objets disponibles (absent = tout) ; options.quetesFaites : ids ;
 // options.totaux : cumuls des parties précédentes.
-export function nouvellePartie({ graine = (Math.random() * 2 ** 32) >>> 0, meta = {}, debloques = null, quetesFaites = [], totaux = {}, personnage = PERSONNAGE_DEFAUT } = {}) {
+export function nouvellePartie({ graine = (Math.random() * 2 ** 32) >>> 0, meta = {}, debloques = null, quetesFaites = [], totaux = {}, personnage = PERSONNAGE_DEFAUT, cauchemar = false } = {}) {
   const etat = creerEtat(graine);
+  etat.cauchemar = !!cauchemar; // mode Cauchemar (regles.js, CAUCHEMAR)
   const j = etat.joueur;
   j.meta = { ...meta };
   j.personnage = PERSONNAGES[personnage] ? personnage : PERSONNAGE_DEFAUT;
@@ -450,8 +451,9 @@ function majObjets(etat, dt) {
     if (BUTIN_RARE[o.type] && o.t > DUREE_BUTIN_SOL) continue;
     const d = piece ? aspirer(o, j, dt) : Math.hypot(j.x - o.x, j.y - o.y);
     if (d < j.r + (o.type === 'carte' ? 8 : 18)) {
-      // Coffre payant : il reste fermé tant qu'on n'a pas l'or
-      if (o.type === 'coffrePayant' && !ouvrirCoffrePayant(etat)) {
+      // Coffre payant : il reste fermé tant qu'on n'a pas l'or ; payé, il
+      // s'ouvre avec sa loterie (coffresEnAttente)
+      if (o.type === 'coffrePayant' && !payerCoffrePayant(etat)) {
         l[w++] = o;
         continue;
       }
@@ -491,7 +493,7 @@ function majObjets(etat, dt) {
           etat.evenements.push({ type: 'coffre' });
           break;
         default:
-          if (COFFRES[o.type]) etat.coffresEnAttente.push(COFFRES[o.type]);
+          if (COFFRES[o.type]) etat.coffresEnAttente.push(o.gardien ? 'gardien' : COFFRES[o.type]);
       }
       continue;
     }

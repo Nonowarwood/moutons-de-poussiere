@@ -94,6 +94,7 @@ export function creerTitre({ ecrans, son }) {
           </div>
           <nav class="menu-principal">
             <button class="btn btn-large btn-principal nav" data-cle="jouer">${icone('jouer')} Jouer</button>
+            ${actions.cauchemar ? `<button class="btn nav btn-cauchemar" data-cle="cauchemar" title="Ennemis plus nombreux, plus rapides, plus solides, qui frappent plus fort ; +50 % d’or">${icone('jouer')} Cauchemar</button>` : ''}
             <button class="btn nav" data-cle="boutique">${icone('boutique')} Boutique<span class="compteur">${piece} ${nombre(sauvegarde.or)}</span></button>
             <button class="btn nav" data-cle="quetes">${icone('quetes')} Quêtes<span class="compteur">${sauvegarde.quetes.length}/${QUETES.length}</span></button>
             <button class="btn nav" data-cle="collection">${icone('collection')} Collection<span class="compteur">${col.vus}/${col.total}</span></button>

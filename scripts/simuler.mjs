@@ -17,6 +17,7 @@ const SANS_TIRET = args.includes('--sans-tiret');
 const HUMAIN = args.includes('--humain');
 const CAMPAGNE = args.includes('--campagne');
 const DEBUT = args.includes('--debut');
+const CAUCHEMAR = args.includes('--cauchemar'); // mode Cauchemar (regles.js)
 const n = Number(args.find((a) => /^\d+$/.test(a)) || 3);
 // --seul=K : ne joue que la partie K (même graine que dans la série)
 const SEUL = Number(args.find((a) => a.startsWith('--seul='))?.slice(7) || 0);
@@ -122,7 +123,7 @@ function pilote(etat) {
 const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 function partie(graine, { immobile = false, debloques = null, meta = {}, quetesFaites = [], totaux = {}, limite = LIMITE * 60 } = {}) {
-  const etat = nouvellePartie({ graine, debloques, meta, quetesFaites, totaux });
+  const etat = nouvellePartie({ graine, debloques, meta, quetesFaites, totaux, cauchemar: CAUCHEMAR });
   const dt = 1 / 60;
   let rapport = 300;
   const lignes = [];
@@ -161,7 +162,6 @@ function partie(graine, { immobile = false, debloques = null, meta = {}, quetesF
     pire = Math.max(pire, duree);
     pvMin = Math.min(pvMin, etat.joueur.pv / etat.joueur.pvMax);
     etat.evenements.length = 0;
-    if (etat.stats.coffresPayants) sources['coffre payant'] = etat.stats.coffresPayants;
     while (etat.coffresEnAttente.length) {
       const sorte = etat.coffresEnAttente.shift();
       compter(`coffre ${sorte}`, () => {

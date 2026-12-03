@@ -28,13 +28,23 @@ export function creerTirages({ ecrans, son }) {
     return '';
   }
 
+  // Masque brisé (maudit) : toutes les cartes sont face cachée, sans rien qui
+  // trahisse ce qu'elles améliorent (ni icône, ni rareté, ni famille).
+  const cache = (etat) => etat.joueur.legendaires?.masqueBrise > 0;
+  function dos(i) {
+    return `<button class="carte nav carte-cachee" data-i="${i}" data-cle="${i}">
+      <span class="carte-num">${touche(i + 1)}</span>
+      <span class="dos-motif">${pastille(U.legendaires.masqueBrise, 'grande')}<span class="dos-texte">???</span></span>
+    </button>`;
+  }
+
   function carte(c, i, etat) {
+    if (cache(etat)) return dos(i);
     const info = infoChoix(c);
     const r = U.raretes[info.rid];
     const lueur = LUEURS[info.rid];
-    const masqueBrise = etat.joueur.legendaires?.masqueBrise > 0;
-    const nom = masqueBrise ? '???' : info.u.nom;
-    const lignes = masqueBrise ? ['???'] : info.lignes;
+    const nom = info.u.nom;
+    const lignes = info.lignes;
     return `<button class="carte nav rarete-${info.rid}${info.legendaire ? ' carte-legendaire' : ''}" data-i="${i}" data-cle="${i}" style="--r:${r.couleur}">
       ${lueur ? `<span class="lueur lueur-${lueur}"></span>` : ''}
       <span class="carte-num">${touche(i + 1)}</span>
@@ -94,7 +104,7 @@ export function creerTirages({ ecrans, son }) {
     const montrerStats = (carteEl) => {
       const panneau = ecrans.calque?.querySelector('.tirage-stats-liste');
       if (!panneau) return;
-      const c = carteEl?.classList.contains('carte') && !modeBannir ? liste[Number(carteEl.dataset.i)] : null;
+      const c = carteEl?.classList.contains('carte') && !modeBannir && !cache(etat) ? liste[Number(carteEl.dataset.i)] : null;
       panneau.innerHTML = statsPerso(j, apresChoix(j, c));
     };
 
@@ -104,7 +114,7 @@ export function creerTirages({ ecrans, son }) {
       zone.innerHTML = liste.map((c, i) => carte(c, i, etat)).join('');
       zone.classList.toggle('bannir', modeBannir);
       el.querySelector('.categorie').textContent = U.categories[liste.categorie] || '';
-      el.querySelector('.categorie').hidden = !U.categories[liste.categorie];
+      el.querySelector('.categorie').hidden = !U.categories[liste.categorie] || cache(etat);
       el.querySelector('.sous-texte').textContent = modeBannir ? 'Quelle carte bannir pour toute la partie ? (B pour annuler)' : sousTitre;
       zone.querySelectorAll('.carte').forEach((c, k) => c.addEventListener('click', () => valider(k)));
       const barre = el.querySelector('.actions');
@@ -182,7 +192,7 @@ export function creerTirages({ ecrans, son }) {
         <div class="combo-grand">${pastille(de)} ${de.nom} <b>+</b> ${pastille(U.bonus[res.bonus])} ${U.bonus[res.bonus].nom} ${ui('fleche', 'fleche-combo')} ${pastille(en, 'grande dore')} <span class="nom">${en.nom}</span></div>
         <p class="sous">${ARMES[res.en].desc} Elle garde son niveau et ses améliorations.</p>`;
     } else if (res.type === 'ameliorations') {
-      const quoi = res.categorie === 'arme' ? 'Coffre d’armes !' : res.categorie === 'bonus' ? 'Coffre de bonus !' : 'Coffre !';
+      const quoi = res.categorie === 'arme' ? 'Coffre d’armes !' : res.categorie === 'bonus' ? 'Coffre de bonus !' : res.categorie === 'objet' ? 'Coffre de fer !' : 'Coffre !';
       const tout = res.categorie === 'arme' ? Object.values(U.armes) : res.categorie === 'bonus' ? Object.values(U.bonus) : [...Object.values(U.armes), ...Object.values(U.bonus)];
       // Une bande d'icônes au hasard (plus longue pour chaque rouleau suivant) qui finit sur la récompense
       bandes = res.obtenus.map((c, i) => {

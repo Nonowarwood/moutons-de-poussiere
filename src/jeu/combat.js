@@ -3,7 +3,7 @@ import { chanceJoker, periodeBouclier } from './legendaires.js';
 import { FAMILLES } from './familles.js';
 import { MAX_CARTES_SOL, tirerCarte } from './poker.js';
 import { apresCoup, coupDuDix, modifierCoup, surBlesse, surEsquive, surTue } from './reliques.js';
-import { chargesTiret } from './regles.js';
+import { CAUCHEMAR, chargesTiret, degatsEnnemis } from './regles.js';
 
 // Grille de voisinage : chaque ennemi est rangé dans les cases que son cercle
 // touche, pour ne tester que les ennemis proches. Les listes sont gardées
@@ -206,7 +206,9 @@ function lacher(etat, type, x, y, valeur = 0) {
     }
   }
   if (BUTIN_RARE[type]) etat.derniersButins[type] = etat.temps;
-  etat.objets.push({ type, x: x + etat.hasard.entre(-8, 8), y: y + etat.hasard.entre(-8, 8), t: 0, valeur, attire: false, v: 0 });
+  const o = { type, x: x + etat.hasard.entre(-8, 8), y: y + etat.hasard.entre(-8, 8), t: 0, valeur, attire: false, v: 0 };
+  etat.objets.push(o);
+  return o;
 }
 export { lacher as lacherObjet };
 
@@ -228,7 +230,7 @@ export function peutLacherRare(etat, type) {
 export function lacherCoffre(etat, sorte, x, y, chance = CHANCE_COFFRE_LEGENDAIRE) {
   // Clé du trésorier : coffres légendaires trois fois plus fréquents
   const legendaire = etat.hasard() < chance * (1 + etat.joueur.mod.chance) * (etat.joueur.legendaires.cleTresorier ? 3 : 1);
-  lacher(etat, legendaire ? 'coffreLegendaire' : sorte, x, y);
+  return lacher(etat, legendaire ? 'coffreLegendaire' : sorte, x, y);
 }
 
 export function tuer(etat, e, sansButin = false) {
@@ -262,7 +264,8 @@ export function tuer(etat, e, sansButin = false) {
   }
   if (e.gardien || e.legendaire) {
     if (e.gardien) etat.stats.gardiens++;
-    lacherCoffre(etat, 'coffre', e.x, e.y, e.legendaire ? CHANCE_COFFRE_LEGENDAIRE_DEFI : CHANCE_COFFRE_LEGENDAIRE);
+    const c = lacherCoffre(etat, 'coffre', e.x, e.y, e.legendaire ? CHANCE_COFFRE_LEGENDAIRE_DEFI : CHANCE_COFFRE_LEGENDAIRE);
+    if (e.gardien && c?.type === 'coffre') c.gardien = true; // il peut faire évoluer une arme
     lacher(etat, 'sac', e.x, e.y, 15);
   } else if (e.elite) {
     lacherCoffre(etat, 'coffre', e.x, e.y);
@@ -345,7 +348,7 @@ export function blesserJoueur(etat, montant) {
     etat.evenements.push({ type: 'bouclier' });
     return;
   }
-  j.pv -= montant * (1 - j.mod.armure) * j.mod.recus; // (Crâne jumeau, Tragédie des Masques)
+  j.pv -= montant * degatsEnnemis(etat.temps) * (etat.cauchemar ? CAUCHEMAR.degats : 1) * (1 - j.mod.armure) * j.mod.recus; // (Crâne jumeau, Tragédie des Masques)
   j.blesse = 0.2;
   etat.evenements.push({ type: 'blesse', montant });
   surBlesse(etat); // objets : Clous, Toile, Gong, Obsidienne

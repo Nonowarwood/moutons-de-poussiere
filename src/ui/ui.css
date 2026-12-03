@@ -3608,16 +3608,31 @@ html:has(#ecran[hidden]) * {
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 
-/* Objet reçu d'un coffre payant : icône et nom, à la couleur de la rareté */
-.annonce.objet-obtenu {
+
+/* Masque brisé : carte face cachée (tirages.js, dos) */
+.carte.carte-cachee {
+  align-items: center;
+  justify-content: center;
+}
+.dos-motif {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 10px;
-  font-size: 33.333px;
-  color: var(--r);
+  opacity: 0.85;
 }
-.annonce.objet-obtenu img.ico {
-  width: 34px;
-  height: 34px;
-  image-rendering: pixelated;
+.dos-texte {
+  font-size: 34px;
+  color: #e0506e;
+  letter-spacing: 4px;
+}
+
+/* Mode Cauchemar : son bouton au titre, en rouge */
+.btn-cauchemar {
+  color: #ff6a7a;
+}
+
+/* Mode Cauchemar : le chrono du HUD en rouge */
+.chrono.cauchemar {
+  color: #ff6a7a;
 }

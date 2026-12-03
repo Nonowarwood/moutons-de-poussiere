@@ -1,7 +1,7 @@
 import { ARMES, ARMES_DE_BASE, creerArme, tirerGains } from './armes.js';
-import { BONUS, bonusAFond, recalculerMod } from './bonus.js';
+import { BONUS, PV_VITALITE, bonusAFond, recalculerMod } from './bonus.js';
 import { LEGENDAIRES, periodePendule } from './legendaires.js';
-import { NIVEAU_MAX, maxArmes, maxBonus, niveauCombo, prixCoffrePayant } from './regles.js';
+import { CAUCHEMAR, NIVEAU_MAX, maxArmes, maxBonus, niveauCombo, prixCoffrePayant } from './regles.js';
 import { RARETES, tirerRarete } from './raretes.js';
 
 const cleChoix = (c) => `${c.type}:${c.id}`;
@@ -65,17 +65,17 @@ export const BUTIN_OBJETS = {
   payant: [75, 22, 3, 0],
 };
 
-// Coffre payant (regles.js, COFFRE_PAYANT) : s'il y a l'or, on paie et on
-// reçoit un objet tout de suite, sans tirage. Renvoie true s'il s'est ouvert.
-export function ouvrirCoffrePayant(etat) {
+// Coffre payant (regles.js, COFFRE_PAYANT) : s'il y a l'or, on paie en le
+// touchant, puis il s'ouvre comme les autres coffres, avec sa loterie
+// (ouvrirCoffre, sorte 'payant'). Renvoie true s'il a été payé.
+export function payerCoffrePayant(etat) {
   const prix = prixCoffrePayant(etat.temps);
   if (etat.or < prix) return false;
-  const c = tirerObjet(etat, BUTIN_OBJETS.payant);
-  if (!c) return false; // plus rien à donner : il reste fermé
+  // plus rien à donner : il reste fermé
+  if (!BUTIN_OBJETS.payant.some((p, k) => p > 0 && candidats(etat, 'legendaire', { rareteObjet: k }).length)) return false;
   etat.or -= prix;
-  appliquerChoix(etat, c);
   etat.stats.coffresPayants = (etat.stats.coffresPayants || 0) + 1;
-  etat.evenements.push({ type: 'coffre' }, { type: 'objetObtenu', id: c.id });
+  etat.coffresEnAttente.push('payant');
   return true;
 }
 export function tirerObjet(etat, table, exclus = new Set()) {
@@ -107,9 +107,10 @@ export function tirerCategorie(etat) {
   return etat.hasard() < 0.58 ? 'arme' : 'bonus';
 }
 
-// Quand il n'y a plus rien à prendre (leçon des « Limit Break » de Vampire
-// Survivors) : des améliorations qu'on peut reprendre à l'infini.
-const EXTRAS = [{ type: 'extra', id: 'degats' }, { type: 'extra', id: 'pv' }, { type: 'extra', id: 'or' }];
+// Quand il n'y a plus rien à prendre (leçon de Vampire Survivors) : du soin
+// ou de l'or, plus aucune puissance. Le build est complet, les ennemis
+// continuent de grandir : c'est là que la partie se joue.
+const EXTRAS = [{ type: 'soin', id: 'soin' }, { type: 'extra', id: 'or' }];
 
 // Fixe la rareté de la carte et, pour une arme, ce que son niveau apporte.
 function preparer(etat, c, chance = 0, rareteMin = 0) {
@@ -171,8 +172,8 @@ export function appliquerChoix(etat, c) {
     j.bonus[c.id] = c.niveau;
     j.valeurs[c.id] = (j.valeurs[c.id] || 0) + (BONUS[c.id].sansRarete ? 1 : mult);
     if (c.id === 'vitalite') {
-      j.pvMax += Math.round(20 * mult);
-      j.pv += Math.round(20 * mult);
+      j.pvMax += Math.round(PV_VITALITE * mult);
+      j.pv += Math.round(PV_VITALITE * mult);
     }
     recalculerMod(j);
   } else if (c.type === 'legendaire') {
@@ -199,7 +200,7 @@ export function appliquerChoix(etat, c) {
 }
 
 export function gagnerOr(etat, valeur) {
-  const v = valeur * etat.joueur.mod.or;
+  const v = valeur * etat.joueur.mod.or * (etat.cauchemar ? CAUCHEMAR.or : 1);
   etat.or += v;
   etat.stats.or += v;
 }
@@ -236,7 +237,7 @@ export function passer(etat) {
   return true;
 }
 
-// Une arme de base au niveau 12 dont on possède le bonus de combo.
+// Une arme de base à son niveau max (niveauCombo) dont on possède le bonus de combo.
 export function comboPret(etat) {
   const j = etat.joueur;
   return j.armes.find((a) => {
@@ -260,15 +261,24 @@ function evoluer(etat) {
   return { type: 'combo', de, en: devient, bonus };
 }
 
-// Coffres « petit » (pots) et « normal » (élites). Un coffre ne contient que
-// des armes ou que des bonus, toujours déjà possédés ; celui d'une élite fait
-// d'abord évoluer une arme si un combo est prêt.
+// Coffres « petit » (pots), « normal » (élites) et « gardien ». Un coffre ne
+// contient que des armes ou que des bonus, toujours déjà possédés ; celui
+// d'un gardien fait d'abord évoluer une arme si un combo est prêt (comme les
+// coffres de boss de Vampire Survivors) : l'évolution devient un rendez-vous.
 export function ouvrirCoffre(etat, sorte = 'normal') {
   const j = etat.joueur;
-  const orBase = sorte === 'petit' ? 3 : 6;
+  // Coffre payant (déjà payé) : un objet, sans pièces
+  if (sorte === 'payant') {
+    const o = tirerObjet(etat, BUTIN_OBJETS.payant);
+    if (o) appliquerChoix(etat, o);
+    etat.evenements.push({ type: 'coffre' });
+    return { type: 'ameliorations', categorie: 'objet', obtenus: o ? [o] : [], or: 0 };
+  }
+  const elite = sorte === 'normal' || sorte === 'gardien';
+  const orBase = sorte === 'petit' ? 3 : sorte === 'gardien' ? 10 : 6;
   gagnerOr(etat, orBase);
   const or = Math.round(orBase * j.mod.or);
-  if (sorte === 'normal') {
+  if (sorte === 'gardien') {
     const combo = evoluer(etat);
     if (combo) return { ...combo, or };
   }
@@ -280,7 +290,7 @@ export function ouvrirCoffre(etat, sorte = 'normal') {
   const categorie = !a && !b ? 'extra' : !a ? 'bonus' : !b ? 'arme' : etat.hasard() < 0.58 ? 'arme' : 'bonus';
   let n = etat.hasard() < (sorte === 'petit' ? 0.15 : 0.25) + j.mod.chance ? 3 : 1;
   // Clé d'argent : une amélioration de plus, parfois, dans les coffres d'élite
-  if (sorte === 'normal' && etat.hasard() < 0.25 * (j.legendaires.cleArgent || 0)) n++;
+  if (elite && etat.hasard() < 0.25 * (j.legendaires.cleArgent || 0)) n++;
   const obtenus = [];
   for (let k = 0; k < n; k++) {
     const pool = categorie === 'extra' ? [] : possedes(categorie);
@@ -290,9 +300,9 @@ export function ouvrirCoffre(etat, sorte = 'normal') {
   }
   // Un objet en plus, dans chaque coffre (sauf un coffre d'élite avec la Boîte de
   // Pandore, qui propose son choix juste après).
-  const pandore = sorte === 'normal' && j.legendaires.pandore > 0;
+  const pandore = elite && j.legendaires.pandore > 0;
   if (!pandore) {
-    const o = tirerObjet(etat, BUTIN_OBJETS[sorte === 'normal' ? 'elite' : 'petit']);
+    const o = tirerObjet(etat, BUTIN_OBJETS[elite ? 'elite' : 'petit']);
     if (o) {
       appliquerChoix(etat, o);
       obtenus.push(o);

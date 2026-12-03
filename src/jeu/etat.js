@@ -74,7 +74,7 @@ export function creerEtat(graine) {
     evenements: [],
     prochainId: 1,
     niveauxEnAttente: 0,
-    coffresEnAttente: [], // 'petit' | 'normal' | 'legendaire'
+    coffresEnAttente: [], // 'petit' | 'normal' | 'gardien' | 'legendaire' | 'payant'
     sanctuairesEnAttente: [], // rareté minimale de chaque sanctuaire chargé
     zone: null, // ailleurs que dans le monde de la partie : la clairière du marchand (src/jeu/marchand.js)
     teleportEnAttente: null, // 'clairiere' | 'monde' : un portail emporte le joueur (marchand.js, voyager)

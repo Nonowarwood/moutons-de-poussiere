@@ -4,11 +4,11 @@ import { RARETES } from './raretes.js';
 // Les armes : uniquement la mécanique. Noms, couleurs et icônes sont dans
 // l'univers (src/univers/), pour pouvoir changer de thème sans toucher ici.
 //
-// Une arme monte jusqu'au niveau 40 (leçon de Megabonk) : chaque niveau tire
-// au sort une amélioration parmi `gains` (2 en Épique et Légendaire), plus
-// forte selon la rareté. À partir du niveau 12, si l'on possède le bonus de
-// son combo, un coffre d'élite ou légendaire la transforme en sa version
-// évoluée, qui garde son niveau et ses améliorations.
+// Une arme monte jusqu'au niveau 10 (NIVEAU_MAX) : chaque niveau tire au
+// sort une amélioration parmi `gains` (2 en Épique et Légendaire), plus forte
+// selon la rareté. Au niveau max, si l'on possède le bonus de son combo, le
+// coffre d'un gardien (ou un coffre légendaire) la transforme en sa version
+// évoluée, qui garde ses améliorations (leçon de Vampire Survivors).
 
 const TAU = Math.PI * 2;
 
@@ -312,9 +312,9 @@ export function statsArme(a) {
   return s;
 }
 
-// Les premiers niveaux comptent beaucoup, les derniers un peu moins
-// (×1,3 au niveau 1, ×1 au niveau 10, ×0,57 au niveau 40).
-export const attenuation = (niveau) => 4 / (3 + niveau / 10);
+// Les premiers niveaux comptent un peu plus que les derniers (×1,9 au
+// niveau 1, ×1,5 au niveau 10) : 10 niveaux au plus, chacun pèse lourd.
+export const attenuation = (niveau) => (1.5 * 4) / (3 + niveau / 10);
 
 // Tire les gains d'un niveau d'arme : 1 gain (2 en Épique et Légendaire).
 export function tirerGains(etat, id, rarete, gainsActuels, niveau = 1) {

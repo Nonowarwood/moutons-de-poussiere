@@ -1,4 +1,4 @@
-import { DUREE_PARTIE, MAX_ENNEMIS, PORTAIL, rayonApparition, rayonRecyclage } from './regles.js';
+import { CAUCHEMAR, DIFFICULTE, DUREE_PARTIE, MAX_ENNEMIS, PORTAIL, forceChefs, pouls, pvEnnemis, rayonApparition, rayonRecyclage } from './regles.js';
 import { blesserJoueur, ennemisProches, tuer } from './combat.js';
 import { sortirDesObstacles } from './monde.js';
 
@@ -126,7 +126,10 @@ export function creerEnnemi(etat, type, x, y, opt = {}) {
   const min = etat.temps / 60;
   const elite = !!opt.elite;
   const r = rage(min);
-  const pv = (def.chef ? PV_CHEF[type](min) : def.pv * facteurPV(min) * (elite ? 12 : 1)) * 1.15 ** r;
+  // Chefs et élites : plus solides si le joueur est en avance sur le niveau attendu
+  const chef = def.chef || elite ? forceChefs(etat.joueur.niveau, min) : 1;
+  const cauchemar = etat.cauchemar ? CAUCHEMAR : null;
+  const pv = (def.chef ? PV_CHEF[type](min) : def.pv * facteurPV(min) * (elite ? 12 : 1)) * 1.15 ** r * pvEnnemis(etat.temps) * chef * (cauchemar?.pv ?? 1);
   const e = {
     id: etat.prochainId++,
     type,
@@ -137,7 +140,7 @@ export function creerEnnemi(etat, type, x, y, opt = {}) {
     r: def.r * (elite ? 1.6 : 1),
     pv,
     pvMax: pv,
-    vitesse: def.vitesse * (elite ? 0.9 : 1) * (1 + 0.006 * min + 0.03 * r) * (1 + 0.04 * etat.joueur.mod.malediction) * etat.hasard.entre(0.92, 1.08),
+    vitesse: def.vitesse * (elite ? 0.9 : 1) * (1 + 0.006 * min + 0.03 * r) * (1 + 0.04 * etat.joueur.mod.malediction) * (cauchemar?.vitesse ?? 1) * etat.hasard.entre(0.92, 1.08),
     dps: def.dps * (1 + 0.07 * min) * 1.12 ** r * (elite ? 1.6 : 1),
     // Plus tard dans la partie, chaque ennemi rapporte un peu plus d'expérience.
     xp: (elite ? 20 : def.xp) * (1 + 0.05 * min),
@@ -301,14 +304,16 @@ export function directeur(etat, dt) {
   majRuees(etat, dt);
   if (etat.sansFin) evenementsSansFin(etat);
   const phase = PHASES.find((p) => t < p.a);
-  // Malédiction : plus d'ennemis à l'écran.
-  const manque = Math.round(phase.cible * (1 + 0.08 * etat.joueur.mod.malediction)) - etat.ennemis.length;
+  // Malédiction et Cauchemar : plus d'ennemis à l'écran ; le pouls fait
+  // respirer les vagues (regles.js).
+  const nombre = DIFFICULTE.nombre * (etat.cauchemar ? CAUCHEMAR.nombre : 1) * (1 + 0.08 * etat.joueur.mod.malediction);
+  const manque = Math.round(phase.cible * nombre * pouls(t)) - etat.ennemis.length;
   if (manque <= 0) {
     d.budget = 0;
     return;
   }
   // Débit plafonné : un joueur très fort ne fait pas pleuvoir les ennemis (ni l'expérience).
-  const debitMax = (6 + 2.2 * (t / 60)) * (1 + 0.08 * etat.joueur.mod.malediction);
+  const debitMax = (6 + 2.2 * (t / 60)) * nombre * Math.max(1, pouls(t));
   d.budget += Math.min(debitMax, 1.5 + manque * 1.2) * dt;
   while (d.budget >= 1 && etat.ennemis.length < MAX_ENNEMIS) {
     d.budget -= 1;

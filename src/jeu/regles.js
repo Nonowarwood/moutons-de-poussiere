@@ -23,12 +23,44 @@ export const MAX_BONUS = 5;
 // Objets : le Pacte d'os (maudit) donne une arme de plus, le Cœur de rubis un bonus de plus.
 export const maxArmes = (j) => MAX_ARMES + (j.bonus.emplacement ? 1 : 0) + (j.legendaires?.pacte ? 1 : 0);
 export const maxBonus = (j) => MAX_BONUS + (j?.legendaires?.coeurRubis ? 1 : 0);
-export const NIVEAU_MAX = 40; // armes et bonus
-export const NIVEAU_COMBO = 12; // niveau d'arme requis pour un combo
-export const niveauCombo = (j) => (j?.legendaires?.grimoire ? 8 : NIVEAU_COMBO); // le Grimoire interdit l'avance
+// Niveaux max (leçon de Vampire Survivors) : le build est complet vers 20 min,
+// après quoi monter de niveau ne donne plus que du soin ou de l'or, pendant
+// que les ennemis, eux, continuent de grandir.
+export const NIVEAU_MAX = 10; // armes
+export const NIVEAU_MAX_BONUS = 8; // bonus passifs
+export const NIVEAU_COMBO = NIVEAU_MAX; // un combo demande l'arme à son niveau max
+export const niveauCombo = (j) => (j?.legendaires?.grimoire ? 7 : NIVEAU_COMBO); // le Grimoire autorise l'avance
 export const FLASH_COUP = 0.12; // durée du flash blanc d'un ennemi touché (le rendu en fait un « hit flash »)
 export const DUREE_PARTIE = 1800; // le boss arrive à 30:00, puis mode sans fin
 export const MAX_ENNEMIS = 700;
+// Difficulté : la pression des ennemis, réglée en un seul endroit.
+//   degats, degatsParMinute : tout ce que le joueur encaisse (contact, tirs,
+//     coups des gardiens et du boss), en plus de la montée propre à chaque
+//     ennemi (ennemis.js) ;
+//   pv, pvParMinute, pvTardif : PV de tous les ennemis, chefs compris ;
+//   nombre : ennemis maintenus en jeu, et leur débit d'arrivée.
+//   chefs : PV des gardiens, du boss et des élites selon le niveau du joueur
+//     comparé au niveau attendu à cette minute (leçon des « PV × niveau » de
+//     Vampire Survivors) : un joueur en avance trouve des chefs plus solides.
+// Les dégâts ne montent plus d'eux-mêmes avec les minutes (au-delà de la
+// montée propre à chaque ennemi) : la pression vient du nombre, des vagues
+// et du peu de soins.
+export const DIFFICULTE = { degats: 1.3, degatsParMinute: 0, pv: 1.15, pvParMinute: 0.06, pvTardif: 0.005, nombre: 1.3, chefs: { min: 0.8, max: 2.5 } };
+export const degatsEnnemis = (temps) => DIFFICULTE.degats * (1 + (DIFFICULTE.degatsParMinute * temps) / 60);
+// pvTardif : passé 15 min, quand le build du joueur se complète, les PV montent
+// de plus en plus vite (× (minutes au-delà de 15)²).
+export const pvEnnemis = (temps) => DIFFICULTE.pv * (1 + (DIFFICULTE.pvParMinute * temps) / 60 + DIFFICULTE.pvTardif * Math.max(0, temps / 60 - 15) ** 2);
+// Niveau du joueur attendu à une minute donnée (mesuré au simulateur)
+export const niveauAttendu = (min) => 4 + 3.5 * min;
+export const forceChefs = (niveau, min) => Math.min(DIFFICULTE.chefs.max, Math.max(DIFFICULTE.chefs.min, niveau / niveauAttendu(min)));
+// Vagues irrégulières (leçon des vagues de Vampire Survivors) : sur chaque
+// bloc de 5 minutes, le nombre d'ennemis visé respire. Peu d'ennemis quand le
+// gardien arrive (minute 0 du bloc), un pic juste avant le suivant.
+export const POULS = [0.6, 1, 1.25, 0.85, 1.5];
+export const pouls = (temps) => (temps < 180 ? 1 : POULS[Math.floor(temps / 60) % 5]);
+// Mode Cauchemar : débloqué en battant le boss une première fois. Tout est
+// plus dur, et l'or rapporte plus.
+export const CAUCHEMAR = { pv: 1.6, nombre: 1.25, vitesse: 1.12, degats: 1.3, or: 1.5 };
 export const MAX_GEMMES = 320;
 
 // Objets légendaires : rares. Chaque coffre a environ 2 % de chances d'être
@@ -47,13 +79,13 @@ export const CHANCE_COFFRE_LEGENDAIRE_DEFI = 0.1;
 // Coffres payants (leçon de Risk of Rain et de Megabonk) : posés sur la carte
 // (monde.js, `chance` par bloc de 700 px, pas trop près du départ), on les
 // ouvre en marchant dessus si on a l'or ; chacun donne un objet
-// (ameliorations.js, ouvrirCoffrePayant). Le prix monte avec le temps :
+// (ameliorations.js, payerCoffrePayant). Le prix monte avec le temps :
 // 8 pièces au départ, 16 à 15:00, 24 à 30:00.
-export const COFFRE_PAYANT = { chance: 0.5, distanceMin: 450 };
+export const COFFRE_PAYANT = { chance: 0.2, distanceMin: 450 };
 export const prixCoffrePayant = (temps) => Math.round(8 * (1 + temps / 900));
 
 export const BUTIN_RARE = {
-  coeur: { chance: 0.003, delai: 30, maxSol: 2 },
+  coeur: { chance: 0.002, delai: 40, maxSol: 2 },
   aimant: { chance: 0.0012, delai: 90, maxSol: 1 },
   bombe: { chance: 0.001, delai: 45, maxSol: 1 },
   sablier: { chance: 0.0008, delai: 120, maxSol: 1 },

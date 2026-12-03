@@ -177,6 +177,7 @@ export function creerHud() {
     auraVie.maj(etat);
     ecrire('niveau', dom.niveau, String(j.niveau), texte);
     ecrire('chrono', dom.chrono, chrono(etat.temps), texte);
+    dom.chrono.classList.toggle('cauchemar', !!etat.cauchemar); // mode Cauchemar : le chrono en rouge
     ecrire('or', dom.or, compact(etat.or), texte);
     ecrire('battus', dom.battus, compact(etat.stats.battus), texte);
     const sig = j.armes.map((a) => a.id + a.niveau).join() + '|' + Object.entries(j.bonus).join() + '|' + Object.entries(j.legendaires).join() + '|' + j.objets.map((o) => o.id + o.charges).join() + '|' + j.boosts.map((b) => b.id + Math.ceil(b.fin - etat.temps)).join();
@@ -449,19 +450,6 @@ export function creerHud() {
     setTimeout(() => d.remove(), 2700);
   }
 
-  // Objet reçu d'un coffre payant : son icône et son nom, à la couleur de sa rareté
-  function annoncerObjet(id) {
-    const u = U.legendaires[id];
-    if (!u) return;
-    const r = U.raretes[rareteObjet(id)];
-    const d = document.createElement('div');
-    d.className = 'annonce objet-obtenu';
-    d.style.setProperty('--r', r.couleur);
-    d.innerHTML = `${ico(u)}<span>${u.nom}</span>`;
-    dom.annonces.append(d);
-    setTimeout(() => d.remove(), 2700);
-  }
-
   function annoncerQuete(id) {
     const qd = QUETES.find((x) => x.id === id);
     if (!qd) return;
@@ -483,7 +471,6 @@ export function creerHud() {
     },
     majHud,
     annoncer,
-    annoncerObjet,
     annoncerQuete,
     // Ligne du bas (images par seconde, mesures du mode debug) ; vide = cachée
     majBas(t) {

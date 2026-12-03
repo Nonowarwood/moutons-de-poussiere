@@ -82,7 +82,7 @@ export const LEGENDAIRES = {
 
   // ---------- Épiques : orientent une partie, 3 au plus ----------
   masques: { rarete: E, max: 3, effet: (n) => `Toutes les 15 s : Comédie (+${pct(0.3 * (1 + 0.5 * (n - 1)))} vitesse, +${pct(0.2 * (1 + 0.5 * (n - 1)))} cadence) puis Tragédie (+${pct(0.4 * (1 + 0.5 * (n - 1)))} dégâts, 20 % de dégâts reçus en plus)` },
-  grimoire: { rarete: E, max: 1, effet: () => 'Les combos se débloquent au niveau 8 au lieu de 12' },
+  grimoire: { rarete: E, max: 1, effet: () => 'Les combos se débloquent au niveau 7 au lieu du niveau max (10)' },
   flechesFuyard: { rarete: E, max: 3, effet: (n) => `Chaque dash lâche ${5 + 3 * (n - 1)} pointes de flèche vers l’arrière` },
   prisme: { rarete: E, max: 3, effet: (n) => `Au premier ennemi touché, un tir se divise en ${n + 1} éclats (50 % des dégâts)` },
   comete: { rarete: E, max: 3, effet: (n) => `Toutes les ${8 - 2 * (n - 1)} s, une comète s’écrase sur l’ennemi le plus résistant` },

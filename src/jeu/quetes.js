@@ -3,6 +3,7 @@
 // un objet légendaire, ou rapporte de l'or. Visé : la moitié en 3 à 4 heures
 // de jeu, tout en une dizaine d'heures.
 import { LEGENDAIRES_DEPART } from './legendaires.js';
+import { NIVEAU_MAX } from './regles.js';
 
 // Ce qui est disponible dès la première partie.
 export const DEPART = [
@@ -39,7 +40,7 @@ export const QUETES = [
   { id: 'battus75k', texte: () => 'Battre 150 000 ennemis (au total)', cible: 150000, mesure: somme('battus'), recompense: { type: 'legendaire', id: 'chaine' } },
   { id: 'parties10', texte: () => 'Jouer 10 parties', cible: 10, mesure: parties, recompense: { type: 'bonus', id: 'malediction' } },
   { id: 'tenir20', texte: () => 'Tenir 20 minutes', cible: 1200, mesure: temps, format: 'temps', recompense: { type: 'legendaire', id: 'vampire' } },
-  { id: 'arme25', texte: () => 'Monter une arme au niveau 32', cible: 32, mesure: record('meilleureArme', 'armeMax'), recompense: { type: 'legendaire', id: 'trefle' } },
+  { id: 'arme25', texte: () => `Monter une arme au niveau max (${NIVEAU_MAX})`, cible: NIVEAU_MAX, mesure: record('meilleureArme', 'armeMax'), recompense: { type: 'legendaire', id: 'trefle' } },
   { id: 'boss1', texte: (U) => `Battre ${U.ennemis.boss.nom}`, cible: 1, mesure: somme('boss'), recompense: { type: 'legendaire', id: 'pendule' } },
   { id: 'combos3', texte: () => 'Réussir 4 combos différents (au total)', cible: 4, mesure: combos, recompense: { type: 'or', valeur: 1500 } },
   { id: 'sanct120', texte: () => 'Charger 250 sanctuaires (au total)', cible: 250, mesure: somme('sanctuaires'), recompense: { type: 'or', valeur: 2000 } },

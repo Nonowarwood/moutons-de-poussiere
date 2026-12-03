@@ -272,7 +272,8 @@ function titre() {
   etat = null;
   ui.afficherTitre({
     actions: {
-      jouer: CHOIX_HEROS ? choisirHeros : lancer,
+      jouer: CHOIX_HEROS ? choisirHeros : () => lancer({ cauchemar: false }),
+      ...(cauchemarDebloque() ? { cauchemar: () => lancer({ cauchemar: true }) } : {}),
       boutique: () => boutique(titre),
       quetes: () => quetes(titre),
       collection: () => ui.afficherCollection(sauvegarde, titre),
@@ -317,7 +318,13 @@ function choisirHeros() {
   });
 }
 
-function lancer() {
+// Mode Cauchemar (regles.js, CAUCHEMAR) : proposé au titre une fois le boss
+// battu ; « Rejouer » relance dans le même mode.
+const cauchemarDebloque = () => (sauvegarde.totaux?.boss || 0) > 0;
+let enCauchemar = false;
+
+function lancer(opts = {}) {
+  if (opts.cauchemar !== undefined) enCauchemar = opts.cauchemar && cauchemarDebloque();
   finAgonie();
   terminerPartie();
   etat = nouvellePartie({
@@ -326,6 +333,7 @@ function lancer() {
     quetesFaites: sauvegarde.quetes,
     totaux: sauvegarde.totaux,
     personnage: heros(),
+    cauchemar: enCauchemar,
   });
   // Où est la terre battue (le décor y pousse moins) : tuile du sol sous (x, y).
   if (solMonde) etat.monde.terre = (x, y) => solMonde.terreBrute(Math.floor(x / (UNIVERS.pixel ?? 1) / UNIVERS.sol.taille), Math.floor(y / (UNIVERS.pixel ?? 1) / UNIVERS.sol.taille));
@@ -341,7 +349,6 @@ function vider() {
   son.evenements(etat.evenements);
   for (const ev of etat.evenements) {
     if (ev.type === 'annonce') ui.annoncer(ev.cle, ev.fort);
-    else if (ev.type === 'objetObtenu') ui.annoncerObjet(ev.id);
     else if (ev.type === 'poker') ui.mainJouee(ev);
     else if (ev.type === 'quete') quetesReussie(ev.id);
   }

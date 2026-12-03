@@ -121,7 +121,7 @@ export function creerCollection({ ecrans }) {
         fiche: (id, connu) => {
           const cb = ARMES[id].combo;
           return `<p>${ARMES[id].desc}</p>
-            ${cb ? `<p class="fiche-combo">${ui('losange-or', 'mini')} Combo : au niveau ${NIVEAU_COMBO}, avec ${pastille(U.bonus[cb.bonus], 'petite')} ${U.bonus[cb.bonus].nom}, devient ${pastille(U.armes[cb.devient], 'petite')} ${U.armes[cb.devient].nom}.</p>` : ''}
+            ${cb ? `<p class="fiche-combo">${ui('losange-or', 'mini')} Combo : au niveau ${NIVEAU_COMBO} (max), avec ${pastille(U.bonus[cb.bonus], 'petite')} ${U.bonus[cb.bonus].nom}, devient ${pastille(U.armes[cb.devient], 'petite')} ${U.armes[cb.devient].nom}.</p>` : ''}
             <p class="fiche-etat">${connu ? (DEPART.includes(id) ? 'Disponible dès le départ.' : 'Débloquée.') : verrou(id)}</p>`;
         },
       },
@@ -135,7 +135,7 @@ export function creerCollection({ ecrans }) {
           const de = ARMES[id].de;
           const bonus = ARMES[de].combo.bonus;
           return `<p>${ARMES[id].desc}</p>
-            <p class="fiche-combo">${ui('losange-or', 'mini')} Recette : ${pastille(U.armes[de], 'petite')} ${U.armes[de].nom} au niveau ${NIVEAU_COMBO} + ${pastille(U.bonus[bonus], 'petite')} ${U.bonus[bonus].nom}, puis un coffre d’élite ou légendaire.</p>
+            <p class="fiche-combo">${ui('losange-or', 'mini')} Recette : ${pastille(U.armes[de], 'petite')} ${U.armes[de].nom} au niveau ${NIVEAU_COMBO} (max) + ${pastille(U.bonus[bonus], 'petite')} ${U.bonus[bonus].nom}, puis le coffre d’un gardien ou un coffre légendaire.</p>
             <p class="fiche-etat">${connu ? 'Combo déjà réussi.' : 'Pas encore réussi.'}</p>`;
         },
       },

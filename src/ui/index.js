@@ -26,7 +26,6 @@ export function creerInterface({ son }) {
     majBas: hud.majBas,
     annoncer: hud.annoncer,
     mainJouee: hud.mainJouee,
-    annoncerObjet: hud.annoncerObjet,
     annoncerQuete: hud.annoncerQuete,
     ...creerTirages(contexte),
     ...creerMarchand(contexte),
