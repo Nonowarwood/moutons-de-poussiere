@@ -10,7 +10,7 @@ import { ARMES } from '../src/jeu/armes.js';
 import { BOUTIQUE, prix } from '../src/jeu/boutique.js';
 import { acheterAuMarchand, quitterClairiere, voyager } from '../src/jeu/marchand.js';
 import { DEPART, QUETES, cumuler, debloquesDepuis, mesurePartie } from '../src/jeu/quetes.js';
-import { prixCoffrePayant } from '../src/jeu/regles.js';
+import { prixCoffrePayant, NIVEAU_MAX, NIVEAU_MAX_BONUS, maxArmes, maxBonus } from '../src/jeu/regles.js';
 
 const args = process.argv.slice(2);
 const SANS_TIRET = args.includes('--sans-tiret');
@@ -18,6 +18,7 @@ const HUMAIN = args.includes('--humain');
 const CAMPAGNE = args.includes('--campagne');
 const DEBUT = args.includes('--debut');
 const CAUCHEMAR = args.includes('--cauchemar'); // mode Cauchemar (regles.js)
+const INVINCIBLE = args.includes('--invincible'); // pour mesurer la progression seule
 const n = Number(args.find((a) => /^\d+$/.test(a)) || 3);
 // --seul=K : ne joue que la partie K (même graine que dans la série)
 const SEUL = Number(args.find((a) => a.startsWith('--seul='))?.slice(7) || 0);
@@ -124,6 +125,7 @@ const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Mat
 
 function partie(graine, { immobile = false, debloques = null, meta = {}, quetesFaites = [], totaux = {}, limite = LIMITE * 60 } = {}) {
   const etat = nouvellePartie({ graine, debloques, meta, quetesFaites, totaux, cauchemar: CAUCHEMAR });
+  if (INVINCIBLE && !immobile) etat.joueur.invincible = true;
   const dt = 1 / 60;
   let rapport = 300;
   const lignes = [];
@@ -131,16 +133,23 @@ function partie(graine, { immobile = false, debloques = null, meta = {}, quetesF
   let v = { x: 0, y: 0 };
   let prochaine = 0;
   let pire = 0;
+  const jalons = {}; // moments où les armes, puis les bonus, sont tous au max
   // Objets obtenus, en exemplaires, selon d'où ils viennent (pour l'équilibrage)
   const nObjets = () => Object.values(etat.joueur.legendaires).reduce((a, b) => a + b, 0);
   const sources = {};
+  const niveauxTotaux = () => etat.joueur.armes.reduce((s, a) => s + a.niveau, 0) + Object.values(etat.joueur.bonus).reduce((s, x) => s + x, 0);
+  const montees = {}; // niveaux d'armes et de bonus gagnés, par source
   const compter = (src, f) => {
     const avant = nObjets();
+    const nAvant = niveauxTotaux();
     f();
     const d = nObjets() - avant;
     if (d > 0) sources[src] = (sources[src] || 0) + d;
+    const m = niveauxTotaux() - nAvant;
+    if (m > 0) montees[src.replace('coffre ', '')] = (montees[src.replace('coffre ', '')] || 0) + m;
   };
   etat.sourcesObjets = sources;
+  etat.montees = montees;
   while (etat.temps < limite) {
     if (etat.fin === 'victoire') continuerSansFin(etat);
     if (etat.fin) break;
@@ -186,6 +195,15 @@ function partie(graine, { immobile = false, debloques = null, meta = {}, quetesF
       etat.niveauxEnAttente--;
       compter('niveau', () => appliquerChoix(etat, meilleur(etat, proposerChoix(etat))));
     }
+    {
+      const j = etat.joueur;
+      if (!jalons.armes && j.armes.length >= maxArmes(j) && j.armes.every((a) => a.niveau >= NIVEAU_MAX || ARMES[a.id].evolution)) jalons.armes = etat.temps;
+      const b = Object.entries(j.bonus).filter(([k]) => k !== 'malediction' && k !== 'multiplicite' && k !== 'emplacement');
+      if (!jalons.bonus && b.length >= maxBonus(j) && b.every(([, x]) => x >= NIVEAU_MAX_BONUS)) jalons.bonus = etat.temps;
+      etat.jalons = jalons;
+      if (etat.niveau10 === undefined && etat.temps >= 600) etat.niveau10 = j.niveau;
+      if (etat.niveau18 === undefined && etat.temps >= 1080) etat.niveau18 = j.niveau;
+    }
     if (etat.temps >= rapport) {
       const j = etat.joueur;
       lignes.push(
@@ -204,7 +222,7 @@ function resume(etat, pvMin, pire) {
   const leg = etat.stats.chronologie.filter((c) => c.type === 'legendaire').map((c) => c.id).join(', ') || 'aucun';
   const nb = Object.values(etat.joueur.legendaires).reduce((a, b) => a + b, 0);
   const srcs = Object.entries(etat.sourcesObjets || {}).map(([k, x]) => `${k} ${x}`).join(', ');
-  return `${etat.fin === 'mort' ? 'mort' : 'en vie'} à ${mmss(etat.temps)}, niveau ${etat.joueur.niveau}, ${etat.stats.battus} battus, ${Math.round(etat.or)} pièces (${Math.round(etat.stats.or)} gagnées), ${etat.stats.sanctuaires} sanctuaires, PV au plus bas ${Math.round(pvMin * 100)} %, pas le plus lent ${pire.toFixed(1)} ms\n    dégâts : ${parts}\n    combos : ${combos} · objets : ${leg}
+  return `${etat.fin === 'mort' ? 'mort' : 'en vie'} à ${mmss(etat.temps)}, niveau ${etat.joueur.niveau}, ${etat.stats.battus} battus, ${Math.round(etat.or)} pièces (${Math.round(etat.stats.or)} gagnées), ${etat.stats.sanctuaires} sanctuaires, PV au plus bas ${Math.round(pvMin * 100)} %, pas le plus lent ${pire.toFixed(1)} ms\n    armes au max ${etat.jalons?.armes ? mmss(etat.jalons.armes) : '—'}, bonus au max ${etat.jalons?.bonus ? mmss(etat.jalons.bonus) : '—'}, niveau à 10:00 ${etat.niveau10 ?? '—'}, à 18:00 ${etat.niveau18 ?? '—'} · montées : ${Object.entries(etat.montees || {}).map(([k, x]) => `${k} ${x}`).join(', ')}\n    dégâts : ${parts}\n    combos : ${combos} · objets : ${leg}
     objets : ${nb} exemplaires (${srcs || 'aucun'})`;
 }
 

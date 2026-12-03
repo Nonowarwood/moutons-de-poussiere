@@ -288,7 +288,7 @@ export function ouvrirCoffre(etat, sorte = 'normal') {
   const a = possedes('arme').length;
   const b = possedes('bonus').length;
   const categorie = !a && !b ? 'extra' : !a ? 'bonus' : !b ? 'arme' : etat.hasard() < 0.58 ? 'arme' : 'bonus';
-  let n = etat.hasard() < (sorte === 'petit' ? 0.15 : 0.25) + j.mod.chance ? 3 : 1;
+  let n = etat.hasard() < (sorte === 'petit' ? 0.08 : 0.15) + j.mod.chance / 2 ? 3 : 1;
   // Clé d'argent : une amélioration de plus, parfois, dans les coffres d'élite
   if (elite && etat.hasard() < 0.25 * (j.legendaires.cleArgent || 0)) n++;
   const obtenus = [];

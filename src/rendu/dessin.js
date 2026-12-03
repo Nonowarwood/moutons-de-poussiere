@@ -684,7 +684,9 @@ export function creerRendu(canvas) {
       switch (ev.type) {
         case 'degat':
           if (!options.nombres) break;
-          if (r.nombres.length < 90 || ev.fatal) r.nombres.push({ x: ev.x + alea(-6, 6), y: ev.y, texte: String(Math.round(ev.valeur)), style: ev.fatal ? 'fatal' : ev.crit ? 'crit' : 'normal', vie: ev.fatal ? 0.9 : 0.55, vieMax: ev.fatal ? 0.9 : 0.55 });
+          // 40 chiffres à la fois au plus (60 pour les critiques) : au-delà, ils
+          // s'empilaient en colonnes illisibles par-dessus l'action.
+          if (r.nombres.length < (ev.crit ? 60 : 40) || ev.fatal) r.nombres.push({ x: ev.x + alea(-6, 6), y: ev.y, texte: String(Math.round(ev.valeur)), style: ev.fatal ? 'fatal' : ev.crit ? 'crit' : 'normal', vie: ev.fatal ? 0.9 : 0.55, vieMax: ev.fatal ? 0.9 : 0.55 });
           break;
         case 'mort': {
           const c = U.ennemis[ev.ennemi].couleur;
@@ -1093,6 +1095,7 @@ export function creerRendu(canvas) {
   const postActif = () => !!P && options.effets && !postCoupe && lumiere.pret && lumiere.post();
   const ciel = { ambiante: [1, 1, 1], gris: 0, nuit: 0, fond: [0, 0, 0], teinte: 0, halo: 0, flash: 0, origine: [0, 0], temps: 0, brume: 0, brumeCoul: [1, 1, 1], brumeEch: 100, brumeVit: [0, 0], nuages: 0, nuagesEch: 500, nuagesVit: [0, 0], ombres: 0, teinteOmbre: [1, 1, 1] };
 
+  const FLASH_ECLAIR = new Set(['eclair', 'orage', 'joker', 'comete', 'rayonCeleste']);
   // Renvoie true si la passe WebGL a eu lieu (elle rend aussi les ombres) ;
   // sinon, les ombres restent à résoudre (voir dessiner).
   function eclairer(etat, visible, avecOmbres) {
@@ -1123,14 +1126,19 @@ export function creerRendu(canvas) {
       n++;
     };
     let flash = 0;
+    let arcs = 0;
     const j = etat.joueur;
     if (allume) {
     ajouter(j.x, j.y - 8, L.joueur.rayon, L.joueur.couleur, L.joueur.force);
     for (const f of etat.effets) {
       const k = f.vie / f.vieMax;
       if (f.type === 'eclair') {
-        flash = Math.max(flash, L.eclair.flash * k);
-        for (const p of f.points) ajouter(p.x, p.y, L.eclair.rayon, L.eclair.couleur, L.eclair.force * k);
+        // Le flash de tout l'écran : armes de foudre et gros effets rares seulement.
+        // Les arcs de l'Arc électrique, du Diamant et de la famille Foudre partent à
+        // chaque coup ou presque : l'écran clignotait sans arrêt. Et 8 arcs
+        // éclairés à la fois au plus.
+        if (FLASH_ECLAIR.has(f.source)) flash = Math.max(flash, L.eclair.flash * k);
+        if (arcs++ < 8) for (const p of f.points) ajouter(p.x, p.y, L.eclair.rayon, L.eclair.couleur, L.eclair.force * k);
       } else if (f.type === 'explosion') {
         ajouter(f.x, f.y, f.r * L.explosion.echelle, L.explosion.couleur, L.explosion.force * k);
       }
@@ -1160,9 +1168,14 @@ export function creerRendu(canvas) {
       else if (o.type === 'coffreLegendaire') ajouter(o.x, o.y, L.coffre.rayon, couleur01(U.objets.coffreLegendaire), L.coffre.force);
     }
     // Chaque coup qui porte jette un petit éclat de lumière (sinon, la nuit, le flash blanc virerait au gris)
-    for (const c of r.cadavres) if (c.t < FC.mort) ajouter(c.x, c.y, 26 * FC.lumiere.echelle, [1, 1, 1], FC.lumiere.force);
-    for (const c of r.eclats) ajouter(c.x, c.y, c.r * FC.lumiere.echelle * 1.5, [1, 1, 1], FC.lumiere.force);
-    for (const e of etat.ennemis) if (e.flash > FLASH_COUP - FC.plein) ajouter(e.x, e.y, e.r * FC.lumiere.echelle, [1, 1, 1], FC.lumiere.force);
+    // Lueurs blanches des coups et des morts : une dizaine à la fois au plus. Une
+    // aura qui touche 40 ennemis en faisait une grosse tache blanche qui cachait
+    // le personnage (elles s'additionnent).
+    let blancs = 0;
+    const blanc = (x, y, rayon) => blancs++ < FC.lumiere.max && ajouter(x, y, rayon, [1, 1, 1], FC.lumiere.force);
+    for (const c of r.cadavres) if (c.t < FC.mort) blanc(c.x, c.y, 26 * FC.lumiere.echelle);
+    for (const c of r.eclats) blanc(c.x, c.y, c.r * FC.lumiere.echelle * 1.5);
+    for (const e of etat.ennemis) if (e.flash > FLASH_COUP - FC.plein) blanc(e.x, e.y, e.r * FC.lumiere.echelle);
     if (L.lucioles) for (const l of r.lucioles) ajouter(l.x, l.y, L.lucioles.rayon, L.lucioles.lumiere, L.lucioles.force * l.b);
     const brille = (id) => !L.emetteurs || L.emetteurs.includes(id);
     for (const a of j.armes) if (!a.bloque && brille(a.id)) for (const p of a.positions) ajouter(p.x, p.y, L.orbe.rayon, couleur01(couleurSource(a.id)), L.orbe.force);
@@ -2127,18 +2140,25 @@ export function creerRendu(canvas) {
     if (!r.explosions.length) return;
     pixels();
     let w = 0;
+    let grandes = 0;
     for (const x of r.explosions) {
-      const u = x.r >= U.effets.explosionGrande.des ? U.effets.explosionGrande : U.effets.explosion;
+      const grande = x.r >= U.effets.explosionGrande.des;
+      const u = grande ? U.effets.explosionGrande : U.effets.explosion;
       x.t += dt;
       const n = Math.floor(x.t * u.fps);
       if (n >= u.images) continue;
       r.explosions[w++] = x;
       const img = image(u.planche);
       if (!img || !visible(x.x, x.y, x.r * 2)) continue;
+      // Les grandes (fumée comprise, ~4,5 fois leur rayon) : 6 à la fois au plus,
+      // un peu transparentes, pour qu'on voie encore ce qu'il y a derrière.
+      if (grande && ++grandes > 6) continue;
       const k = (2 * x.r * r.z) / u.largeur;
       const s = Math.round(u.case * k);
+      ctx.globalAlpha = grande ? 0.7 : 0.85;
       ctx.drawImage(img, n * u.case, 0, u.case, u.case, X(x.x) - s / 2, Y(x.y) - s / 2, s, s);
     }
+    ctx.globalAlpha = 1;
     r.explosions.length = w;
   }
 

@@ -517,7 +517,7 @@ function majCassables(etat) {
 // Sanctuaires (leçon de Megabonk) : un cercle à charger en restant dedans.
 // « charge » : un tirage d'amélioration ; « dore » : au moins Épique ;
 // « defi » : deux élites arrivent d'un coup, chacune avec un coffre légendaire.
-const PERIODE = 50;
+const PERIODE = 80; // (50 avant le 3 déc. 2026 : chaque sanctuaire est une amélioration, le build se complétait trop tôt)
 const CYCLE = ['charge', 'charge', 'dore', 'charge', 'defi'];
 const DUREE_CHARGE = { charge: 2.5, dore: 3.5, defi: 1.5 };
 const RAYON = { charge: 76, dore: 70, defi: 62 };

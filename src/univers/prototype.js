@@ -67,7 +67,7 @@ export const UNIVERS = {
   // largeur, hauteur). À la mort : le cadavre démarre en blanc (`mort` s) ; les
   // slimes, sans cadavre, éclatent en une tache blanche qui gonfle.
   // Le joueur : blanc pendant `joueur` secondes, puis sa teinte de blessure.
-  flashCoup: { couleur: '#ffffff', plein: 0.07, reste: 0.5, ecrase: [1.16, 0.86], mort: 0.08, eclat: 0.12, joueur: 0.07, lumiere: { echelle: 2.4, force: 0.9 } },
+  flashCoup: { couleur: '#ffffff', plein: 0.07, reste: 0.5, ecrase: [1.16, 0.86], mort: 0.08, eclat: 0.12, joueur: 0.07, lumiere: { echelle: 2.4, force: 0.6, max: 10 } },
 
   // Enchantement du chevalier : plus il tue d'ennemis dans la partie, plus il
   // brille. `paliers` : ennemis battus pour chaque palier (1 à 5), la force
@@ -90,8 +90,10 @@ export const UNIVERS = {
   // `repos` : pas de nouveau gel juste après un autre (sinon ça saccade).
   // `fatal` (chaque coup mortel) à 0 : en fin de partie, éclairs et orages tuent
   // en continu et le jeu passait son temps figé (~20 % du temps, ~30 i/s ressentis).
-  // Seuls les vrais gros moments gardent leur gel : élite, chef, bombe, gros coup reçu.
-  gelImpact: { fatal: 0, elite: 0.05, chef: 0.12, coupChef: 0.06, bombe: 0.08, blesse: 0.04, repos: 1.2 },
+  // Élites, coups de chef et coups reçus aussi à 0 (3 déc. 2026) : en fin de partie,
+  // surtout en Cauchemar, ils tombaient toutes les 1 à 2 s et le jeu semblait saccader.
+  // Restent la mort d'un chef et la bombe, rares et voulus.
+  gelImpact: { fatal: 0, elite: 0, chef: 0.12, coupChef: 0, bombe: 0.08, blesse: 0, repos: 1.2 },
 
   // Lumière (src/rendu/lumiere.js, WebGL) : la nuit tombe pendant la partie.
   // `cycle` : couleur du ciel selon le temps (secondes) ; plein jour au début,
@@ -131,8 +133,8 @@ export const UNIVERS = {
     orbe: { rayon: 52, force: 0.6 },
     zone: { echelle: 1.3, force: 0.45 },
     coup: { rayon: 90, force: 0.5 },
-    eclair: { rayon: 170, couleur: [0.65, 0.85, 1], force: 1.8, flash: 0.35 },
-    explosion: { echelle: 2.2, couleur: [1, 0.62, 0.3], force: 1.4 },
+    eclair: { rayon: 150, couleur: [0.65, 0.85, 1], force: 1.2, flash: 0.35 },
+    explosion: { echelle: 1.5, couleur: [1, 0.62, 0.3], force: 1 },
     gemme: { rayon: 22, couleur: [0.45, 0.9, 1], force: 0.55 },
     sanctuaire: { rayon: 130, force: 0.9 },
     coffre: { rayon: 80, couleur: [1, 0.82, 0.4], force: 0.8 },

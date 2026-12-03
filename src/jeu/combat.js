@@ -138,7 +138,12 @@ export function infligerDegats(etat, e, base, source, dx = 0, dy = 0, recul = 0,
   etat.stats.degats[source] = (etat.stats.degats[source] || 0) + reel;
   etat.evenements.push({ type: 'degat', x: e.x, y: e.y - e.r, valeur: d, crit, fatal });
   if (!secondaire) {
-    if (l.detonateur > 0 && etat.hasard() < 0.04 * l.detonateur) exploser(etat, e.x, e.y, 70 * Math.sqrt(j.mod.zone), base * 1.5, 'detonateur');
+    // Détonateur : une explosion toutes les 0,25 s au plus (avec des dizaines de
+    // coups par seconde, l'écran n'était plus qu'explosions).
+    if (l.detonateur > 0 && etat.temps >= (etat.detonateurPret || 0) && etat.hasard() < 0.04 * l.detonateur) {
+      etat.detonateurPret = etat.temps + 0.25;
+      exploser(etat, e.x, e.y, 70 * Math.sqrt(j.mod.zone), base * 1.5, 'detonateur');
+    }
     if (l.chaine > 0 && etat.hasard() < 0.05 * l.chaine) arcElectrique(etat, e, base, 'chaine');
     if (l.givre > 0 && etat.hasard() < 0.06 * l.givre) e.gele = 2;
     // Familles d'armes

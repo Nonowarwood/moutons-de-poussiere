@@ -143,7 +143,10 @@ export function creerEnnemi(etat, type, x, y, opt = {}) {
     vitesse: def.vitesse * (elite ? 0.9 : 1) * (1 + 0.006 * min + 0.03 * r) * (1 + 0.04 * etat.joueur.mod.malediction) * (cauchemar?.vitesse ?? 1) * etat.hasard.entre(0.92, 1.08),
     dps: def.dps * (1 + 0.07 * min) * 1.12 ** r * (elite ? 1.6 : 1),
     // Plus tard dans la partie, chaque ennemi rapporte un peu plus d'expérience.
-    xp: (elite ? 20 : def.xp) * (1 + 0.05 * min),
+    // Plus d'ennemis (DIFFICULTE.nombre) ne veut pas dire plus d'expérience : la
+    // part de chacun baisse d'autant, sinon on monte de niveau bien trop vite.
+    // (Le Cauchemar garde son surplus : ses ennemis sont aussi bien plus solides.)
+    xp: elite ? 20 * (1 + 0.05 * min) : (def.xp * (1 + 0.03 * min)) / DIFFICULTE.nombre,
     // Avec les minutes, les ennemis se laissent de moins en moins repousser.
     recul: (def.recul * (elite ? 0.25 : 1)) / (1 + min / 8),
     elite,

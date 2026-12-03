@@ -45,13 +45,15 @@ export const MAX_ENNEMIS = 700;
 // Les dégâts ne montent plus d'eux-mêmes avec les minutes (au-delà de la
 // montée propre à chaque ennemi) : la pression vient du nombre, des vagues
 // et du peu de soins.
-export const DIFFICULTE = { degats: 1.3, degatsParMinute: 0, pv: 1.15, pvParMinute: 0.06, pvTardif: 0.005, nombre: 1.3, chefs: { min: 0.8, max: 2.5 } };
+export const DIFFICULTE = { degats: 1.3, degatsParMinute: 0, pv: 1.15, pvParMinute: 0.05, pvTardif: 0.005, nombre: 1.3, chefs: { min: 0.8, max: 2.5 } };
 export const degatsEnnemis = (temps) => DIFFICULTE.degats * (1 + (DIFFICULTE.degatsParMinute * temps) / 60);
 // pvTardif : passé 15 min, quand le build du joueur se complète, les PV montent
 // de plus en plus vite (× (minutes au-delà de 15)²).
 export const pvEnnemis = (temps) => DIFFICULTE.pv * (1 + (DIFFICULTE.pvParMinute * temps) / 60 + DIFFICULTE.pvTardif * Math.max(0, temps / 60 - 15) ** 2);
-// Niveau du joueur attendu à une minute donnée (mesuré au simulateur)
-export const niveauAttendu = (min) => 4 + 3.5 * min;
+// Niveau du joueur attendu à une minute donnée (mesuré au simulateur, puis un
+// peu au-dessus : un joueur ramasse mieux que le robot). Refait le 3 déc. 2026
+// avec la courbe d'expérience plus raide : ~30 à 10:00, ~55 à 18:00, ~90 à 30:00.
+export const niveauAttendu = (min) => 2 + 2.9 * min;
 export const forceChefs = (niveau, min) => Math.min(DIFFICULTE.chefs.max, Math.max(DIFFICULTE.chefs.min, niveau / niveauAttendu(min)));
 // Vagues irrégulières (leçon des vagues de Vampire Survivors) : sur chaque
 // bloc de 5 minutes, le nombre d'ennemis visé respire. Peu d'ennemis quand le
@@ -179,6 +181,9 @@ export const etatDash = (j) => {
 };
 
 // Expérience à réunir pour passer du niveau n au niveau n + 1.
+// Plus raide depuis le 3 déc. 2026 (avant : 4 + 4n + 0,42n² + 0,004n³) : les
+// armes étaient toutes au max vers 7 min et les bonus vers 10 min. Les premiers
+// niveaux restent rapides, c’est le milieu de partie qui ralentit (×1,9 au niveau 10, ×2,3 au niveau 20).
 export function xpPour(niveau) {
-  return Math.round(4 + 4 * niveau + 0.42 * niveau * niveau + 0.004 * niveau ** 3);
+  return Math.round(5 + 3 * niveau + 1.2 * niveau * niveau + 0.014 * niveau ** 3);
 }

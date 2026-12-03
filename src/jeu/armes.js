@@ -748,7 +748,7 @@ function majGrenade(a, etat, dt, s) {
       t: 0,
       T: s.vol * (0.9 + k * 0.08),
       h: 0, // hauteur au-dessus du sol (rendu)
-      r: s.taille * Math.sqrt(m.zone),
+      r: rayonExplosion(s.taille * Math.sqrt(m.zone)),
       degats: s.degats,
       feu: s.feu,
       vie: 5,
@@ -756,6 +756,10 @@ function majGrenade(a, etat, dt, s) {
   }
   etat.evenements.push({ type: 'grenade' });
 }
+
+// Rayon d'une explosion de grenade : au-delà de 80, il grandit deux fois moins
+// vite, et jamais plus de 130 (une Poudrière bien montée couvrait tout l'écran).
+export const rayonExplosion = (r) => (r <= 80 ? r : Math.min(130, 80 + (r - 80) * 0.45));
 
 // Baguette : les étincelles partent en éventail puis virent vers leur cible.
 function majBaguette(a, etat, dt, s) {
