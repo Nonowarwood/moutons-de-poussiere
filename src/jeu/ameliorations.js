@@ -1,7 +1,7 @@
 import { ARMES, ARMES_DE_BASE, creerArme, tirerGains } from './armes.js';
 import { BONUS, bonusAFond, recalculerMod } from './bonus.js';
 import { LEGENDAIRES, periodePendule } from './legendaires.js';
-import { MAX_BONUS, NIVEAU_COMBO, NIVEAU_MAX, maxArmes } from './regles.js';
+import { NIVEAU_MAX, maxArmes, maxBonus, niveauCombo, prixCoffrePayant } from './regles.js';
 import { RARETES, tirerRarete } from './raretes.js';
 
 const cleChoix = (c) => `${c.type}:${c.id}`;
@@ -27,25 +27,73 @@ function candidatsBonus(etat) {
   for (const id of Object.keys(BONUS)) {
     const niv = j.bonus[id] || 0;
     if (niv > 0 && niv < BONUS[id].max && !bonusAFond(j, id)) liste.push({ type: 'bonus', id, niveau: niv + 1, poids: 2 });
-    else if (niv === 0 && nb < MAX_BONUS && disponible(etat, id)) liste.push({ type: 'bonus', id, niveau: 1, poids: 1.2 });
+    else if (niv === 0 && nb < maxBonus(j) && disponible(etat, id)) liste.push({ type: 'bonus', id, niveau: 1, poids: 1.2 });
   }
   return liste;
 }
 
-function candidatsLegendaires(etat) {
+// Objets (legendaires.js). opts.rareteObjet : une seule rareté (3 pour les
+// coffres légendaires) ; opts.maudits : true = seulement les maudits, sinon
+// jamais de maudit.
+function candidatsLegendaires(etat, opts = {}) {
   const j = etat.joueur;
   const liste = [];
   for (const id of Object.keys(LEGENDAIRES)) {
+    const d = LEGENDAIRES[id];
     const n = j.legendaires[id] || 0;
-    if (disponible(etat, id) && n < LEGENDAIRES[id].max) liste.push({ type: 'legendaire', id, niveau: n + 1, poids: n ? 0.7 : 1 });
+    if (!disponible(etat, id) || n >= d.max || !!d.maudit !== !!opts.maudits) continue;
+    if (opts.rareteObjet !== undefined && d.rarete !== opts.rareteObjet) continue;
+    if (d.condition && !d.condition(j)) continue;
+    liste.push({ type: 'legendaire', id, niveau: n + 1, poids: n ? 0.7 : 1 });
   }
   return liste;
 }
 
 const CANDIDATS = { arme: candidatsArmes, bonus: candidatsBonus, legendaire: candidatsLegendaires };
 
-export function candidats(etat, categorie) {
-  return CANDIDATS[categorie](etat).filter((c) => !etat.bannis.has(cleChoix(c)));
+export function candidats(etat, categorie, opts) {
+  return CANDIDATS[categorie](etat, opts).filter((c) => !etat.bannis.has(cleChoix(c)));
+}
+
+// Un objet tiré par rareté : `table` = poids de chaque rareté (commune, rare,
+// épique, légendaire) ; la Chance pousse vers les hautes, comme pour les cartes.
+// Si la rareté tirée n'a plus rien à donner, on prend la plus proche.
+export const BUTIN_OBJETS = {
+  petit: [85, 15, 0, 0],
+  elite: [60, 30, 9, 1],
+  marchand: [40, 35, 20, 5],
+  payant: [75, 22, 3, 0],
+};
+
+// Coffre payant (regles.js, COFFRE_PAYANT) : s'il y a l'or, on paie et on
+// reçoit un objet tout de suite, sans tirage. Renvoie true s'il s'est ouvert.
+export function ouvrirCoffrePayant(etat) {
+  const prix = prixCoffrePayant(etat.temps);
+  if (etat.or < prix) return false;
+  const c = tirerObjet(etat, BUTIN_OBJETS.payant);
+  if (!c) return false; // plus rien à donner : il reste fermé
+  etat.or -= prix;
+  appliquerChoix(etat, c);
+  etat.stats.coffresPayants = (etat.stats.coffresPayants || 0) + 1;
+  etat.evenements.push({ type: 'coffre' }, { type: 'objetObtenu', id: c.id });
+  return true;
+}
+export function tirerObjet(etat, table, exclus = new Set()) {
+  const chance = etat.joueur.mod.chance;
+  const poids = table.map((p, i) => p * (i === 0 ? 1 : 1 + chance * (4 + i * 4)));
+  const total = poids.reduce((a, b) => a + b, 0);
+  let x = etat.hasard() * total;
+  let r = 0;
+  for (; r < poids.length - 1; r++) {
+    x -= poids[r];
+    if (x <= 0) break;
+  }
+  const ordre = [r, r - 1, r + 1, r - 2, r + 2, r - 3, r + 3].filter((k) => k >= 0 && k < 4 && table[k] > 0);
+  for (const k of ordre) {
+    const pool = candidats(etat, 'legendaire', { rareteObjet: k }).filter((c) => !exclus.has(c.id));
+    if (pool.length) return preparer(etat, tirerPondere(etat, pool));
+  }
+  return null;
 }
 
 // Un tirage ne contient que des armes ou que des bonus, jamais les deux.
@@ -66,9 +114,10 @@ const EXTRAS = [{ type: 'extra', id: 'degats' }, { type: 'extra', id: 'pv' }, { 
 // Fixe la rareté de la carte et, pour une arme, ce que son niveau apporte.
 function preparer(etat, c, chance = 0, rareteMin = 0) {
   const j = etat.joueur;
-  if (c.type === 'legendaire') c.rarete = 3;
+  if (c.type === 'legendaire') c.rarete = LEGENDAIRES[c.id].rarete;
   else if (c.type === 'extra' || (c.type === 'bonus' && BONUS[c.id].sansRarete)) c.rarete = 0;
-  else c.rarete = tirerRarete(etat, j.mod.chance + chance, rareteMin);
+  // Masque brisé (maudit) : cartes face cachée, mais toujours au moins Rares
+  else c.rarete = tirerRarete(etat, j.mod.chance + chance, Math.max(rareteMin, j.legendaires.masqueBrise ? 1 : 0));
   if (c.type === 'arme') {
     const a = j.armes.find((x) => x.id === c.id);
     c.gains = c.niveau === 1 && c.rarete === 0 ? [] : tirerGains(etat, c.id, c.rarete, a?.gains, c.niveau);
@@ -97,7 +146,7 @@ export function proposerChoix(etat, opts = {}) {
   const exclus = opts.exclus || new Set();
   const choix = [];
   if (categorie !== 'extra') {
-    const pool = candidats(etat, categorie).filter((c) => !exclus.has(cleChoix(c)));
+    const pool = candidats(etat, categorie, opts).filter((c) => !exclus.has(cleChoix(c)));
     while (choix.length < n && pool.length) choix.push(preparer(etat, tirerPondere(etat, pool), opts.chance, opts.rareteMin));
   }
   if (!choix.length) for (const x of EXTRAS) if (choix.length < n && !exclus.has(cleChoix(x))) choix.push({ ...x, rarete: 0 });
@@ -128,9 +177,12 @@ export function appliquerChoix(etat, c) {
     recalculerMod(j);
   } else if (c.type === 'legendaire') {
     const n = (j.legendaires[c.id] || 0) + 1;
+    const d = LEGENDAIRES[c.id];
     j.legendaires[c.id] = n;
-    etat.stats.legendaires++;
+    if (d.rarete >= 3 && !d.maudit) etat.stats.legendaires++; // (quête « 2 objets légendaires »)
     if (c.id === 'pendule') j.pendule = periodePendule(n);
+    d.prendre?.(j, n);
+    if (c.or) gagnerOr(etat, c.or); // Boîte de Pandore : l'objet maudit vient avec de l'or
     noter('legendaire');
     recalculerMod(j);
   } else if (c.type === 'extra') {
@@ -189,7 +241,7 @@ export function comboPret(etat) {
   const j = etat.joueur;
   return j.armes.find((a) => {
     const d = ARMES[a.id];
-    return !d.evolution && d.combo && a.niveau >= NIVEAU_COMBO && (j.bonus[d.combo.bonus] || 0) > 0;
+    return !d.evolution && d.combo && a.niveau >= niveauCombo(j) && (j.bonus[d.combo.bonus] || 0) > 0;
   });
 }
 
@@ -226,7 +278,9 @@ export function ouvrirCoffre(etat, sorte = 'normal') {
   const a = possedes('arme').length;
   const b = possedes('bonus').length;
   const categorie = !a && !b ? 'extra' : !a ? 'bonus' : !b ? 'arme' : etat.hasard() < 0.58 ? 'arme' : 'bonus';
-  const n = etat.hasard() < (sorte === 'petit' ? 0.15 : 0.25) + j.mod.chance ? 3 : 1;
+  let n = etat.hasard() < (sorte === 'petit' ? 0.15 : 0.25) + j.mod.chance ? 3 : 1;
+  // Clé d'argent : une amélioration de plus, parfois, dans les coffres d'élite
+  if (sorte === 'normal' && etat.hasard() < 0.25 * (j.legendaires.cleArgent || 0)) n++;
   const obtenus = [];
   for (let k = 0; k < n; k++) {
     const pool = categorie === 'extra' ? [] : possedes(categorie);
@@ -234,8 +288,29 @@ export function ouvrirCoffre(etat, sorte = 'normal') {
     appliquerChoix(etat, c);
     obtenus.push(c);
   }
+  // Un objet en plus, dans chaque coffre (sauf un coffre d'élite avec la Boîte de
+  // Pandore, qui propose son choix juste après).
+  const pandore = sorte === 'normal' && j.legendaires.pandore > 0;
+  if (!pandore) {
+    const o = tirerObjet(etat, BUTIN_OBJETS[sorte === 'normal' ? 'elite' : 'petit']);
+    if (o) {
+      appliquerChoix(etat, o);
+      obtenus.push(o);
+    }
+  }
   etat.evenements.push({ type: 'coffre' });
-  return { type: 'ameliorations', categorie, obtenus, or };
+  return { type: 'ameliorations', categorie, obtenus, or, pandore };
+}
+
+// Boîte de Pandore : un objet légendaire, ou un objet maudit avec 50 pièces.
+export function proposerPandore(etat) {
+  const choix = [];
+  const leg = candidats(etat, 'legendaire', { rareteObjet: 3 });
+  if (leg.length) choix.push(preparer(etat, tirerPondere(etat, leg)));
+  const maudits = candidats(etat, 'legendaire', { maudits: true });
+  if (maudits.length) choix.push({ ...preparer(etat, tirerPondere(etat, maudits)), or: 50 });
+  choix.categorie = 'legendaire';
+  return choix;
 }
 
 // Coffre légendaire (rare : environ 2 % des coffres) : un combo si l'un est prêt,
@@ -243,7 +318,7 @@ export function ouvrirCoffre(etat, sorte = 'normal') {
 export function ouvrirCoffreLegendaire(etat) {
   gagnerOr(etat, 15);
   const combo = evoluer(etat);
-  const choix = proposerChoix(etat, { categorie: 'legendaire', n: 3 });
+  const choix = proposerChoix(etat, { categorie: 'legendaire', n: 3, rareteObjet: 3 });
   etat.evenements.push({ type: 'coffre' });
   return { combo, choix, or: Math.round(15 * etat.joueur.mod.or) };
 }

@@ -1,5 +1,5 @@
 import { UNIVERS as U } from '../univers/actif.js';
-import { MOUVEMENT, VUE, FLASH_COUP, COULEURS_DASH, etatDash, BUTIN_RARE, DUREE_BUTIN_SOL, echelleVue, PORTAIL, CLAIRIERE, sansTerreClairiere } from '../jeu/regles.js';
+import { MOUVEMENT, VUE, FLASH_COUP, COULEURS_DASH, etatDash, BUTIN_RARE, DUREE_BUTIN_SOL, echelleVue, PORTAIL, CLAIRIERE, sansTerreClairiere, prixCoffrePayant } from '../jeu/regles.js';
 import { RUEE, TYPES } from '../jeu/ennemis.js';
 import { decorDans, maresDans } from '../jeu/monde.js';
 import { creerSol, hacher, tirerTuile } from './sol.js';
@@ -1135,7 +1135,19 @@ export function creerRendu(canvas) {
         ajouter(f.x, f.y, f.r * L.explosion.echelle, L.explosion.couleur, L.explosion.force * k);
       }
     }
-    for (const s of etat.sanctuaires) if (!s.fait) ajouter(s.x, s.y, L.sanctuaire.rayon, couleur01(U.sanctuaires[s.type].couleur), L.sanctuaire.force);
+    for (const s of etat.sanctuaires) {
+      if (s.fait) continue;
+      const c = couleur01(U.sanctuaires[s.type].couleur);
+      if (s.type !== 'portail') {
+        ajouter(s.x, s.y, L.sanctuaire.rayon, c, L.sanctuaire.force);
+        continue;
+      }
+      // Portail : la lueur sort de l'anneau ; faible en charge, vive ouvert.
+      const ouvert = s.ouvert > 0;
+      const canal = s.canal ? Math.min(1, s.canal / PORTAIL.canal) : 0;
+      const force = ouvert ? 1.1 + 0.15 * Math.sin(r.temps * 4) + 0.8 * canal : 0.35 + 0.5 * s.charge;
+      ajouter(s.x, s.y - (U.portail.ancre[1] - U.portail.anneau[1]) / z, L.sanctuaire.rayon * (ouvert ? 1.3 + 0.4 * canal : 0.9), c, L.sanctuaire.force * force);
+    }
     if (etat.zone) {
       ajouter(etat.zone.marchand.x, etat.zone.marchand.y - 20, 200, [1, 0.78, 0.5], 0.9); // lanterne du marchand
       // Le feu de camp : une lueur orange qui vacille
@@ -1454,6 +1466,7 @@ export function creerRendu(canvas) {
     if (etat) {
       dessinerNombres(dt);
       dessinerInvite(etat);
+      dessinerPrixCoffres(etat, dt);
     }
   }
 
@@ -1492,7 +1505,8 @@ export function creerRendu(canvas) {
     pixels();
     for (const zn of etat.zones) {
       if (!visible(zn.x, zn.y, zn.r)) continue;
-      const a = Math.min(1, zn.vie / 0.4) * Math.min(1, (zn.vieMax - zn.vie) / 0.15);
+      // (zn.discret : les auras permanentes des objets, Fromage et Fanion)
+      const a = Math.min(1, zn.vie / 0.4) * Math.min(1, (zn.vieMax - zn.vie) / 0.15) * (zn.discret ? 0.35 : 1);
       const c = couleurSource(zn.source);
       const cx = X(zn.x);
       const cy = Y(zn.y);
@@ -1535,37 +1549,30 @@ export function creerRendu(canvas) {
   function dessinerSanctuaires(etat, visible, temps) {
     pixels();
     for (const s of etat.sanctuaires) {
-      // Portail du marchand : en charge, sa zone de chasse (PORTAIL.portee) ;
-      // ouvert, il palpite et son arc se vide avec le temps qui reste.
-      const ouvert = s.type === 'portail' && s.ouvert > 0 && !s.fait;
-      const chasse = s.type === 'portail' && !ouvert && !s.fait;
-      if (!visible(s.x, s.y, (chasse ? PORTAIL.portee : s.r) + 30)) continue;
+      if (s.type === 'portail') {
+        solPortail(s, visible, temps);
+        continue;
+      }
+      if (!visible(s.x, s.y, s.r + 30)) continue;
       const u = U.sanctuaires[s.type];
       const a = s.fait ? Math.max(0, 1 - s.fin) : 1;
-      const grand = s.fait ? 1 + s.fin * 0.6 : ouvert ? 1 + 0.06 * Math.sin(temps * 6) : 1;
+      const grand = s.fait ? 1 + s.fin * 0.6 : 1;
       const cx = X(s.x);
       const cy = Y(s.y);
       const R = L(s.r * grand);
-      if (chasse) {
-        ctx.beginPath();
-        anneau(cx, cy, L(PORTAIL.portee), 1, { tiret: 3, trou: 7, decalage: temps * 6 });
-        remplir(u.couleur, 0.3);
-      }
       ctx.beginPath();
       disque(cx, cy, R);
-      const canal = s.canal ? Math.min(1, s.canal / PORTAIL.canal) : 0; // le portail s'illumine en emportant le joueur
-      remplir(u.couleur, a * ((s.dedans || ouvert ? 0.2 : 0.11) + 0.3 * canal));
+      remplir(u.couleur, a * (s.dedans ? 0.2 : 0.11));
       // Anneau en tirets et arc de charge, cernés du contour des éléments jouables
-      const tirets = { tiret: 5, trou: 4, decalage: -temps * (s.dedans || ouvert ? 24 : 8) };
+      const tirets = { tiret: 5, trou: 4, decalage: -temps * (s.dedans ? 24 : 8) };
       ctx.beginPath();
       anneau(cx, cy, R, 3, tirets);
       remplir(U.contourJouable, a * 0.85);
       ctx.beginPath();
       anneau(cx, cy, R, 1, tirets);
       remplir(u.couleur, a * 0.85);
-      const part = ouvert ? s.ouvert / PORTAIL.ouvert : s.charge;
-      if (part > 0 && !s.fait) {
-        const arc = { debut: -Math.PI / 2, fin: -Math.PI / 2 + TAU * part };
+      if (s.charge > 0 && !s.fait) {
+        const arc = { debut: -Math.PI / 2, fin: -Math.PI / 2 + TAU * s.charge };
         ctx.beginPath();
         anneau(cx, cy, L(s.r), 5, arc);
         remplir(U.contourJouable);
@@ -1573,24 +1580,211 @@ export function creerRendu(canvas) {
         anneau(cx, cy, L(s.r), 3, arc);
         remplir(u.couleur);
       }
-      // Canalisation (monde.js, canaliser) : un anneau intérieur clair qui se
-      // remplit tant qu'on reste dedans.
-      if (canal > 0 && !s.fait) {
-        const arc = { debut: -Math.PI / 2, fin: -Math.PI / 2 + TAU * canal };
-        const Ri = L(s.r * 0.72);
-        ctx.beginPath();
-        anneau(cx, cy, Ri, 6, arc);
-        remplir(U.contourJouable);
-        ctx.beginPath();
-        anneau(cx, cy, Ri, 4, arc);
-        remplir('#fff4dc');
-      }
       // Icône qui flotte au centre (son ombre : dessinerOmbres)
       const img = u.image && enRelief(avecContour(image(u.image)));
       const flotte = Math.round(Math.sin(temps * 3 + s.x) * 2);
       ctx.globalAlpha = a;
       if (img) ctx.drawImage(img, cx - (img.width >> 1), cy - img.height + 6 + flotte);
       ctx.globalAlpha = 1;
+    }
+  }
+
+  // ---------- Portail du marchand : une arche de pierre (U.portail) ----------
+  // Au sol (dessinerSanctuaires) : en charge, son cercle de chasse
+  // (PORTAIL.portee) ; ouvert, la barrière que les ennemis ne passent pas
+  // (PORTAIL.barriere, ennemis.js). L'arche est
+  // dessinée parmi le décor (dessinerArche), triée PIED_PORTAIL au-dessus de
+  // son centre. Sa charge, puis le temps qui reste : les runes de son anneau.
+  const PIED_PORTAIL = 10;
+  function solPortail(s, visible, temps) {
+    const ouvert = s.ouvert > 0 && !s.fait;
+    const chasse = !ouvert && !s.fait;
+    if (!visible(s.x, s.y, (chasse ? PORTAIL.portee : PORTAIL.barriere) + 30)) return;
+    const u = U.sanctuaires.portail;
+    const cx = X(s.x);
+    const cy = Y(s.y);
+    if (chasse) {
+      const tirets = { tiret: 5, trou: 7, decalage: temps * 6 };
+      ctx.beginPath();
+      anneau(cx, cy, L(PORTAIL.portee), 4, tirets);
+      remplir(U.contourJouable, 0.35);
+      ctx.beginPath();
+      anneau(cx, cy, L(PORTAIL.portee), 2, tirets);
+      remplir(u.couleur, 0.55);
+      return;
+    }
+    // Ouvert : la barrière que les ennemis ne passent plus (l'arche montre
+    // elle-même qu'on y entre : plus de zone au sol, Noah).
+    if (!ouvert || s.retour) return;
+    ctx.beginPath();
+    anneau(cx, cy, L(PORTAIL.barriere), 1, { tiret: 2, trou: 6, decalage: -temps * 10 });
+    remplir(u.couleur, 0.35);
+  }
+
+  // L'état d'animation de chaque portail (image, opacité), gardé par le rendu.
+  const animsPortail = new WeakMap();
+  function animPortail(s) {
+    let e = animsPortail.get(s);
+    if (!e) animsPortail.set(s, (e = { debut: null, phase: 0, image: 0, alpha: 1, voile: 1 }));
+    return e;
+  }
+  function avancerPortail(s, e, temps, dt) {
+    const P = U.portail;
+    const O = P.ouverture.images;
+    if (s.fait) {
+      // Il se referme (ou vient d'emporter le joueur) : l'ouverture à l'envers, puis il s'efface.
+      const k = Math.min(1, s.fin / P.fermeture);
+      e.image = k >= 1 ? 0 : O[Math.round((1 - k) * (O.length - 1))];
+      e.alpha = s.fin < P.fermeture ? 1 : Math.max(0, 1 - (s.fin - P.fermeture) / (1 - P.fermeture));
+      return;
+    }
+    e.alpha = 1;
+    if (!(s.ouvert > 0)) {
+      e.debut = null;
+      e.image = 0;
+      return;
+    }
+    if (e.debut === null) {
+      // Le portail du retour (et celui qu'on retrouve déjà ouvert) ne rejoue pas son ouverture.
+      const deja = s.retour || s.ouvert < PORTAIL.ouvert - 0.5;
+      e.debut = deja ? -Infinity : temps;
+      e.phase = 2;
+      if (!deja) ouverturePortail(s);
+    }
+    const t = temps - e.debut;
+    if (t < O.length / P.ouverture.fps) {
+      e.image = O[Math.floor(t * P.ouverture.fps)];
+      return;
+    }
+    const B = P.boucle;
+    const canal = s.canal ? Math.min(1, s.canal / PORTAIL.canal) : 0;
+    e.phase += dt * B.fps * (1 + B.accelere * canal);
+    e.image = B.images[Math.floor(e.phase) % B.images.length];
+  }
+  // Centre de l'anneau, en unités du monde.
+  const coeurPortail = (s) => ({ x: s.x, y: s.y - (U.portail.ancre[1] - U.portail.anneau[1]) / r.z });
+  // Il s'ouvre : une secousse, et une gerbe d'étincelles qui jaillit de l'anneau.
+  function ouverturePortail(s) {
+    r.secousse = Math.max(r.secousse, 6);
+    const c = coeurPortail(s);
+    const C = U.portail.aspiration.couleurs;
+    for (let k = 0; k < 28 && r.particules.length < 600; k++) {
+      const a = (k / 28) * TAU + alea(-0.1, 0.1);
+      const v = alea(90, 170);
+      const vie = alea(0.4, 0.75);
+      r.particules.push({ x: c.x + Math.cos(a) * 20, y: c.y + Math.sin(a) * 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: alea(1.2, 2), vie, vieMax: vie, c: C[k % C.length] });
+    }
+  }
+
+  // Les runes gravées sur l'anneau (pixels de la couleur U.portail.rune dans
+  // l'image 0), regroupées en glyphes et rangées dans le sens des aiguilles
+  // d'une montre depuis le haut. Lues une fois dans l'image.
+  let runesArche = null;
+  function runesPortail(img) {
+    if (runesArche) return runesArche;
+    const P = U.portail;
+    const c = document.createElement('canvas');
+    c.width = P.l;
+    c.height = P.h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, P.l, P.h, 0, 0, P.l, P.h);
+    const p = g.getImageData(0, 0, P.l, P.h).data;
+    const pts = [];
+    for (let y = 0; y < P.h; y++) {
+      for (let x = 0; x < P.l; x++) {
+        const i = (y * P.l + x) * 4;
+        if (p[i + 3] === 255 && p[i] === P.rune[0] && p[i + 1] === P.rune[1] && p[i + 2] === P.rune[2]) pts.push([x, y]);
+      }
+    }
+    // Un glyphe : des pixels à moins de 2 px les uns des autres.
+    const chef = pts.map((_, i) => i);
+    const racine = (i) => (chef[i] === i ? i : (chef[i] = racine(chef[i])));
+    for (let i = 0; i < pts.length; i++) {
+      for (let k = i + 1; k < pts.length; k++) {
+        if (Math.max(Math.abs(pts[i][0] - pts[k][0]), Math.abs(pts[i][1] - pts[k][1])) <= 2) chef[racine(i)] = racine(k);
+      }
+    }
+    const groupes = new Map();
+    pts.forEach((pt, i) => {
+      const k = racine(i);
+      if (!groupes.has(k)) groupes.set(k, []);
+      groupes.get(k).push(pt);
+    });
+    runesArche = [...groupes.values()]
+      .map((px) => {
+        const mx = px.reduce((t, q) => t + q[0], 0) / px.length + 0.5 - P.anneau[0];
+        const my = px.reduce((t, q) => t + q[1], 0) / px.length + 0.5 - P.anneau[1];
+        return { px, a: (Math.atan2(mx, -my) / TAU + 1) % 1 };
+      })
+      .sort((a, b) => a.a - b.a);
+    return runesArche;
+  }
+
+  function dessinerArche(s, j, temps, dt) {
+    const P = U.portail;
+    const img = image(P.planche);
+    if (!img) return;
+    const u = U.sanctuaires.portail;
+    const e = animPortail(s);
+    avancerPortail(s, e, temps, dt);
+    const x = X(s.x) - P.ancre[0];
+    const y = Y(s.y) - P.ancre[1];
+    // Le joueur passe derrière l'arche : elle devient transparente.
+    const jx = X(j.x);
+    const jy = Y(j.y + 12);
+    const derriere = j.y + 12 < s.y - PIED_PORTAIL && Math.abs(jx - X(s.x)) < 72 && jy > y + 8;
+    e.voile += ((derriere ? 0.5 : 1) - e.voile) * (1 - Math.exp(-dt * 11));
+    const a = e.alpha * e.voile;
+    if (a <= 0.01) return;
+    ctx.globalAlpha = a;
+    ctx.drawImage(img, e.image * P.l, 0, P.l, P.h, x, y, P.l, P.h);
+    const ouvert = s.ouvert > 0 && !s.fait;
+    const canal = ouvert && s.canal ? Math.min(1, s.canal / PORTAIL.canal) : 0;
+    const cx = x + Math.round(P.anneau[0]);
+    const cy = y + Math.round(P.anneau[1]);
+    // Ouvert, l'anneau luit ; quand on canalise, un halo clair grandit dedans.
+    if (ouvert && e.image >= 6) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.beginPath();
+      disque(cx, cy, P.interieur);
+      remplir(u.couleur, a * (0.1 + 0.05 * Math.sin(temps * 4)));
+      if (canal > 0) {
+        ctx.beginPath();
+        disque(cx, cy, Math.round(3 + (P.interieur - 3) * canal));
+        remplir(P.runeVive, a * (0.2 + 0.5 * canal));
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    // Les runes : allumées une à une pendant la charge, puis elles s'éteignent
+    // avec le temps qui reste (celui du retour : toutes, il ne se ferme pas).
+    if (!s.fait) {
+      const R = runesPortail(img);
+      const part = s.retour ? 1 : ouvert ? s.ouvert / PORTAIL.ouvert : s.charge;
+      const allumees = part * R.length;
+      const pulse = 0.75 + 0.25 * Math.sin(temps * (ouvert ? 6 : 4));
+      for (let i = 0; i < R.length && i < allumees; i++) {
+        const partielle = Math.min(1, allumees - i);
+        // En charge, la dernière allumée est vive et palpite ; ouvert, toutes palpitent.
+        const vive = canal > 0.5 || (!ouvert && i === Math.ceil(allumees) - 1);
+        ctx.beginPath();
+        for (const [px, py] of R[i].px) ctx.rect(x + px, y + py, 1, 1);
+        remplir(vive ? P.runeVive : P.runeAllumee, a * partielle * (ouvert || vive ? pulse : 1));
+      }
+    }
+    ctx.globalAlpha = 1;
+    // Des particules aspirées vers l'anneau.
+    if (dt > 0 && !s.fait) {
+      const A = P.aspiration;
+      let n = (ouvert ? A.ouvert + (A.canal - A.ouvert) * canal : A.charge * s.charge) * dt;
+      const c = coeurPortail(s);
+      while (n > 0 && r.particules.length < 600) {
+        if (n < 1 && Math.random() > n) break;
+        n--;
+        const an = Math.random() * TAU;
+        const d = alea(30, 62) / r.z;
+        const vie = alea(0.45, 0.7);
+        r.particules.push({ x: c.x + Math.cos(an) * d, y: c.y + Math.sin(an) * d, vx: -Math.cos(an) * d * 5, vy: -Math.sin(an) * d * 5, r: alea(1, 1.7), vie, vieMax: vie, c: A.couleurs[Math.floor(Math.random() * A.couleurs.length)] });
+      }
     }
   }
 
@@ -2018,6 +2212,11 @@ export function creerRendu(canvas) {
     const silhouettes = options.relief;
     for (const o of decorVu) {
       if (o.marchand) continue; // son ombre ronde est plus bas
+      if (o.portail) {
+        const P = U.portail;
+        if (animPortail(o.portail).alpha > 0.5) O.image(image(P.ombre), 0, 0, P.l, P.h, X(o.x) - P.ancre[0], Y(o.portail.y) - P.ancre[1]);
+        continue;
+      }
       const u = U.decor[o.sorte];
       const [sx, sy] = caseDecor(o);
       const x = X(o.x) - u.ancre[0];
@@ -2031,7 +2230,7 @@ export function creerRendu(canvas) {
     if (etat.zone) O.ellipse(X(etat.zone.marchand.x), Y(etat.zone.marchand.y), 9, 2); // le marchand
     // Sanctuaires : sous l'icône qui flotte
     for (const s of etat.sanctuaires) {
-      if (!visible(s.x, s.y, s.r + 30)) continue;
+      if (s.type === 'portail' || !visible(s.x, s.y, s.r + 30)) continue; // le portail : l'ombre de son arche (plus haut)
       O.ellipse(X(s.x), Y(s.y) + 9, 9, 2, s.fait ? 1 - s.fin : 1);
     }
     // Objets au sol : à la taille de chacun (les coffres : leur silhouette)
@@ -2317,6 +2516,11 @@ export function creerRendu(canvas) {
     // (le saule, le plus grand : ~120 px de demi-largeur, ~200 px de haut).
     decorDans(etat, vue.x0 - 210, vue.y0 - 40, vue.x1 + 210, vue.y1 + 360, decorVu);
     if (etat.zone) decorVu.push({ x: etat.zone.marchand.x, y: etat.zone.marchand.y, marchand: true }); // dans la clairière
+    // Portails du marchand : leur arche (U.portail), triée un peu au-dessus de
+    // leur centre (le pied de l'anneau) : qui se tient sur les marches passe devant.
+    for (const s of etat.sanctuaires) {
+      if (s.type === 'portail' && s.x > vue.x0 - 200 && s.x < vue.x1 + 200 && s.y > vue.y0 - 60 && s.y < vue.y1 + 260) decorVu.push({ x: s.x, y: s.y - PIED_PORTAIL, portail: s });
+    }
     decorVu.sort((a, b) => a.y - b.y);
   }
   // Transparence du décor quand le joueur passe derrière : elle glisse vers sa
@@ -2334,7 +2538,7 @@ export function creerRendu(canvas) {
     // Le joueur passe derrière (ses pieds plus haut que le pied de l'objet, et
     // sa silhouette sous l'objet) : l'objet devient transparent.
     let alpha = 1;
-    if (u.estompe && o.stade > 1) {
+    if (u.estompe && (o.stade > 1 || o.camp)) {
       let cible = 1;
       if (j.y + 12 < o.y) {
         const jx = X(j.x);
@@ -2400,6 +2604,7 @@ export function creerRendu(canvas) {
       jusqua(o.y);
       pixels();
       if (o.marchand) dessinerMarchand(o, j, temps);
+      else if (o.portail) dessinerArche(o.portail, j, temps, dt);
       else dessinerElementDecor(o, j, dt);
     }
     jusqua(Infinity);
@@ -2436,6 +2641,51 @@ export function creerRendu(canvas) {
     for (const [ox, oy] of CONTOUR) g.fillText(texte, x + ox * s, y + oy * s);
     g.fillStyle = '#f4d58d';
     g.fillText(texte, x, y);
+  }
+
+  // Au-dessus des coffres payants proches : leur prix (un nombre et une
+  // pièce), doré si on peut payer, rouge sinon. Il apparaît en fondu en
+  // montant un peu quand on approche, et repart de même quand on s'éloigne.
+  const apparitionPrix = new WeakMap(); // coffre -> 0..1
+  function dessinerPrixCoffres(etat, dt) {
+    if (etat.zone) return;
+    const j = etat.joueur;
+    const prix = prixCoffrePayant(etat.temps);
+    const g = ecranCtx;
+    const s = Math.max(1, Math.round(r.ech)); // pixels d'écran par pixel de police
+    const texte = String(prix);
+    const couleur = etat.or >= prix ? '#f4d58d' : '#ff7a7a';
+    const o2 = U.objets;
+    const piece = petit('piece', { K: o2.pieceContour, Y: o2.piece, L: '#fff1a8', W: '#ffffff', D: '#b5821f' }, 'piece0', DESSINS.piece[0]);
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.font = `${10 * s}px ${POLICE}`;
+    const lt = g.measureText(texte).width;
+    const lp = piece.width * s;
+    const ecart = 2 * s;
+    for (const o of etat.objets) {
+      if (o.type !== 'coffrePayant') continue;
+      const d2 = (o.x - j.x) ** 2 + (o.y - j.y) ** 2;
+      if (d2 > 420 * 420) {
+        apparitionPrix.delete(o);
+        continue;
+      }
+      const cible = d2 < 170 * 170 ? 1 : 0;
+      let a = apparitionPrix.get(o) ?? 0;
+      a = cible > a ? Math.min(1, a + dt * 5) : Math.max(0, a - dt * 4);
+      apparitionPrix.set(o, a);
+      if (a <= 0) continue;
+      const e = 1 - (1 - a) ** 3; // décélère en arrivant
+      const x0 = Math.round((X(o.x) + r.fx - MARGE) * r.ech - (lt + ecart + lp) / 2);
+      const y = Math.round((Y(o.y) - 20 + (1 - e) * 6 + Math.sin(r.temps * 3 + o.x) * 1 + r.fy - MARGE) * r.ech);
+      g.globalAlpha = e;
+      g.fillStyle = U.encre;
+      for (const [ox, oy] of CONTOUR) g.fillText(texte, x0 + ox * s, y + oy * s);
+      g.fillStyle = couleur;
+      g.fillText(texte, x0, y);
+      g.drawImage(piece, x0 + lt + ecart, Math.round(y - (piece.height * s) / 2), lp, piece.height * s);
+    }
+    g.globalAlpha = 1;
   }
 
   function dessinerJoueur(etat, temps, dt) {

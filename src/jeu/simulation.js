@@ -3,13 +3,14 @@ import { construireGrille, distSegment2, ennemisProches, exploser, exploserBombe
 import { creerArme, GRAVITE_HACHE, majArmes } from './armes.js';
 import { directeur, majEnnemis, majTirsEnnemis } from './ennemis.js';
 import { recalculerMod } from './bonus.js';
-import { gagnerOr } from './ameliorations.js';
+import { gagnerOr, ouvrirCoffrePayant } from './ameliorations.js';
 import { periodePendule } from './legendaires.js';
 import { PERSONNAGES, PERSONNAGE_DEFAUT } from './personnages.js';
 import { majMonde, sortirDesObstacles } from './monde.js';
 import { donnerObjet, majConsommables, objetAuHasard } from './consommables.js';
 import { quetesActives, verifierQuetes } from './quetes.js';
-import { BUTIN_RARE, DUREE_BUTIN_SOL, DUREE_GEL_SABLIER, MOUVEMENT, PV_DEPART, xpPour } from './regles.js';
+import { BUTIN_RARE, chargesTiret, DUREE_BUTIN_SOL, DUREE_GEL_SABLIER, MOUVEMENT, PV_DEPART, xpPour } from './regles.js';
+import { diviserBalle, majReliques, pendantTiret, rebondirBalle, surGemme, surNiveau, surTiret } from './reliques.js';
 import { creerEtat } from './etat.js';
 import { majClairiere } from './marchand.js';
 
@@ -52,6 +53,7 @@ export function pas(etat, dt) {
   majConsommables(etat, dt);
   majMonde(etat, dt);
   construireGrille(etat);
+  majReliques(etat, dt);
   majArmes(etat, dt);
   majProjectiles(etat, dt);
   majZones(etat, dt);
@@ -110,13 +112,19 @@ const lisser = (dt, tau) => 1 - Math.exp(-dt / tau);
 
 function lancerTiret(etat, mega = false) {
   const j = etat.joueur;
-  const reglages = mega ? MEGA_TIRET : TIRET;
   const charges = mega ? MEGA_TIRET.charges : 1;
+  // Le Cinq : un dash sur (6 − n) devient un méga-dash, pour une seule charge
+  const cinq = j.legendaires.cinq || 0;
+  if (!mega && cinq > 0 && !etat.zone && (j.dashsCinq = (j.dashsCinq || 0) + 1) >= 6 - cinq) {
+    j.dashsCinq = 0;
+    mega = true;
+  }
+  const reglages = mega ? MEGA_TIRET : TIRET;
   // Le délai de recharge part dès la première charge dépensée. Pour le
   // méga-dash, les deux charges reviennent donc, comme d'habitude, l'une
   // après l'autre.
   j.tiretMax = TIRET.recharge * j.mod.tiret;
-  if (j.tiretCharges === TIRET.charges) j.tiretRecharge = j.tiretMax;
+  if (j.tiretCharges === chargesTiret(j)) j.tiretRecharge = j.tiretMax;
   j.tiretCharges -= charges;
   j.tiretActif = reglages.duree;
   j.tiretMega = mega;
@@ -127,6 +135,7 @@ function lancerTiret(etat, mega = false) {
   j.tiretY = j.dirY;
   j.tiretVitesse = reglages.vitesse * (!mega ? 1 + j.elan * TIRET.enchaine : 1);
   if (j.legendaires.fievre > 0) j.fievre = 3;
+  surTiret(etat, mega); // objets : Mouton, Flèches du fuyard
   etat.evenements.push({ type: 'tiret', dx: j.tiretX, dy: j.tiretY, enchaine: !mega && j.elan > 0.15, mega });
 }
 
@@ -158,12 +167,13 @@ function majJoueur(etat, dt) {
     j.dirX = ix / n;
     j.dirY = iy / n;
   }
-  // Charges du dash : rechargées l'une après l'autre
-  if (j.tiretCharges < TIRET.charges) {
+  // Charges du dash : rechargées l'une après l'autre (l'Échine en ajoute)
+  const chargesMax = chargesTiret(j);
+  if (j.tiretCharges < chargesMax) {
     j.tiretRecharge -= dt;
     if (j.tiretRecharge <= 0) {
       j.tiretCharges++;
-      j.tiretRecharge = j.tiretCharges < TIRET.charges ? j.tiretMax : 0;
+      j.tiretRecharge = j.tiretCharges < chargesMax ? j.tiretMax : 0;
     }
   }
   j.depuisTiret += dt;
@@ -207,6 +217,7 @@ function majJoueur(etat, dt) {
     j.tiretActif -= dt;
     j.vx = j.tiretX * j.tiretVitesse;
     j.vy = j.tiretY * j.tiretVitesse;
+    pendantTiret(etat); // Givre du dash
     // Fin du dash : il garde de l'élan (glissade)
     if (j.tiretActif <= 0) j.elan = Math.min(GLISSADE.max, j.elan * 0.5 + GLISSADE.bonus);
   } else {
@@ -252,8 +263,9 @@ function majProjectiles(etat, dt) {
         if (p.touches.has(e.id)) continue;
         p.touches.add(e.id);
         infligerDegats(etat, e, p.degats, p.source, p.vx, p.vy, p.recul ?? 70);
+        diviserBalle(etat, p, e); // Prisme
         if (--p.perce <= 0) {
-          p.vie = 0;
+          if (!rebondirBalle(etat, p)) p.vie = 0; // Gelée
           break;
         }
       }
@@ -337,17 +349,24 @@ function guider(etat, p, dt) {
   p.vy = Math.sin(b) * v;
 }
 
+// z.suit : la zone reste sur le joueur (aura du Fromage) ; z.degats = 0 :
+// elle ne fait que ralentir (nuage du Mouton) ou se voir (ondes des objets).
 function majZones(etat, dt) {
   const l = etat.zones;
+  const j = etat.joueur;
   let w = 0;
   for (let i = 0; i < l.length; i++) {
     const z = l[i];
     z.vie -= dt;
     z.t -= dt;
+    if (z.suit) {
+      z.x = j.x;
+      z.y = j.y;
+    }
     if (z.t <= 0) {
       z.t = z.tic;
       for (const e of ennemisProches(etat, z.x, z.y, z.r, tamponZone)) {
-        infligerDegats(etat, e, z.degats, z.source);
+        if (z.degats > 0) infligerDegats(etat, e, z.degats, z.source);
         if (z.ralentit) {
           e.lentForce = e.lent > 0 ? Math.max(e.lentForce || 0, z.ralentit) : z.ralentit;
           e.lent = Math.max(e.lent, 0.5);
@@ -371,12 +390,14 @@ function ramasser(etat, valeur) {
   const j = etat.joueur;
   j.xp += valeur * j.mod.xp;
   etat.stats.ramasse += valeur;
+  surGemme(etat); // Miel
   etat.evenements.push({ type: 'ramasse', valeur });
   while (j.xp >= xpPour(j.niveau)) {
     j.xp -= xpPour(j.niveau);
     j.niveau++;
     etat.niveauxEnAttente++;
     etat.evenements.push({ type: 'niveau', niveau: j.niveau });
+    surNiveau(etat); // Jouvence
   }
 }
 
@@ -429,11 +450,18 @@ function majObjets(etat, dt) {
     if (BUTIN_RARE[o.type] && o.t > DUREE_BUTIN_SOL) continue;
     const d = piece ? aspirer(o, j, dt) : Math.hypot(j.x - o.x, j.y - o.y);
     if (d < j.r + (o.type === 'carte' ? 8 : 18)) {
+      // Coffre payant : il reste fermé tant qu'on n'a pas l'or
+      if (o.type === 'coffrePayant' && !ouvrirCoffrePayant(etat)) {
+        l[w++] = o;
+        continue;
+      }
       // Un coffre ramassé reste un instant au sol, ouvert (pour le rendu).
+      if (o.type === 'coffrePayant') etat.evenements.push({ type: 'coffreOuvert', sorte: o.type, x: o.x, y: o.y });
       if (o.type === 'coffreObjet' || COFFRES[o.type]) etat.evenements.push({ type: 'coffreOuvert', sorte: o.type, x: o.x, y: o.y });
       switch (o.type) {
         case 'coeur':
-          j.pv = Math.min(j.pvMax, j.pv + 30);
+          // Trousse : +50 % par exemplaire ; Bandelettes (maudit) : rien
+          if (!j.legendaires.bandelettes) j.pv = Math.min(j.pvMax, j.pv + 30 * (1 + 0.5 * (j.legendaires.trousse || 0)));
           etat.evenements.push({ type: 'soin' });
           break;
         case 'aimant':

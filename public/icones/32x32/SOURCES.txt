@@ -65,3 +65,80 @@ bombe-rouge.png  <-  grille 2/cc4xXd_039_32x32.png
 caisse-explosifs.png  <-  1 Icons with back/Icons_33.png
 baguette.png  <-  grille 4/trhG8G_041_32x32.png
 sceptre.png  <-  grille 4/trhG8G_043_32x32.png
+tas-de-poussiere.png  <-  grille 3/kN9l6v_004_32x32.png
+gland.png  <-  grille 1/0vPhvD_007_32x32.png
+pot-de-miel.png  <-  grille 1/0vPhvD_017_32x32.png
+plume-azur.png  <-  1 Icons with back/Icons_11.png
+ressort.png  <-  grille 3/kN9l6v_029_32x32.png
+fromage.png  <-  1 Icons with back/Icons_12.png
+epee-garde-1.png  <-  grille 4/trhG8G_006_32x32.png
+epee-garde-2.png  <-  grille 4/trhG8G_007_32x32.png
+epee-garde-3.png  <-  grille 4/trhG8G_008_32x32.png
+epee-garde-4.png  <-  grille 4/trhG8G_009_32x32.png
+chiffre-1.png  <-  grille 4/trhG8G_013_32x32.png
+bandage-croix.png  <-  grille 4/trhG8G_032_32x32.png
+clous.png  <-  grille 3/kN9l6v_028_32x32.png
+galet.png  <-  2 Icons with back/Icons_36.png
+amanite.png  <-  grille 1/0vPhvD_006_32x32.png
+boucle-ceinture.png  <-  grille 3/kN9l6v_039_32x32.png
+bobine.png  <-  grille 3/kN9l6v_030_32x32.png
+gourde.png  <-  grille 2/cc4xXd_013_32x32.png
+brindilles.png  <-  grille 1/0vPhvD_004_32x32.png
+parchemin-vierge.png  <-  grille 3/kN9l6v_019_32x32.png
+lettre.png  <-  1 Icons with back/Icons_28.png
+bouton.png  <-  grille 3/kN9l6v_040_32x32.png
+toile.png  <-  2 Icons with back/Icons_31.png
+carte-trefle.png  <-  grille 4/trhG8G_028_32x32.png
+carte-carreau.png  <-  grille 4/trhG8G_027_32x32.png
+carte-pique.png  <-  grille 4/trhG8G_026_32x32.png
+collier-crocs.png  <-  grille 1/0vPhvD_026_32x32.png
+seringue.png  <-  grille 4/trhG8G_033_32x32.png
+cle-argent.png  <-  grille 1/0vPhvD_033_32x32.png
+trousseau.png  <-  grille 1/0vPhvD_025_32x32.png
+anneau-rubis.png  <-  grille 2/cc4xXd_014_32x32.png
+eclat-givre.png  <-  grille 2/cc4xXd_015_32x32.png
+rouage.png  <-  grille 4/trhG8G_034_32x32.png
+amulette-amethyste.png  <-  grille 2/cc4xXd_016_32x32.png
+saphirs.png  <-  grille 3/kN9l6v_033_32x32.png
+cristal-braise.png  <-  grille 3/kN9l6v_023_32x32.png
+loupe.png  <-  grille 3/kN9l6v_032_32x32.png
+trophee.png  <-  grille 4/trhG8G_044_32x32.png
+lanterne.png  <-  grille 5/xEmRB__009_32x32.png
+longue-vue.png  <-  grille 5/xEmRB__020_32x32.png
+corne.png  <-  grille 5/xEmRB__024_32x32.png
+gong.png  <-  1 Icons with back/Icons_32.png
+gelee.png  <-  grille 3/kN9l6v_022_32x32.png
+chiffre-2.png  <-  grille 4/trhG8G_014_32x32.png
+carte-tarot.png  <-  grille 5/xEmRB__008_32x32.png
+croix-medicale.png  <-  grille 4/trhG8G_055_32x32.png
+masques.png  <-  grille 4/trhG8G_050_32x32.png
+grimoire.png  <-  grille 5/xEmRB__033_32x32.png
+pointe-fleche.png  <-  grille 2/cc4xXd_035_32x32.png
+prisme.png  <-  2 Icons/Icon_02.png
+comete.png  <-  2 Icons/Icon_04.png
+rose.png  <-  2 Icons with back/Icons_22.png
+echine.png  <-  grille 5/xEmRB__034_32x32.png
+diamant.png  <-  grille 5/xEmRB__039_32x32.png
+obsidienne.png  <-  2 Icons with back/Icons_37.png
+chiffre-10.png  <-  grille 4/trhG8G_016_32x32.png
+chiffre-5.png  <-  grille 4/trhG8G_015_32x32.png
+coeur-rubis.png  <-  2 Icons with back/Icons_07.png
+fanion.png  <-  grille 4/trhG8G_056_32x32.png
+globe.png  <-  2 Icons with back/Icons_16.png
+lanterne-ames.png  <-  1 Icons with back/Icons_03.png
+cle-doree.png  <-  2 Icons with back/Icons_09.png
+bracelet-temps.png  <-  2 Icons with back/Icons_39.png
+supernova.png  <-  2 Icons/Icon_06.png
+vortex.png  <-  2 Icons/Icon_01.png
+boite-pandore.png  <-  grille 5/xEmRB__021_32x32.png
+jouvence.png  <-  2 Icons/Icon_08.png
+rayon-celeste.png  <-  2 Icons/Icon_03.png
+crane-pacte.png  <-  grille 4/trhG8G_023_32x32.png
+masque-brise.png  <-  grille 4/trhG8G_049_32x32.png
+bandelettes.png  <-  2 Icons with back/Icons_29.png
+estomac.png  <-  grille 4/trhG8G_059_32x32.png
+fouet.png  <-  2 Icons with back/Icons_25.png
+coeur-gros.png  <-  2 Icons/Icon_05.png
+coquillage.png  <-  grille 4/trhG8G_045_32x32.png
+lingot-or.png  <-  grille 3/kN9l6v_007_32x32.png
+amulette-maudite.png  <-  grille 5/xEmRB__005_32x32.png

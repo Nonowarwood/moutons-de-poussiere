@@ -400,7 +400,7 @@ img.ico {
 .debug {
   position: absolute;
   left: 14px;
-  bottom: 10px;
+  bottom: calc(10px + var(--reliques-h, 0px));
   font-size: 20px;
   color: var(--parchemin-doux);
   text-shadow: 2px 2px 0 var(--noir);
@@ -420,4 +420,42 @@ img.ico {
   width: 192px;
   height: 192px;
   image-rendering: pixelated;
+}
+
+/* Objets du joueur, à la Risk of Rain : tout le bas de l'écran jusqu'à la
+   minimap, petits (32 px, la taille du dessin), sans case, cernés d'1 px de
+   la couleur de leur rareté. Les rangées montent quand elles se remplissent ;
+   hud.js publie leur hauteur (--reliques-h) pour que la main de poker et la
+   ligne de debug passent au-dessus. */
+.reliques {
+  position: absolute;
+  left: 14px;
+  right: 236px; /* la minimap : 192 px + son cadre, à 16 px du bord */
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  gap: 3px;
+  pointer-events: none;
+}
+.relique {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  filter: drop-shadow(1px 0 0 var(--r)) drop-shadow(-1px 0 0 var(--r)) drop-shadow(0 1px 0 var(--r)) drop-shadow(0 -1px 0 var(--r))
+    drop-shadow(1px 1px 0 rgba(10, 6, 12, 0.7));
+}
+.relique img {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  display: block;
+}
+.relique b {
+  position: absolute;
+  right: -3px;
+  bottom: -4px;
+  font-size: 14px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 1px 0 0 #120a10, -1px 0 0 #120a10, 0 1px 0 #120a10, 0 -1px 0 #120a10;
 }

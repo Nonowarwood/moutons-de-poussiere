@@ -2,7 +2,7 @@
 import { ARMES } from '../jeu/armes.js';
 import { BONUS } from '../jeu/bonus.js';
 import { EVENEMENTS, PHASES, TYPES } from '../jeu/ennemis.js';
-import { LEGENDAIRES } from '../jeu/legendaires.js';
+import { LEGENDAIRES, rareteObjet } from '../jeu/legendaires.js';
 import { DEPART, QUETES, chapitreDe, debloquesDepuis } from '../jeu/quetes.js';
 import { NIVEAU_COMBO } from '../jeu/regles.js';
 import { UNIVERS as U } from '../univers/actif.js';
@@ -10,6 +10,22 @@ import { boutonRetour, chrono, gabarit, ico, nombre, pastille, ui } from './outi
 import { assetUrl } from '../assets.js';
 
 const ROMAINS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+
+// Objets : étiquette de la fiche et endroits où on les trouve, selon la rareté
+// (ameliorations.js, BUTIN_OBJETS ; marchand.js ; Boîte de Pandore).
+const ETIQUETTE_RARETE = { commune: 'Objet commun', rare: 'Objet rare', epique: 'Objet épique', legendaire: 'Objet légendaire', maudite: 'Objet maudit' };
+const OU_TROUVER = {
+  commune: 'On le trouve dans les coffres payants, les petits coffres, les coffres et chez le marchand.',
+  rare: 'On le trouve dans les coffres payants, les petits coffres, les coffres et chez le marchand.',
+  epique: 'On le trouve dans les coffres, chez le marchand et, rarement, dans les coffres payants.',
+  legendaire: 'On le trouve dans les coffres légendaires, très rarement dans les coffres, et chez le marchand.',
+  maudite: 'On le trouve chez le marchand, ou grâce à la Boîte de Pandore.',
+};
+// Pastille de rareté dans le coin d'une case d'objet
+const pastilleRarete = (id) => {
+  const r = rareteObjet(id);
+  return `<i class="rarete-coin" style="--r:${U.raretes[r].couleur}" aria-hidden="true"></i>`;
+};
 
 // Slime en pixels (petite toile), pour le bestiaire.
 const boules = new Map();
@@ -138,15 +154,19 @@ export function creerCollection({ ecrans }) {
         },
       },
       legendaires: {
-        nom: 'Légendaires',
-        etiquette: 'Objet légendaire',
+        nom: 'Objets',
+        etiquette: (id) => `<span style="color:${U.raretes[rareteObjet(id)].couleur}">${ETIQUETTE_RARETE[rareteObjet(id)]}</span>`,
         ids: Object.keys(LEGENDAIRES),
         connu: (id) => debloques.has(id),
         u: (id) => U.legendaires[id],
         fiche: (id, connu) => {
           const d = LEGENDAIRES[id];
-          return `<p>${d.effet(1)}.</p>${d.max > 1 ? `<p>Se cumule jusqu’à ${d.max} exemplaires.</p>` : ''}
-            <p>Dans les coffres légendaires : rares, environ un coffre sur 50 (un sur 10 pour les élites d’un autel de défi).</p>
+          const rarete = rareteObjet(id);
+          const r = U.raretes[rarete];
+          const cumul = d.max === Infinity ? 'Se cumule sans limite.' : d.max > 1 ? `Se cumule jusqu’à ${d.max} exemplaires.` : 'Un seul exemplaire.';
+          return `<p>${d.effet(1)}.</p><p>${cumul}</p>
+            <p>Rareté : <span style="color:${r.couleur}">${r.nom}</span>.</p>
+            <p>${OU_TROUVER[rarete]}</p>
             <p class="fiche-etat">${connu ? (DEPART.includes(id) ? 'Disponible dès le départ.' : 'Débloqué.') : verrou(id)}</p>`;
         },
       },
@@ -199,7 +219,7 @@ export function creerCollection({ ecrans }) {
       const u = o.u(id);
       const visuel = onglet === 'ennemis' ? visuelEnnemi(id, true) : `<span class="pastille geante${connu ? '' : ' inconnu'}">${ico(u)}</span>`;
       el.querySelector('.fiche').innerHTML = `
-        <div class="fiche-tete">${visuel}<div><span class="etiquette">${o.etiquette}</span><h3 class="fiche-nom">${connu || onglet === 'evolutions' ? u.nom : '???'}</h3></div></div>
+        <div class="fiche-tete">${visuel}<div><span class="etiquette">${typeof o.etiquette === 'function' ? o.etiquette(id) : o.etiquette}</span><h3 class="fiche-nom">${connu || onglet === 'evolutions' ? u.nom : '???'}</h3></div></div>
         <div class="fiche-texte">${o.fiche(id, connu)}</div>`;
     }
 
@@ -215,7 +235,7 @@ export function creerCollection({ ecrans }) {
       el.querySelector('.grille-collection').innerHTML = o.ids
         .map((id) => {
           const connu = o.connu(id);
-          const visuel = k === 'ennemis' ? visuelEnnemi(id) : ico(o.u(id));
+          const visuel = (k === 'ennemis' ? visuelEnnemi(id) : ico(o.u(id))) + (k === 'legendaires' ? pastilleRarete(id) : '');
           return `<button class="tuile nav${connu ? '' : ' inconnu'}${k === 'evolutions' ? ' evolution' : ''}" data-cle="${k}-${id}" data-id="${id}" title="${connu ? o.u(id).nom : '???'}">${visuel}</button>`;
         })
         .join('');

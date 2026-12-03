@@ -2,60 +2,62 @@
 import { ARMES } from '../jeu/armes.js';
 import { FAMILLES, PALIERS } from '../jeu/familles.js';
 import { QUETES } from '../jeu/quetes.js';
+import { LEGENDAIRES, rareteObjet } from '../jeu/legendaires.js';
 import { UNIVERS as U } from '../univers/actif.js';
 import { statsPerso } from './stats-perso.js';
 import { barre, chrono, ico, infoSource, nombre, pastille, pct, pluriel, recompenseTexte, ruban, touche, icone, ui } from './outils.js';
 
-// Armes (avec leur part des dégâts), bonus et objets légendaires du joueur.
-function equipement(etat) {
-  const j = etat.joueur;
-  const total = Object.values(etat.stats.degats).reduce((s, v) => s + v, 0) || 1;
-  // Part des dégâts de chaque arme (en pourcentage : plus lisible qu'une barre).
-  const part = (d) => (d <= 0 ? '0 %' : d / total < 0.005 ? '< 1 %' : `${Math.round((d / total) * 100)} %`);
-  const armes = j.armes
-    .map((a) => {
-      const u = U.armes[a.id];
-      return `<li class="${ARMES[a.id].evolution ? 'evolue' : ''}"><span class="da-case">${ico(u)}</span><span class="da-nom">${u.nom}<small>niv. ${a.niveau}</small></span><span class="da-val">${part(etat.stats.degats[a.id] || 0)}</span></li>`;
-    })
-    .join('');
-  const bonus = Object.entries(j.bonus)
-    .map(([id, n]) => `<span class="da-case" title="${U.bonus[id].nom}">${ico(U.bonus[id])}<b>${n}</b></span>`)
-    .join('');
-  const leg = Object.entries(j.legendaires)
-    .filter(([, n]) => n > 0)
-    .map(([id, n]) => `<span class="da-case legendaire" title="${U.legendaires[id].nom}">${ico(U.legendaires[id])}${n > 1 ? `<b>${n}</b>` : ''}</span>`)
-    .join('');
-  // Familles commencées, en petites cases sur deux colonnes : emblème, paliers
-  // (losanges) et effet en bref ; l'effet complet au survol.
-  const familles = Object.entries(j.famillesN || {})
-    .filter(([, n]) => n > 0)
-    .map(([id, n]) => {
-      const u = U.familles[id];
-      const f = FAMILLES[id];
-      const p = j.familles[id];
-      const pips = PALIERS.map((s) => `<i class="${n >= s ? 'plein' : ''}"></i>`).join('');
-      const bref = p ? f.court(p, f) : `${n} / ${PALIERS[0]}`;
-      const complet = p ? f.effet(p, f) : `À ${PALIERS[0]} : ${f.effet(1, f)}`;
-      return `<div class="fam${p ? ' active' : ''}" style="--f:${u.couleur}" title="${u.nom} : ${complet}"><span class="fam-embleme">${ico(u)}</span><span class="fam-texte"><span class="fam-nom">${u.nom}<span class="pips">${pips}</span></span><small>${bref}</small></span></div>`;
-    })
-    .join('');
-  return `
-    <h3 class="da-inter">Armes</h3><ul class="da-armes">${armes}</ul>
-    ${familles ? `<h3 class="da-inter">Familles</h3><div class="da-familles">${familles}</div>` : ''}
-    <h3 class="da-inter">Bonus</h3><div class="da-cases">${bonus || '<span class="da-vide">Aucun pour l’instant</span>'}</div>
-    ${leg ? `<h3 class="da-inter">Objets légendaires</h3><div class="da-cases">${leg}</div>` : ''}`;
-}
+  // Armes (avec leur part des dégâts), bonus et objets légendaires du joueur.
+  function equipement(etat) {
+    const j = etat.joueur;
+    const total = Object.values(etat.stats.degats).reduce((s, v) => s + v, 0) || 1;
+    // Part des dégâts de chaque arme (en pourcentage : plus lisible qu'une barre).
+    const part = (d) => (d <= 0 ? '0 %' : d / total < 0.005 ? '< 1 %' : `${Math.round((d / total) * 100)} %`);
+    const armes = j.armes
+      .map((a) => {
+        const u = U.armes[a.id];
+        return `<li class="${ARMES[a.id].evolution ? 'evolue' : ''}"><span class="da-case">${ico(u)}</span><span class="da-nom">${u.nom}<small>niv. ${a.niveau}</small></span><span class="da-val">${part(etat.stats.degats[a.id] || 0)}</span></li>`;
+      })
+      .join('');
+    const bonus = Object.entries(j.bonus)
+      .map(([id, n]) => `<span class="da-case" title="${U.bonus[id].nom}">${ico(U.bonus[id])}<b>${n}</b></span>`)
+      .join('');
+    // (Pas les objets : trop nombreux pour ce panneau ; la barre du HUD les montre.)
+    // Familles commencées, en petites cases sur deux colonnes : emblème, paliers
+    // (losanges) et effet en bref ; l'effet complet au survol.
+    const familles = Object.entries(j.famillesN || {})
+      .filter(([, n]) => n > 0)
+      .map(([id, n]) => {
+        const u = U.familles[id];
+        const f = FAMILLES[id];
+        const p = j.familles[id];
+        const pips = PALIERS.map((s) => `<i class="${n >= s ? 'plein' : ''}"></i>`).join('');
+        const bref = p ? f.court(p, f) : `${n} / ${PALIERS[0]}`;
+        const complet = p ? f.effet(p, f) : `À ${PALIERS[0]} : ${f.effet(1, f)}`;
+        return `<div class="fam${p ? ' active' : ''}" style="--f:${u.couleur}" title="${u.nom} : ${complet}"><span class="fam-embleme">${ico(u)}</span><span class="fam-texte"><span class="fam-nom">${u.nom}<span class="pips">${pips}</span></span><small>${bref}</small></span></div>`;
+      })
+      .join('');
+    return `
+      <h3 class="da-inter">Armes</h3><ul class="da-armes">${armes}</ul>
+      ${familles ? `<h3 class="da-inter">Familles</h3><div class="da-familles">${familles}</div>` : ''}
+      <h3 class="da-inter">Bonus</h3><div class="da-cases">${bonus || '<span class="da-vide">Aucun pour l’instant</span>'}</div>`;
+  }
 
 // Écran de fin : tout l'équipement de la partie sur une rangée de cases
-function equipementFin(j) {
-  const armes = j.armes.map((a) => `<span class="da-case${ARMES[a.id].evolution ? ' evolue' : ''}" title="${U.armes[a.id].nom}">${ico(U.armes[a.id])}<b>${a.niveau}</b></span>`).join('');
-  const bonus = Object.entries(j.bonus).map(([id, n]) => `<span class="da-case" title="${U.bonus[id].nom}">${ico(U.bonus[id])}<b>${n}</b></span>`).join('');
-  const leg = Object.entries(j.legendaires)
-    .filter(([, n]) => n > 0)
-    .map(([id, n]) => `<span class="da-case legendaire" title="${U.legendaires[id].nom}">${ico(U.legendaires[id])}${n > 1 ? `<b>${n}</b>` : ''}</span>`)
-    .join('');
-  return [armes, bonus, leg].filter(Boolean).join('<span class="fin-sep"></span>');
-}
+  function equipementFin(j) {
+    const armes = j.armes.map((a) => `<span class="da-case${ARMES[a.id].evolution ? ' evolue' : ''}" title="${U.armes[a.id].nom}">${ico(U.armes[a.id])}<b>${a.niveau}</b></span>`).join('');
+    const bonus = Object.entries(j.bonus).map(([id, n]) => `<span class="da-case" title="${U.bonus[id].nom}">${ico(U.bonus[id])}<b>${n}</b></span>`).join('');
+    const leg = Object.entries(j.legendaires)
+      .filter(([, n]) => n > 0)
+      .map(([id, n]) => {
+        const u = U.legendaires[id];
+        const rarete = rareteObjet(id);
+        const r = U.raretes[rarete];
+        return `<span class="da-case legendaire" title="${u.nom} (${r.nom})">${ico(u)}${n > 1 ? `<b>${n}</b>` : ''}<small class="rarete-tag" style="color:${r.couleur}">${r.nom}</small></span>`;
+      })
+      .join('');
+    return [armes, bonus, leg].filter(Boolean).join('<span class="fin-sep"></span>');
+  }
 
 export function creerPartie({ ecrans, son }) {
   // Pause (pièces « Dark Ages UI ») : grand cadre doré ; à gauche les actions

@@ -7,15 +7,15 @@
 # Même format que le campement (scripts/planches_objets.py). Le pack ne dessine
 # pas d'ombres : on en pose une au pied ; les dalles et les pierres du chemin,
 # à plat, n'en ont pas. Le mur de soutènement (Wall.png) : une tranche de
-# 160 px qui se répète sans couture (le rendu la pose en frise), une bande
-# d'ombre à son pied, et le sol de la terrasse au-dessus (terrasse.png).
+# 160 px qui se répète sans couture (le rendu la pose en frise), sans ombre,
+# et le sol de la terrasse au-dessus (terrasse.png).
 import os
 import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 import png_outil as png  # noqa: E402
-from planches_objets import OMBRE_PACK, charger, planche, vierge  # noqa: E402
+from planches_objets import charger, ombre_dessinee, planche, vierge  # noqa: E402
 
 PACK = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else '~/Desktop/Resurrected RPG 1.1')
 SORTIE = os.path.join(ICI, '..', 'public', 'sprites', 'temple')
@@ -43,19 +43,16 @@ planche(SORTIE, 'eboulis', props, 80, [(2, 376, 61, 446), (113, 380, 172, 446)])
 
 # Le mur de la terrasse, derrière le marchand (idée de Noah) : on est en
 # contrebas. La face de briques à margelle de Wall.png (160 × 128, l'herbe au
-# pied), raccourcie à 96 px (la margelle et le haut, puis le bas et son herbe) ;
-# sous le pied, l'ombre du mur (bord tramé). Se répète tous les 160 px (frise).
+# pied), raccourcie à 96 px (la margelle et le haut, puis le bas et son herbe).
+# Pas d'ombre (Noah : une bande sous le mur jurait avec les taches au pied des
+# arbres et des rochers). Se répète tous les 160 px (frise).
 def mur(wall):
-    L, H, O = 160, 96, 10
-    src = vierge(L, H + O)
+    L, H = 160, 96
+    src = vierge(L, H)
     for y in range(H):
         sy = 384 + (y if y < 64 else y + 32)
         for x in range(L):
             src[y][x] = wall[sy][448 + x]
-    for y in range(O):
-        for x in range(L):
-            if y < 4 or hasard(x, y, 6) < 1 - (y - 3) / (O - 2):
-                src[H + y][x] = OMBRE_PACK
     return src
 
 
@@ -82,10 +79,35 @@ def terrasse(sol):
     return t
 
 
-planche(SORTIE, 'mur', mur(charger(os.path.join(PACK, 'Wall.png'))), 160, [(0, 0, 160, 106)])
+# Le portail du marchand (portal-Sheet.png du pack, 17 images de 192 × 112) :
+# une arche de pierre et son anneau runique sur un tertre d'éboulis. Image 0 :
+# l'anneau vide ; 1 à 3 : une étincelle ; 4 à 7 : la déchirure s'ouvre ; 6 à 16
+# : le ciel étoilé, qui tourne en boucle (U.portail, src/rendu/dessin.js).
+# Les cases font 128 px de haut (16 de plus en dessous) pour que l'ombre,
+# dessinée au pied du tertre, tienne dans portail-ombre.png (une seule case).
+def portail(src):
+    L, H, N = 192, 112, len(src[0]) // 192
+    images = vierge(N * L, 128)
+    for y in range(H):
+        for x in range(N * L):
+            images[y][x] = src[y][x]
+    objet = [ligne[:L] for ligne in images[:H]]
+    xs = [x for y in range(H) for x in range(L) if objet[y][x][3]]
+    ys = [y for y in range(H) for x in range(L) if objet[y][x][3]]
+    pied = ((min(xs) + max(xs) + 1) / 2, max(ys))
+    ombre = ombre_dessinee(objet, L, H, pied, xs)
+    ombre = [(ombre[y] if y < len(ombre) else [(0, 0, 0, 0)] * L) for y in range(128)]
+    png.ecrire(os.path.join(SORTIE, 'portail.png'), N * L, 128, images)
+    png.ecrire(os.path.join(SORTIE, 'portail-ombre.png'), L, 128, ombre)
+    print(f'portail: {N} images de {L} × 128')
+
+
+portail(charger(os.path.join(PACK, 'portal-Sheet.png')))
+
+planche(SORTIE, 'mur', mur(charger(os.path.join(PACK, 'Wall.png'))), 160, [(0, 0, 160, 96)], sans_ombre=True)
 png.ecrire(os.path.join(SORTIE, 'terrasse.png'), 160, 96, terrasse(charger(os.path.join(ICI, '..', 'public', 'sprites', 'sol', 'forgotten.png'))))
 open(os.path.join(SORTIE, 'LICENCE.txt'), 'w').write(
-    '« Resurrected RPG » (Props.png, Wall.png) d’Immunity (https://immunitys.itch.io/resurected-rpg-tile),\n'
+    '« Resurrected RPG » (Props.png, Wall.png, portal-Sheet.png) d’Immunity (https://immunitys.itch.io/resurected-rpg-tile),\n'
     'téléchargé par Noah le 3 déc. 2026. Licence du pack : modification et usage personnel ou\n'
     'commercial permis ; crédit facultatif mais apprécié ; ni reconditionnement, ni\n'
     'redistribution, ni revente des fichiers, modifiés ou non.\n'

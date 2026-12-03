@@ -22,7 +22,7 @@ def vierge(l, h):
     return [[(0, 0, 0, 0)] * l for _ in range(h)]
 
 
-def decouper(src, boite, a_plat=False):
+def decouper(src, boite, a_plat=False, sans_ombre=False):
     """(objet, ombre, l, h, pied) d'une boîte (x0, y0, x1, y1 exclus)."""
     x0, y0, x1, y1 = boite
     l, h = x1 - x0, y1 - y0
@@ -41,7 +41,7 @@ def decouper(src, boite, a_plat=False):
     # Pied : au milieu, en bas de l'objet. À plat (un tapis) : en HAUT, pour
     # que tout ce qui se tient dessus soit dessiné après lui.
     pied = ((min(xs) + max(xs) + 1) / 2, min(ys) if a_plat else max(ys))
-    if not a_plat and not any(ombre[y][x][3] for y in range(h) for x in range(l)):
+    if not a_plat and not sans_ombre and not any(ombre[y][x][3] for y in range(h) for x in range(l)):
         ombre = ombre_dessinee(objet, l, h, pied, xs)
     return objet, ombre, l, h, pied
 
@@ -60,8 +60,8 @@ def ombre_dessinee(objet, l, h, pied, xs):
     return ombre
 
 
-def planche(sortie, nom, src, case, boites, a_plat=False):
-    morceaux = [decouper(src, b, a_plat) for b in boites]
+def planche(sortie, nom, src, case, boites, a_plat=False, sans_ombre=False):
+    morceaux = [decouper(src, b, a_plat, sans_ombre) for b in boites]
     # Une ancre pour toute la planche : pied centré, assez haut pour les ombres.
     dessous = max(max([py] + [y for y in range(len(om)) for x in range(l) if om[y][x][3]]) - py for _, om, l, h, (px, py) in morceaux)
     dessus = max(py for _, _, _, _, (px, py) in morceaux)

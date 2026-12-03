@@ -10,6 +10,7 @@ import { ARMES } from '../src/jeu/armes.js';
 import { BOUTIQUE, prix } from '../src/jeu/boutique.js';
 import { acheterAuMarchand, quitterClairiere, voyager } from '../src/jeu/marchand.js';
 import { DEPART, QUETES, cumuler, debloquesDepuis, mesurePartie } from '../src/jeu/quetes.js';
+import { prixCoffrePayant } from '../src/jeu/regles.js';
 
 const args = process.argv.slice(2);
 const SANS_TIRET = args.includes('--sans-tiret');
@@ -17,6 +18,8 @@ const HUMAIN = args.includes('--humain');
 const CAMPAGNE = args.includes('--campagne');
 const DEBUT = args.includes('--debut');
 const n = Number(args.find((a) => /^\d+$/.test(a)) || 3);
+// --seul=K : ne joue que la partie K (même graine que dans la série)
+const SEUL = Number(args.find((a) => a.startsWith('--seul='))?.slice(7) || 0);
 // --limite=55 : durée maximale simulée (en minutes)
 const LIMITE = Number(args.find((a) => a.startsWith('--limite='))?.split('=')[1] || 45);
 
@@ -98,7 +101,9 @@ function pilote(etat) {
   if (danger < 0.9) {
     let cible = null;
     let md = 400 * 400;
+    const prix = prixCoffrePayant(etat.temps);
     for (const o of [...etat.objets, ...etat.cassables, ...etat.gemmes]) {
+      if (o.type === 'coffrePayant' && etat.or < prix) continue; // pas de quoi payer
       const d = (o.x - j.x) ** 2 + (o.y - j.y) ** 2;
       if (d < md) {
         md = d;
@@ -125,6 +130,16 @@ function partie(graine, { immobile = false, debloques = null, meta = {}, quetesF
   let v = { x: 0, y: 0 };
   let prochaine = 0;
   let pire = 0;
+  // Objets obtenus, en exemplaires, selon d'où ils viennent (pour l'équilibrage)
+  const nObjets = () => Object.values(etat.joueur.legendaires).reduce((a, b) => a + b, 0);
+  const sources = {};
+  const compter = (src, f) => {
+    const avant = nObjets();
+    f();
+    const d = nObjets() - avant;
+    if (d > 0) sources[src] = (sources[src] || 0) + d;
+  };
+  etat.sourcesObjets = sources;
   while (etat.temps < limite) {
     if (etat.fin === 'victoire') continuerSansFin(etat);
     if (etat.fin) break;
@@ -141,29 +156,35 @@ function partie(graine, { immobile = false, debloques = null, meta = {}, quetesF
     etat.entree.y = v.y;
     const t0 = performance.now();
     pas(etat, dt);
-    pire = Math.max(pire, performance.now() - t0);
+    const duree = performance.now() - t0;
+    if (duree > 500) console.log(`  pas lent : ${duree.toFixed(0)} ms à ${mmss(etat.temps)} (ennemis ${etat.ennemis.length}, objets ${etat.objets.length})`);
+    pire = Math.max(pire, duree);
     pvMin = Math.min(pvMin, etat.joueur.pv / etat.joueur.pvMax);
     etat.evenements.length = 0;
+    if (etat.stats.coffresPayants) sources['coffre payant'] = etat.stats.coffresPayants;
     while (etat.coffresEnAttente.length) {
       const sorte = etat.coffresEnAttente.shift();
-      if (sorte === 'legendaire') {
-        const { choix } = ouvrirCoffreLegendaire(etat);
-        appliquerChoix(etat, meilleur(etat, choix));
-      } else ouvrirCoffre(etat, sorte);
+      compter(`coffre ${sorte}`, () => {
+        if (sorte === 'legendaire') {
+          const { choix } = ouvrirCoffreLegendaire(etat);
+          appliquerChoix(etat, meilleur(etat, choix));
+        } else ouvrirCoffre(etat, sorte);
+      });
     }
-    while (etat.sanctuairesEnAttente.length) appliquerChoix(etat, meilleur(etat, proposerChoix(etat, { rareteMin: etat.sanctuairesEnAttente.shift(), chance: 0.2 })));
+    while (etat.sanctuairesEnAttente.length) compter('sanctuaire', () => appliquerChoix(etat, meilleur(etat, proposerChoix(etat, { rareteMin: etat.sanctuairesEnAttente.shift(), chance: 0.2 }))));
     if (etat.teleportEnAttente) voyager(etat); // passage d'un portail
     // Dans la clairière du marchand : achète ce qu'il peut, du plus utile au
     // moins utile, puis repasse aussitôt le portail.
     if (etat.zone) {
       const etal = [...etat.zone.etal].sort((a, b) => noter(etat, b) - noter(etat, a));
-      const achats = etal.filter((o) => acheterAuMarchand(etat, o)).map((o) => o.id);
+      let achats = [];
+      compter('marchand', () => (achats = etal.filter((o) => acheterAuMarchand(etat, o)).map((o) => o.id)));
       lignes.push(`  ${mmss(etat.temps)}  marchand : ${Math.round(etat.or)} pièces restantes, étal ${etal.map((o) => `${o.id} ${o.prix}`).join(', ')}${achats.length ? ` → achète ${achats.join(', ')}` : ' → rien'}`);
       quitterClairiere(etat);
     }
     while (etat.niveauxEnAttente > 0) {
       etat.niveauxEnAttente--;
-      appliquerChoix(etat, meilleur(etat, proposerChoix(etat)));
+      compter('niveau', () => appliquerChoix(etat, meilleur(etat, proposerChoix(etat))));
     }
     if (etat.temps >= rapport) {
       const j = etat.joueur;
@@ -181,7 +202,10 @@ function resume(etat, pvMin, pire) {
   const parts = Object.entries(etat.stats.degats).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, x]) => `${k} ${Math.round((x / total) * 100)} %`).join(', ');
   const combos = etat.stats.chronologie.filter((c) => c.type === 'combo').map((c) => `${c.id} ${mmss(c.t)}`).join(', ') || 'aucun';
   const leg = etat.stats.chronologie.filter((c) => c.type === 'legendaire').map((c) => c.id).join(', ') || 'aucun';
-  return `${etat.fin === 'mort' ? 'mort' : 'en vie'} à ${mmss(etat.temps)}, niveau ${etat.joueur.niveau}, ${etat.stats.battus} battus, ${Math.round(etat.or)} pièces, ${etat.stats.sanctuaires} sanctuaires, PV au plus bas ${Math.round(pvMin * 100)} %, pas le plus lent ${pire.toFixed(1)} ms\n    dégâts : ${parts}\n    combos : ${combos} · objets : ${leg}`;
+  const nb = Object.values(etat.joueur.legendaires).reduce((a, b) => a + b, 0);
+  const srcs = Object.entries(etat.sourcesObjets || {}).map(([k, x]) => `${k} ${x}`).join(', ');
+  return `${etat.fin === 'mort' ? 'mort' : 'en vie'} à ${mmss(etat.temps)}, niveau ${etat.joueur.niveau}, ${etat.stats.battus} battus, ${Math.round(etat.or)} pièces (${Math.round(etat.stats.or)} gagnées), ${etat.stats.sanctuaires} sanctuaires, PV au plus bas ${Math.round(pvMin * 100)} %, pas le plus lent ${pire.toFixed(1)} ms\n    dégâts : ${parts}\n    combos : ${combos} · objets : ${leg}
+    objets : ${nb} exemplaires (${srcs || 'aucun'})`;
 }
 
 if (CAMPAGNE) {
@@ -208,7 +232,7 @@ if (CAMPAGNE) {
   }
 } else {
   const bilan = [];
-  for (let g = 1; g <= n; g++) {
+  for (let g = SEUL || 1; g <= (SEUL || n); g++) {
     const t0 = performance.now();
     const { etat, lignes, pvMin, pire } = partie(g * 7919, { debloques: DEBUT ? DEPART : null });
     bilan.push(etat);

@@ -576,30 +576,112 @@ export const UNIVERS = {
     multiplicite: { nom: 'Multiplicité', icone: '⁂', image: ico('tas-de-perles'), couleur: '#c0a0e8' },
     emplacement: { nom: 'Râtelier', icone: '⚔', image: ico('epees-croisees'), couleur: '#b8a2d8' },
     vitesse: { nom: 'Vitesse', icone: '➜', image: ico('botte'), couleur: '#a8c8e8' },
-    vitalite: { nom: 'Vitalité', icone: '♥', image: ico('coeur'), couleur: '#ff9ab8' },
+    vitalite: { nom: 'Vitalité', icone: '♥', image: ico('coeur-gros'), couleur: '#ff9ab8' },
     regeneration: { nom: 'Régénération', icone: '✚', image: ico('pansement'), couleur: '#7fd37f' },
     aimant: { nom: 'Aimant', icone: '∪', image: ico('aimant'), couleur: '#ff6a7e' },
     armure: { nom: 'Armure', icone: '◆', image: ico('armure-acier'), couleur: '#c8c8d8' },
     chance: { nom: 'Chance', icone: '★', image: ico('des'), couleur: '#7fd37f' },
     croissance: { nom: 'Croissance', icone: '↑', image: ico('pousse'), couleur: '#d8e0f0' },
-    joker: { nom: 'Poker', icone: '🃏', image: ico('carte-coeur'), couleur: '#f0c050' },
     malediction: { nom: 'Malédiction', icone: '☠', image: ico('crane-maudit'), couleur: '#9070c0' },
   },
 
-  // Objets légendaires (effets spéciaux)
+  // Objets (legendaires) : tous les ids de LEGENDAIRES (src/jeu/legendaires.js).
   legendaires: {
-    renaissance: { nom: 'Seconde vie', icone: '❀', image: ico('ankh'), couleur: '#ffd1dc' },
-    coupFatal: { nom: 'Coup fatal', icone: '✸', image: ico('dague'), couleur: '#ff9aa2' },
-    detonateur: { nom: 'Détonateur', icone: '✺', image: ico('bombe'), couleur: '#ffb38a' },
-    fievre: { nom: 'Fièvre', icone: '♨', image: ico('oeil-fievreux'), couleur: '#ff8f8f' },
-    tresor: { nom: 'Trésor', icone: '◈', image: ico('coffre-tresor'), couleur: '#ffe08a' },
-    bouclier: { nom: 'Bouclier', icone: '⬡', image: ico('bouclier-dore'), couleur: '#bfe3ff' },
-    givre: { nom: 'Givre', icone: '❄', image: ico('flocon'), couleur: '#cdeeff' },
-    couronne: { nom: 'Couronne', icone: '♛', image: ico('couronne'), couleur: '#ffe7a3' },
-    chaine: { nom: 'Arc électrique', icone: '↯', image: ico('arc-electrique'), couleur: '#b9f0ff' },
-    vampire: { nom: 'Vampire', icone: '❣', image: ico('croc-sanglant'), couleur: '#f7a1b5' },
-    trefle: { nom: 'Trèfle d’or', icone: '♣', image: ico('trefle-dore'), couleur: '#f4d58d' },
-    pendule: { nom: 'Pendule', icone: '◷', image: ico('montre-gousset'), couleur: '#e0d4ff' },
+    // Communes
+    mouton: { nom: 'Mouton de poussière', icone: '☁', image: ico('tas-de-poussiere'), couleur: '#a89cb0' },
+    gland: { nom: 'Gland', icone: '🌰', image: ico('gland'), couleur: '#a89cb0' },
+    miel: { nom: 'Pot de miel', icone: '🍯', image: ico('pot-de-miel'), couleur: '#a89cb0' },
+    plumeAzur: { nom: 'Plume azur', icone: '🪶', image: ico('plume-azur'), couleur: '#a89cb0' },
+    ressort: { nom: 'Ressort', icone: '🌀', image: ico('ressort'), couleur: '#a89cb0' },
+    fromage: { nom: 'Fromage', icone: '🧀', image: ico('fromage'), couleur: '#a89cb0' },
+    lingot: { nom: 'Lingot', icone: '🧱', image: ico('lingot-or'), couleur: '#a89cb0' },
+    epeeGarde: { nom: 'Épée de garde', icone: '⚔', image: ico('epee-garde-1'), images: [ico('epee-garde-1'), ico('epee-garde-2'), ico('epee-garde-3'), ico('epee-garde-4')], couleur: '#a89cb0' },
+    premierSang: { nom: 'Premier sang', icone: '1️⃣', image: ico('chiffre-1'), couleur: '#a89cb0' },
+    bandage: { nom: 'Bandage', icone: '🩹', image: ico('bandage-croix'), couleur: '#a89cb0' },
+    clous: { nom: 'Clous', icone: '🔩', image: ico('clous'), couleur: '#a89cb0' },
+    galet: { nom: 'Galet', icone: '🪨', image: ico('galet'), couleur: '#a89cb0' },
+    amanite: { nom: 'Amanite', icone: '🍄', image: ico('amanite'), couleur: '#a89cb0' },
+    boucle: { nom: 'Boucle de ceinture', icone: '🔗', image: ico('boucle-ceinture'), couleur: '#a89cb0' },
+    bobine: { nom: 'Bobine', icone: '🔌', image: ico('bobine'), couleur: '#a89cb0' },
+    gourde: { nom: 'Gourde', icone: '💧', image: ico('gourde'), couleur: '#a89cb0' },
+    brindilles: { nom: 'Brindilles', icone: '🪵', image: ico('brindilles'), couleur: '#a89cb0' },
+    coquillage: { nom: 'Coquillage', icone: '🐚', image: ico('coquillage'), couleur: '#a89cb0' },
+    parchemin: { nom: 'Parchemin', icone: '📜', image: ico('parchemin-vierge'), couleur: '#a89cb0' },
+    lettre: { nom: 'Lettre', icone: '✉', image: ico('lettre'), couleur: '#a89cb0' },
+    bouton: { nom: 'Bouton', icone: '🔘', image: ico('bouton'), couleur: '#a89cb0' },
+    toile: { nom: 'Toile', icone: '🕸', image: ico('toile'), couleur: '#a89cb0' },
+    trefleCarte: { nom: 'Carte de trèfle', icone: '♣', image: ico('carte-trefle'), couleur: '#a89cb0' },
+    carreauCarte: { nom: 'Carte de carreau', icone: '♦', image: ico('carte-carreau'), couleur: '#a89cb0' },
+    piqueCarte: { nom: 'Carte de pique', icone: '♠', image: ico('carte-pique'), couleur: '#a89cb0' },
+    coeurCarte: { nom: 'Carte de cœur', icone: '♥', image: ico('coeur'), couleur: '#a89cb0' },
+
+    // Rares
+    collier: { nom: 'Collier de crocs', icone: '🦷', image: ico('collier-crocs'), couleur: '#4f8cf0' },
+    adrenaline: { nom: 'Adrénaline', icone: '💉', image: ico('seringue'), couleur: '#4f8cf0' },
+    cleArgent: { nom: 'Clé d\'argent', icone: '🔑', image: ico('cle-argent'), couleur: '#4f8cf0' },
+    trousseau: { nom: 'Trousseau', icone: '🔑', image: ico('trousseau'), couleur: '#4f8cf0' },
+    anneauRubis: { nom: 'Anneaux de rubis', icone: '💍', image: ico('anneau-rubis'), couleur: '#4f8cf0' },
+    givreDash: { nom: 'Givre du dash', icone: '❄', image: ico('eclat-givre'), couleur: '#4f8cf0' },
+    rouage: { nom: 'Rouage', icone: '⚙', image: ico('rouage'), couleur: '#4f8cf0' },
+    amethyste: { nom: 'Améthyste', icone: '💜', image: ico('amulette-amethyste'), couleur: '#4f8cf0' },
+    saphirs: { nom: 'Saphirs', icone: '💎', image: ico('saphirs'), couleur: '#4f8cf0' },
+    braiseRouge: { nom: 'Braise rouge', icone: '🔥', image: ico('cristal-braise'), couleur: '#4f8cf0' },
+    loupe: { nom: 'Loupe', icone: '🔍', image: ico('loupe'), couleur: '#4f8cf0' },
+    trophee: { nom: 'Trophée', icone: '🏆', image: ico('trophee'), couleur: '#4f8cf0' },
+    lanterne: { nom: 'Lanterne', icone: '🏮', image: ico('lanterne'), couleur: '#4f8cf0' },
+    longueVue: { nom: 'Longue-vue', icone: '🔭', image: ico('longue-vue'), couleur: '#4f8cf0' },
+    corne: { nom: 'Corne', icone: '📯', image: ico('corne'), couleur: '#4f8cf0' },
+    gong: { nom: 'Gong', icone: '🔔', image: ico('gong'), couleur: '#4f8cf0' },
+    gelee: { nom: 'Gelée', icone: '🟢', image: ico('gelee'), couleur: '#4f8cf0' },
+    deux: { nom: 'Deux', icone: '2️⃣', image: ico('chiffre-2'), couleur: '#4f8cf0' },
+    tarot: { nom: 'Tarot', icone: '🃏', image: ico('carte-tarot'), couleur: '#4f8cf0' },
+    trousse: { nom: 'Trousse', icone: '⛑', image: ico('croix-medicale'), couleur: '#4f8cf0' },
+    givre: { nom: 'Givre', icone: '❄', image: ico('flocon'), couleur: '#4f8cf0' },
+    tresor: { nom: 'Trésor', icone: '◈', image: ico('coffre-tresor'), couleur: '#4f8cf0' },
+
+    // Épiques
+    masques: { nom: 'Masques', icone: '🎭', image: ico('masques'), couleur: '#b070f0' },
+    grimoire: { nom: 'Grimoire', icone: '📖', image: ico('grimoire'), couleur: '#b070f0' },
+    flechesFuyard: { nom: 'Flèches fuyard', icone: '🏹', image: ico('pointe-fleche'), couleur: '#b070f0' },
+    prisme: { nom: 'Prisme', icone: '🔮', image: ico('prisme'), couleur: '#b070f0' },
+    comete: { nom: 'Comète', icone: '☄', image: ico('comete'), couleur: '#b070f0' },
+    rose: { nom: 'Rose', icone: '🌹', image: ico('rose'), couleur: '#b070f0' },
+    vampire: { nom: 'Vampire', icone: '❣', image: ico('croc-sanglant'), couleur: '#b070f0' },
+    echine: { nom: 'Échine', icone: '🦴', image: ico('echine'), couleur: '#b070f0' },
+    diamant: { nom: 'Diamant', icone: '💠', image: ico('diamant'), couleur: '#b070f0' },
+    obsidienne: { nom: 'Obsidienne', icone: '⬛', image: ico('obsidienne'), couleur: '#b070f0' },
+    dix: { nom: 'Dix', icone: '1️⃣0️⃣', image: ico('chiffre-10'), couleur: '#b070f0' },
+    cinq: { nom: 'Cinq', icone: '5️⃣', image: ico('chiffre-5'), couleur: '#b070f0' },
+    coeurRubis: { nom: 'Cœur de rubis', icone: '❤', image: ico('coeur-rubis'), couleur: '#b070f0' },
+    fanion: { nom: 'Fanion', icone: '🚩', image: ico('fanion'), couleur: '#b070f0' },
+    globe: { nom: 'Globe', icone: '🌐', image: ico('globe'), couleur: '#b070f0' },
+    lanterneAmes: { nom: 'Lanterne des âmes', icone: '🕯', image: ico('lanterne-ames'), couleur: '#b070f0' },
+    fievre: { nom: 'Fièvre', icone: '♨', image: ico('oeil-fievreux'), couleur: '#b070f0' },
+    detonateur: { nom: 'Détonateur', icone: '✺', image: ico('bombe'), couleur: '#b070f0' },
+    chaine: { nom: 'Arc électrique', icone: '↯', image: ico('arc-electrique'), couleur: '#b070f0' },
+    trefle: { nom: 'Trèfle d\'or', icone: '♣', image: ico('trefle-dore'), couleur: '#b070f0' },
+
+    // Légendaires
+    renaissance: { nom: 'Seconde vie', icone: '❀', image: ico('ankh'), couleur: '#f0a020' },
+    coupFatal: { nom: 'Coup fatal', icone: '✸', image: ico('dague'), couleur: '#f0a020' },
+    bouclier: { nom: 'Bouclier', icone: '⬡', image: ico('bouclier-dore'), couleur: '#f0a020' },
+    couronne: { nom: 'Couronne', icone: '♛', image: ico('couronne'), couleur: '#f0a020' },
+    pendule: { nom: 'Pendule', icone: '◷', image: ico('montre-gousset'), couleur: '#f0a020' },
+    joker: { nom: 'Poker', icone: '🃏', image: ico('carte-coeur'), couleur: '#f0a020' },
+    cleTresorier: { nom: 'Clé du trésorier', icone: '🔑', image: ico('cle-doree'), couleur: '#f0a020' },
+    bracelet: { nom: 'Bracelet', icone: '⏱', image: ico('bracelet-temps'), couleur: '#f0a020' },
+    supernova: { nom: 'Supernova', icone: '☀', image: ico('supernova'), couleur: '#f0a020' },
+    vortex: { nom: 'Vortex', icone: '🌪', image: ico('vortex'), couleur: '#f0a020' },
+    pandore: { nom: 'Boîte de Pandore', icone: '📦', image: ico('boite-pandore'), couleur: '#f0a020' },
+    jouvence: { nom: 'Jouvence', icone: '💫', image: ico('jouvence'), couleur: '#f0a020' },
+    rayonCeleste: { nom: 'Rayon céleste', icone: '☀', image: ico('rayon-celeste'), couleur: '#f0a020' },
+
+    // Maudits
+    craneJumeau: { nom: 'Crâne jumeau', icone: '💀', image: ico('amulette-maudite'), couleur: '#e0506e' },
+    pacte: { nom: 'Pacte d\'os', icone: '☠', image: ico('crane-pacte'), couleur: '#e0506e' },
+    masqueBrise: { nom: 'Masque brisé', icone: '🎭', image: ico('masque-brise'), couleur: '#e0506e' },
+    bandelettes: { nom: 'Bandelettes', icone: '🩹', image: ico('bandelettes'), couleur: '#e0506e' },
+    estomac: { nom: 'Estomac', icone: '🤢', image: ico('estomac'), couleur: '#e0506e' },
   },
 
   categories: { arme: 'Tirage d’armes', bonus: 'Tirage de bonus', legendaire: 'Objets légendaires', extra: 'Au-delà du maximum' },
@@ -609,12 +691,13 @@ export const UNIVERS = {
     rare: { nom: 'Rare', couleur: '#4f8cf0' },
     epique: { nom: 'Épique', couleur: '#b070f0' },
     legendaire: { nom: 'Légendaire', couleur: '#f0a020' },
+    maudite: { nom: 'Maudit', couleur: '#e0506e' },
   },
 
   // Améliorations au-delà du maximum
   extras: {
     degats: { nom: 'Toujours plus fort', icone: '✦', image: ico('epee-ornee'), couleur: '#e0606e', texte: '+4 % de dégâts, sans limite' },
-    pv: { nom: 'Toujours plus solide', icone: '♥', image: ico('coeur'), couleur: '#ff9ab8', texte: '+10 PV max, sans limite' },
+    pv: { nom: 'Toujours plus solide', icone: '♥', image: ico('coeur-gros'), couleur: '#ff9ab8', texte: '+10 PV max, sans limite' },
     or: { nom: 'Petite fortune', icone: '◉', image: ico('pile-de-pieces'), couleur: '#f2c14e', texte: '+25 pièces' },
   },
   soin: { nom: 'Reprendre des forces', icone: '♥', image: ico('potion-rouge'), couleur: '#e0405e' },
@@ -622,7 +705,7 @@ export const UNIVERS = {
 
   boutique: {
     puissance: { nom: 'Puissance', icone: '✦', image: ico('epee-ornee') },
-    vitalite: { nom: 'Vitalité', icone: '♥', image: ico('coeur') },
+    vitalite: { nom: 'Vitalité', icone: '♥', image: ico('coeur-gros') },
     armure: { nom: 'Armure', icone: '◆', image: ico('casque') },
     recuperation: { nom: 'Récupération', icone: '✚', image: ico('fiole-verte') },
     vitesse: { nom: 'Vitesse', icone: '➜', image: ico('botte') },
@@ -656,6 +739,32 @@ export const UNIVERS = {
     defi: { icone: '☠', image: ico('crane-detoure'), couleur: '#e0506e', contour: '#3d0d1c' },
     // Portail du marchand (src/jeu/monde.js) : bats des ennemis autour pour l'ouvrir.
     portail: { icone: '◉', image: ico('bourse-detouree'), couleur: '#b98cff', contour: '#2a1650' },
+  },
+  // L'arche du portail (pack « Resurrected RPG », portal-Sheet.png, découpé par
+  // scripts/extraire-temple.py) : 17 images de `l` × `h` px. `ancre` : le point
+  // de l'image posé sur le centre du portail (au pied de l'anneau, sur les
+  // marches : on « entre » dedans) ; `anneau` : le centre de l'anneau et
+  // `interieur` le rayon de son ouverture (px de l'image). Images : `ouverture`
+  // jouée une fois quand il s'ouvre (à l'envers en `fermeture` s quand il se
+  // referme), puis `boucle` (× `accelere` en plus quand on canalise). `rune` :
+  // la couleur des runes gravées sur l'anneau (dans l'image) ; elles s'allument
+  // en `runeAllumee` pendant la charge, puis s'éteignent avec le temps qui reste.
+  // `aspiration` : particules aspirées vers l'anneau, par seconde (en charge × la charge).
+  portail: {
+    planche: '/sprites/temple/portail.png',
+    ombre: '/sprites/temple/portail-ombre.png',
+    l: 192,
+    h: 128,
+    ancre: [96, 84],
+    anneau: [96, 46.5],
+    interieur: 26,
+    ouverture: { images: [1, 2, 3, 4, 5, 6, 7], fps: 10 },
+    boucle: { images: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], fps: 8, accelere: 2 },
+    fermeture: 0.6,
+    rune: [98, 85, 101],
+    runeAllumee: '#d9bcff',
+    runeVive: '#fff4dc',
+    aspiration: { charge: 14, ouvert: 34, canal: 110, couleurs: ['#b98cff', '#d9bcff', '#fff4dc'] },
   },
   // Le marchand (« Old man » de CraftPix, public/sprites/marchand/) : planches
   // d'images de `case` px, regard vers la droite ; `ancre` : ses pieds. Il
@@ -741,7 +850,8 @@ export const UNIVERS = {
   coffres: {
     planche: '/sprites/coffres/coffres.png',
     case: 32,
-    types: { petitCoffre: [1, 0], coffre: [0, 0], coffreObjet: [2, 2], coffreLegendaire: [2, 4] },
+    // coffrePayant : le coffre de fer (regles.js, COFFRE_PAYANT)
+    types: { petitCoffre: [1, 0], coffre: [0, 0], coffreObjet: [2, 2], coffreLegendaire: [2, 4], coffrePayant: [0, 2] },
     ouvert: 1.2,
   },
 

@@ -7,7 +7,7 @@ export const PALIERS = [2, 4, 6];
 
 export const FAMILLES = {
   acier: {
-    membres: ['poing', 'fracas', 'rayon', 'faisceau', 'pavois', 'egide', 'hache', 'moisson', 'puissance', 'armure'],
+    membres: ['poing', 'fracas', 'fouet', 'fouetSanglant', 'rayon', 'faisceau', 'pavois', 'egide', 'hache', 'moisson', 'puissance', 'armure'],
     degats: [0, 0.1, 0.2, 0.35],
     effet: (p, f) => `+${Math.round(f.degats[p] * 100)} % de dégâts`,
     court: (p, f) => `+${Math.round(f.degats[p] * 100)} % dégâts`,
@@ -39,12 +39,16 @@ export const FAMILLES = {
 const DE = {};
 for (const [id, f] of Object.entries(FAMILLES)) for (const m of f.membres) DE[m] = id;
 export const familleDe = (id) => DE[id] || null;
+// Objets « jetons » de famille (legendaires.js)
+const JETONS = { rouage: 'acier', amethyste: 'foudre', saphirs: 'eau', braiseRouge: 'braise' };
 
 // Nombre d'objets et palier (0 à 3) de chaque famille pour ce joueur.
 export function calculerFamilles(j) {
   const n = { acier: 0, foudre: 0, eau: 0, braise: 0 };
   for (const a of j.armes) if (DE[a.id]) n[DE[a.id]]++;
   for (const id of Object.keys(j.bonus)) if (DE[id] && j.bonus[id] > 0) n[DE[id]]++;
+  // Objets qui comptent comme un objet de famille (jusqu'à deux exemplaires)
+  for (const [id, f] of Object.entries(JETONS)) n[f] += Math.min(2, j.legendaires?.[id] || 0);
   const paliers = {};
   for (const f of Object.keys(n)) paliers[f] = PALIERS.filter((s) => n[f] >= s).length;
   return { n, paliers };
