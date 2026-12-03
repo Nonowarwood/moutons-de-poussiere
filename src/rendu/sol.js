@@ -84,7 +84,9 @@ function tableDesCas() {
   return table;
 }
 
-export function creerSol(s) {
+// `sansTerre(x, y)` (facultatif, en pixels du sol) : vrai là où il ne faut
+// pas de terre battue (le haut de la clairière du marchand).
+export function creerSol(s, sansTerre = null) {
   const K = s.case;
   const c = s.terre.chemins;
   const d = c.detail;
@@ -92,7 +94,7 @@ export function creerSol(s) {
   const PASSES = s.nettoyages ?? 4;
   const table = tableDesCas();
   // Terre « brute » d'une case : un bruit doux à grande échelle, plus un peu de détail.
-  const terreCase = (I, J) => bruit(I / c.echelle, J / c.echelle, 11) * (1 - d.poids) + bruit(I / d.echelle, J / d.echelle, 12) * d.poids > c.seuil;
+  const terreCase = (I, J) => !sansTerre?.((I + 0.5) * K * s.taille, (J + 0.5) * K * s.taille) && bruit(I / c.echelle, J / c.echelle, 11) * (1 - d.poids) + bruit(I / d.echelle, J / d.echelle, 12) * d.poids > c.seuil;
   // Tache d'herbe plus sombre (niveau n ≥ 2) au-dessus du seuil de ce niveau.
   const tacheCase = (n, I, J) => {
     const t = s.niveaux[n - 1].taches;

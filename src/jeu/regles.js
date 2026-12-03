@@ -47,6 +47,26 @@ export const BUTIN_RARE = {
   bombe: { chance: 0.001, delai: 45, maxSol: 1 },
   sablier: { chance: 0.0008, delai: 120, maxSol: 1 },
 };
+// Portail du marchand (idée de Noah, 2 déc. 2026) : un sanctuaire à part qui
+// apparaît de temps en temps. On le charge en battant des ennemis autour
+// (`portee`), puis il reste ouvert `ouvert` secondes : y entrer emmène chez le
+// marchand (src/jeu/marchand.js), où le temps de la partie est suspendu.
+// `premier` / `periode` ± `ecart` : quand il apparaît (en s de partie) ;
+// ennemis à battre : `besoin` + `parMinute2` × minutes² (ils sont bien plus
+// nombreux en fin de partie). `canal` : secondes à rester dans un portail
+// ouvert avant d'être emporté (à l'aller comme au retour ; en sortir fait
+// redescendre la jauge).
+export const PORTAIL = { premier: 330, periode: 300, ecart: 60, rayon: 58, portee: 300, besoin: 30, parMinute2: 0.5, ouvert: 30, canal: 1.5 };
+export const besoinPortail = (temps) => Math.round(PORTAIL.besoin + PORTAIL.parMinute2 * (temps / 60) ** 2);
+// La clairière du marchand, où mène le portail : un endroit à part, très loin
+// de tout (x, y), entouré d'une forêt épaisse. On y marche librement dans un
+// cercle de `rayon` ; `marchand` / `sortie` : décalages depuis le centre ;
+// `parler` : distance d'où l'on peut lui parler (touche E).
+export const CLAIRIERE = { x: 0, y: 600000, rayon: 340, foret: [400, 1000], marchand: [0, -95], sortie: [0, 150], parler: 75, mur: -270 };
+// Pas de terre battue dans le haut de la clairière (Noah) : seulement le
+// chemin du portail, en bas. x, y en unités du monde.
+export const sansTerreClairiere = (x, y) => y < CLAIRIERE.y + 60 && Math.hypot(x - CLAIRIERE.x, y - CLAIRIERE.y) < CLAIRIERE.foret[0] + 60;
+
 export const DUREE_BUTIN_SOL = 40;
 export const DUREE_GEL_SABLIER = 4; // secondes de temps figé (6 avant)
 export const MAX_PIECES_SOL = 60; // au-delà, une nouvelle pièce grossit une pièce existante

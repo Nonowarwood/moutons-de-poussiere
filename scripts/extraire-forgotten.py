@@ -192,19 +192,59 @@ def decouper(boite):
     return objet, ombre, l, h, pied
 
 
+HERBE = (178, 159, 83, 255)  # touffes d'herbe au pied des rochers : pas des pierres
+
+
+def pierres(objet, l, h):
+    """Les morceaux d'un objet (4 voisins, sans l'herbe) : un groupe de
+    cailloux en donne un par caillou. Les miettes (< 12 px) ne comptent pas."""
+    vu = [[False] * l for _ in range(h)]
+    morceaux = []
+    for y0 in range(h):
+        for x0 in range(l):
+            if vu[y0][x0] or not objet[y0][x0][3] or objet[y0][x0] == HERBE:
+                continue
+            pile, m = [(x0, y0)], []
+            vu[y0][x0] = True
+            while pile:
+                x, y = pile.pop()
+                m.append((x, y))
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    xx, yy = x + dx, y + dy
+                    if 0 <= xx < l and 0 <= yy < h and not vu[yy][xx] and objet[yy][xx][3] and objet[yy][xx] != HERBE:
+                        vu[yy][xx] = True
+                        pile.append((xx, yy))
+            if len(m) >= 12:
+                morceaux.append(m)
+    return morceaux
+
+
 def ombre_dessinee(objet, l, h, pied):
-    """Une ombre plate au pied, bord crénelé comme celles du pack."""
-    xs = [x for y in range(h) for x in range(l) if objet[y][x][3]]
-    rx = (max(xs) - min(xs) + 1) * 0.5 + 1
-    ry = max(2.5, rx * 0.32)
-    cx, cy = pied[0], pied[1] - ry * 0.35
+    """Une ombre plate au pied, bord crénelé comme celles du pack. Un groupe
+    de cailloux : une ombre sous chaque caillou, à sa taille."""
+    morceaux = pierres(objet, l, h)
+    if len(morceaux) > 1:
+        taches = []
+        for m in morceaux:
+            xs = [x for x, _ in m]
+            bas = max(y for _, y in m)
+            rx = (max(xs) - min(xs) + 1) * 0.5 + 1
+            ry = max(3, rx * 0.36)
+            # (sous le caillou, dépassant de ~3 px comme l'ombre d'un caillou seul)
+            taches.append(((min(xs) + max(xs) + 1) / 2, bas + 1, rx, ry))
+    else:
+        xs = [x for y in range(h) for x in range(l) if objet[y][x][3]]
+        rx = (max(xs) - min(xs) + 1) * 0.5 + 1
+        ry = max(2.5, rx * 0.32)
+        taches = [(pied[0], pied[1] - ry * 0.35, rx, ry)]
     ombre = vierge(l, h + 8)
     for y in range(h + 8):
         for x in range(l):
-            d = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2
             bruit = ((x * 73856093) ^ (y * 19349663)) % 7 / 7
-            if d < 1 - 0.25 * bruit:
-                ombre[y][x] = OMBRE
+            for cx, cy, rx, ry in taches:
+                if ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 < 1 - 0.25 * bruit:
+                    ombre[y][x] = OMBRE
+                    break
     return ombre
 
 

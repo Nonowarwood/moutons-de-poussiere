@@ -1,0 +1,4 @@
+« Basic Camp » de Grajo (https://grajopx.itch.io/basic-camp), téléchargé par Noah le 3 déc. 2026.
+Licence du pack : usage commercial et non commercial permis, modifications permises,
+revente interdite (même modifié) ; crédit facultatif mais apprécié.
+Découpé par scripts/extraire-camp.py (objet et ombre séparés, ombre à la couleur de la forêt).

@@ -2131,6 +2131,7 @@ body:has(#ecran:not([hidden])) #hud .chef {
   --da-bouton: url('/ui/da/pierre/bouton.png');
   --da-bouton-gris: url('/ui/da/pierre/bouton-gris.png');
   --da-bouton-choisi: url('/ui/da/pierre/bouton-choisi.png');
+  --da-cadre-bouton: url('/ui/da/pierre/cadre-bouton.png');
   --da-cimier: url('/ui/da/pierre/cimier.png');
   --da-case: url('/ui/da/pierre/case.png');
   --da-case-grise: url('/ui/da/pierre/case-grise.png');
@@ -2149,6 +2150,7 @@ body:has(#ecran:not([hidden])) #hud .chef {
   --da-bouton: url('/ui/da/original/bouton.png');
   --da-bouton-gris: url('/ui/da/original/bouton-gris.png');
   --da-bouton-choisi: url('/ui/da/original/bouton-choisi.png');
+  --da-cadre-bouton: url('/ui/da/original/cadre-bouton.png');
   --da-cimier: url('/ui/da/original/cimier.png');
   --da-case: url('/ui/da/original/case.png');
   --da-case-grise: url('/ui/da/original/case-grise.png');
@@ -2168,6 +2170,7 @@ body:has(#ecran:not([hidden])) #hud .chef {
   --da-bouton: url('/ui/da/brume/bouton.png');
   --da-bouton-gris: url('/ui/da/brume/bouton-gris.png');
   --da-bouton-choisi: url('/ui/da/brume/bouton-choisi.png');
+  --da-cadre-bouton: url('/ui/da/brume/cadre-bouton.png');
   --da-cimier: url('/ui/da/brume/cimier.png');
   --da-case: url('/ui/da/brume/case.png');
   --da-case-grise: url('/ui/da/brume/case-grise.png');
@@ -3214,5 +3217,371 @@ html:has(#ecran[hidden]) * {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
     column-gap: 12px;
+  }
+}
+
+/* ---------- Chez le marchand (src/ui/marchand.js) ---------- */
+/* L'étal en haut, la boîte de dialogue (portrait, nom, réplique) en bas. */
+.ecran-marchand {
+  width: min(1000px, 94vw);
+  min-height: min(680px, 90vh);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 22px;
+}
+.ecran-marchand > .marchand-etal {
+  margin-bottom: auto; /* l'étal en haut, la conversation en bas */
+}
+/* Trois objets en arc : celui du milieu est posé plus haut. */
+.marchand-etal {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 56px;
+  padding-top: 64px;
+}
+.objet-etal {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  width: 236px;
+  padding: 16px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  animation: objet-apparait 0.45s steps(6) var(--d) both;
+}
+.objet-etal:nth-child(2):nth-last-child(2) {
+  margin-bottom: 46px;
+}
+@keyframes objet-apparait {
+  from {
+    opacity: 0;
+    translate: 0 40px;
+    scale: 0.5;
+  }
+}
+/* Choisi : il monte un peu, sous la flèche dorée des tirages. */
+.objet-etal.sel {
+  translate: 0 -10px;
+}
+.objet-etal.sel::after {
+  content: '';
+  position: absolute;
+  top: -34px;
+  left: 50%;
+  width: 32px;
+  height: 30px;
+  margin-left: -16px;
+  background: url('/ui/fleche-or.png') 0 0 / 100% 100%;
+  image-rendering: pixelated;
+  transform: rotate(90deg);
+  animation: pointe-bas 0.6s steps(2) infinite;
+}
+.objet-vitrine {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+/* Rayons dorés pixelisés (rayons.js) : toile de 80 px agrandie ×4 */
+.objet-vitrine .rayons {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 320px;
+  height: 320px;
+  margin: -160px 0 0 -160px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+/* L'objet, dans sa vitrine à cadre doré (contour doré animé autour), flotte
+   par crans. */
+.objet-icone {
+  position: relative;
+  display: block;
+  padding: 2px;
+  border: 6px solid transparent;
+  border-image: var(--cadre-or) 2 / 6px stretch;
+  background: var(--pierre-sombre) padding-box;
+  box-shadow: 0 0 0 2px var(--noir);
+  animation: objet-flotte 1.6s steps(8) infinite alternate;
+  animation-delay: calc(var(--d) * -4);
+}
+.objet-icone .lueur {
+  inset: -22px;
+}
+/* Icônes de 34 px à ×4 : des pixels tous de la même taille */
+.objet-icone img.ico {
+  display: block;
+  width: 136px;
+  height: 136px;
+  image-rendering: pixelated;
+}
+@keyframes objet-flotte {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -10px;
+  }
+}
+.objet-nom {
+  margin-top: 34px; /* sous les rayons et le flottement de la vitrine */
+  font-size: 32px;
+  line-height: 1;
+  color: var(--parchemin);
+  text-shadow: var(--contour-fin);
+  text-align: center;
+}
+.objet-etal.sel .objet-nom {
+  color: var(--or-clair);
+}
+.objet-prix {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 34px;
+  line-height: 1;
+  color: var(--or-clair);
+  text-shadow: var(--contour-fin);
+}
+.objet-etal.cher .objet-prix {
+  color: var(--sang-clair);
+}
+.objet-etal.vendu {
+  cursor: default;
+}
+.objet-etal.vendu .objet-icone {
+  opacity: 0.25;
+  filter: grayscale(1);
+  animation: none;
+}
+.objet-etal.vendu .lueur {
+  display: none;
+}
+.objet-etal.vendu .objet-prix {
+  color: var(--parchemin-doux);
+}
+/* Boîte de dialogue, façon jeu de rôle */
+.marchand-dialogue {
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+  position: relative;
+  padding: 16px 14px;
+  /* Le cadre du bouton « Au revoir », agrandi en boîte : ses coins, et des
+     rails sur les côtés (cadre-bouton.png, tiré de bouton.png par
+     scripts/extraire-darkages.py). Ses filets sont unis : les étirer ne
+     déforme rien. */
+  border: solid transparent;
+  border-width: 12px 18px;
+  border-image: var(--da-cadre-bouton) 6 9 fill / 12px 18px stretch;
+  cursor: pointer;
+}
+/* … et le nœud du milieu de ses côtés, posé une fois, centré en hauteur :
+   seuls les bords gauche et droit de bouton.png (rangées 6 à 12) sont tracés. */
+.marchand-dialogue::before {
+  content: '';
+  position: absolute;
+  left: -18px;
+  right: -18px;
+  top: calc(50% - 7px);
+  height: 14px;
+  border: solid transparent;
+  border-width: 0 18px;
+  border-image: var(--da-bouton) 6 9 / 0 18px stretch;
+  pointer-events: none;
+}
+.marchand-dialogue.etal-ouvert {
+  cursor: default;
+}
+.marchand-portrait {
+  flex: none;
+  box-sizing: content-box; /* le cadre autour des 128 px du portrait, pas dedans */
+  width: 128px;
+  height: 128px;
+  border: 10px solid transparent;
+  border-image: url('/ui/cadre-or.png') 6 / 12px stretch;
+  background: var(--pierre-sombre) padding-box;
+}
+.marchand-portrait img {
+  display: block;
+  width: 128px;
+  height: 128px;
+  image-rendering: pixelated;
+}
+.marchand-parole {
+  position: relative;
+  flex: 1;
+  min-height: 128px;
+  padding-top: 4px;
+}
+.marchand-nom {
+  font-size: 30px;
+  line-height: 1;
+  color: var(--or-clair);
+  text-shadow: var(--contour-fin);
+}
+.marchand-texte {
+  margin: 10px 0 0;
+  font-size: 26px;
+  line-height: 1.2;
+  color: var(--parchemin);
+  text-shadow: var(--contour-fin);
+}
+/* « Espace ▾ » : quand la réplique est finie, avant d'ouvrir l'étal */
+.marchand-suite {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--or-clair);
+  font-size: 24px;
+}
+.marchand-dialogue.fini:not(.etal-ouvert) .marchand-suite {
+  display: inline-flex;
+}
+.marchand-suite span {
+  animation: marchand-suite 0.8s steps(2) infinite;
+}
+@keyframes marchand-suite {
+  50% {
+    translate: 0 4px;
+  }
+}
+.marchand-pied {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  margin-top: -6px;
+}
+/* La pile de pièces (dessin de Noah, 32 px) : seule la pile (30 × 24, à
+   1 px du bord gauche, 7 px du haut) est montrée, à ×1 ou ×2. */
+.piece-or {
+  display: block;
+  flex: none;
+  background: url('/icones/32x32/pile-de-pieces-detouree.png') no-repeat;
+  image-rendering: pixelated;
+}
+.piece-or.petite {
+  width: 30px;
+  height: 24px;
+  background-position: -1px -7px;
+  background-size: 32px 32px;
+}
+.piece-or.grande {
+  width: 60px;
+  height: 48px;
+  background-position: -2px -14px;
+  background-size: 64px 64px;
+}
+/* La bourse : une plaque taillée dans le cadre du bouton d'à côté, la grosse
+   pièce posée à cheval sur son bout gauche. */
+.marchand-bourse {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  min-width: 150px;
+  padding: 0 10px 0 38px;
+  margin-left: 30px;
+  border: solid transparent;
+  border-width: 0 18px;
+  border-image: var(--da-bouton) 0 9 fill / 0 18px stretch;
+  font-size: 34px;
+  line-height: 1;
+  color: var(--or-clair);
+  text-shadow: var(--contour-fin);
+  font-variant-numeric: tabular-nums;
+}
+.marchand-bourse b {
+  flex: 1;
+  font-weight: normal;
+  text-align: center;
+}
+.marchand-bourse .piece-or {
+  position: absolute;
+  left: -48px;
+  top: 50%;
+  margin-top: -28px; /* un peu plus haut que le milieu : la pile déborde du haut */
+  filter: drop-shadow(2px 2px 0 var(--noir));
+}
+/* Après un achat : la pièce sautille pendant que la somme descend. */
+.marchand-bourse.depense .piece-or {
+  animation: bourse-saute 0.6s steps(6);
+}
+@keyframes bourse-saute {
+  30% {
+    translate: 0 -12px;
+  }
+  60% {
+    translate: 0 2px;
+  }
+}
+/* Pas assez d'or : la somme rougit et la bourse tremble. */
+.marchand-bourse.manque {
+  animation: secoue 0.24s steps(4);
+}
+.marchand-bourse.manque b {
+  animation: bourse-rougit 0.9s steps(1);
+}
+@keyframes bourse-rougit {
+  0%,
+  66% {
+    color: var(--sang-clair);
+  }
+}
+
+/* ---------- Passage d'un portail (src/ui/transition.js) ---------- */
+.transition-ciel {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  background: var(--nuit);
+  pointer-events: none;
+}
+.transition-couche {
+  position: absolute;
+  inset: 0 -100px 0 0; /* plus large : de quoi glisser vers la gauche */
+  background: no-repeat left center / cover;
+  image-rendering: pixelated;
+  animation: transition-glisse var(--total) linear forwards;
+}
+@keyframes transition-glisse {
+  to {
+    translate: var(--glisse) 0;
+  }
+}
+.transition-titre {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 42%;
+  margin: 0;
+  text-align: center;
+  font-family: 'Jacquard 24', var(--titre);
+  font-weight: normal;
+  font-size: 76px;
+  line-height: 1;
+  color: var(--parchemin);
+  text-shadow: 4px 0 0 var(--noir), -4px 0 0 var(--noir), 0 4px 0 var(--noir), 0 -4px 0 var(--noir), 4px 4px 0 var(--noir), 6px 8px 0 rgba(10, 7, 13, 0.6);
+  animation: transition-titre var(--total) steps(10) both;
+}
+@keyframes transition-titre {
+  from {
+    translate: 0 14px;
+  }
+  to {
+    translate: 0 -14px;
   }
 }

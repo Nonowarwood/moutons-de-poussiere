@@ -1,0 +1,7 @@
+Ciels : « Free Sky with Clouds Background Pixel Art Set » (CraftPix, pack 558275).
+Chaque dossier = un ciel du pack, calques 1.png (fond) à n.png (premier plan), 576 × 324 :
+grand-jour <- Clouds 1     jour-pale  <- Clouds 5     rose       <- Clouds 2
+heure-doree <- Clouds 6    couchant   <- Clouds 7     violet     <- Clouds 8
+crepuscule <- Clouds 4     nuit       <- Clouds 3
+Servent d'écran de transition au passage des portails (src/ui/transition.js).
+Licence : https://craftpix.net/file-licenses/

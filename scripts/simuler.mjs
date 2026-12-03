@@ -8,6 +8,7 @@ import { nouvellePartie, pas, continuerSansFin } from '../src/jeu/simulation.js'
 import { proposerChoix, appliquerChoix, ouvrirCoffre, ouvrirCoffreLegendaire } from '../src/jeu/ameliorations.js';
 import { ARMES } from '../src/jeu/armes.js';
 import { BOUTIQUE, prix } from '../src/jeu/boutique.js';
+import { acheterAuMarchand, quitterClairiere, voyager } from '../src/jeu/marchand.js';
 import { DEPART, QUETES, cumuler, debloquesDepuis, mesurePartie } from '../src/jeu/quetes.js';
 
 const args = process.argv.slice(2);
@@ -151,6 +152,15 @@ function partie(graine, { immobile = false, debloques = null, meta = {}, quetesF
       } else ouvrirCoffre(etat, sorte);
     }
     while (etat.sanctuairesEnAttente.length) appliquerChoix(etat, meilleur(etat, proposerChoix(etat, { rareteMin: etat.sanctuairesEnAttente.shift(), chance: 0.2 })));
+    if (etat.teleportEnAttente) voyager(etat); // passage d'un portail
+    // Dans la clairière du marchand : achète ce qu'il peut, du plus utile au
+    // moins utile, puis repasse aussitôt le portail.
+    if (etat.zone) {
+      const etal = [...etat.zone.etal].sort((a, b) => noter(etat, b) - noter(etat, a));
+      const achats = etal.filter((o) => acheterAuMarchand(etat, o)).map((o) => o.id);
+      lignes.push(`  ${mmss(etat.temps)}  marchand : ${Math.round(etat.or)} pièces restantes, étal ${etal.map((o) => `${o.id} ${o.prix}`).join(', ')}${achats.length ? ` → achète ${achats.join(', ')}` : ' → rien'}`);
+      quitterClairiere(etat);
+    }
     while (etat.niveauxEnAttente > 0) {
       etat.niveauxEnAttente--;
       appliquerChoix(etat, meilleur(etat, proposerChoix(etat)));

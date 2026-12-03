@@ -69,13 +69,16 @@ export function creerEtat(graine) {
     effets: [],
     cassables: [],
     sanctuaires: [],
-    monde: { blocs: new Set(), dernierBloc: '', prochainSanctuaire: 30, nbSanctuaires: 0, decor: new Map(), solides: new Map(), mares: new Map(), terre: null }, // terre : (x, y) => sol en terre battue ? (donné par main.js)
+    monde: { blocs: new Set(), dernierBloc: '', prochainSanctuaire: 30, nbSanctuaires: 0, prochainPortail: null, decor: new Map(), solides: new Map(), mares: new Map(), terre: null }, // terre : (x, y) => sol en terre battue ? (donné par main.js)
     // Ce qui s'est passé pendant le pas (pour le son, les particules, l'interface).
     evenements: [],
     prochainId: 1,
     niveauxEnAttente: 0,
     coffresEnAttente: [], // 'petit' | 'normal' | 'legendaire'
     sanctuairesEnAttente: [], // rareté minimale de chaque sanctuaire chargé
+    zone: null, // ailleurs que dans le monde de la partie : la clairière du marchand (src/jeu/marchand.js)
+    teleportEnAttente: null, // 'clairiere' | 'monde' : un portail emporte le joueur (marchand.js, voyager)
+    marchandEnAttente: false, // il a demandé à voir l'étal du marchand (E, dans la clairière)
     directeur: { budget: 0, faits: 0, sansFin: null },
     chef: null,
     fin: null,

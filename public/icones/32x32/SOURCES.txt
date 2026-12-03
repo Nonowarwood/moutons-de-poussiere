@@ -28,6 +28,8 @@ egide-vitrail.png  <-  grille 5/xEmRB__031_32x32.png
 epee-ornee.png  <-  grille 4/trhG8G_010_32x32.png
 epees-croisees.png  <-  grille 4/trhG8G_012_32x32.png
 etoile-detouree.png  <-  detoure:grille 4/trhG8G_019_32x32.png
+bourse-detouree.png  <-  detoure:grille 1/0vPhvD_032_32x32.png
+pile-de-pieces-detouree.png  <-  detoure:2 Icons with back/Icons_01.png (envoyée détourée par Noah, 32 × 32 sans bordure)
 feu-de-camp.png  <-  grille 4/trhG8G_046_32x32.png
 fiole-verte.png  <-  grille 4/trhG8G_039_32x32.png
 flaque.png  <-  ancien:v2/flaque

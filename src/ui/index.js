@@ -2,6 +2,8 @@
 import { creerCollection } from './collection.js';
 import { creerEcrans } from './ecrans.js';
 import { creerHud } from './hud.js';
+import { creerMarchand } from './marchand.js';
+import { creerTransition, prechargerCiels } from './transition.js';
 import { creerPartie } from './partie.js';
 import { creerChoixPersonnage } from './personnages.js';
 import { creerProgression } from './progression.js';
@@ -16,6 +18,7 @@ export function creerInterface({ son }) {
   const hud = creerHud();
   // Toutes les icônes d'avance (les rouleaux du coffre les font défiler vite)
   for (const groupe of [U.armes, U.bonus, U.legendaires, U.boutique, U.extras]) for (const u of Object.values(groupe)) if (u.image) new Image().src = assetUrl(u.image);
+  prechargerCiels();
   const contexte = { ecrans, son };
   return {
     montrerHud: hud.montrer,
@@ -25,6 +28,8 @@ export function creerInterface({ son }) {
     mainJouee: hud.mainJouee,
     annoncerQuete: hud.annoncerQuete,
     ...creerTirages(contexte),
+    ...creerMarchand(contexte),
+    ...creerTransition(),
     ...creerTitre(contexte),
     ...creerPartie(contexte),
     ...creerProgression(contexte),

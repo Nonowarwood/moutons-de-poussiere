@@ -169,9 +169,33 @@ export const UNIVERS = {
     saule: { planche: '/sprites/decor/fm-saule.png', ombre: '/sprites/decor/fm-saule-ombre.png', case: 240, ancre: [120, 198], estompe: 90, vent: 2 },
     buisson: { planche: '/sprites/decor/fm-buisson.png', ombre: '/sprites/decor/fm-buisson-ombre.png', case: 80, ancre: [40, 74], vent: 1 },
     rocher: { planche: '/sprites/decor/fm-rocher.png', ombre: '/sprites/decor/fm-rocher-ombre.png', case: 64, ancre: [32, 60], estompe: 20 },
-    caillou: { planche: '/sprites/decor/fm-caillou.png', ombre: '/sprites/decor/fm-caillou-ombre.png', case: 32, ancre: [16, 29] },
+    caillou: { planche: '/sprites/decor/fm-caillou.png', ombre: '/sprites/decor/fm-caillou-ombre.png', case: 32, ancre: [16, 28] },
     buissonnet: { planche: '/sprites/decor/fm-buissonnet.png', ombre: '/sprites/decor/fm-buissonnet-ombre.png', case: 48, ancre: [24, 45], vent: 1 },
     souche: { planche: '/sprites/decor/fm-souche.png', ombre: '/sprites/decor/fm-souche-ombre.png', case: 64, ancre: [32, 62] },
+    // Le campement du marchand, dans sa clairière : pack « Basic Camp » de
+    // Grajo, découpé par scripts/extraire-camp.py → public/sprites/camp/ (une
+    // ligne, stade 1). `images` / `vitesse` : une animation, une image par
+    // colonne (le feu). Le tapis a son pied en haut : on le foule.
+    caisse: { planche: '/sprites/camp/caisse.png', ombre: '/sprites/camp/caisse-ombre.png', case: 48, ancre: [24, 39] },
+    bivouac: { planche: '/sprites/camp/bivouac.png', ombre: '/sprites/camp/bivouac-ombre.png', case: 48, ancre: [24, 24] },
+    charrette: { planche: '/sprites/camp/charrette.png', ombre: '/sprites/camp/charrette-ombre.png', case: 96, ancre: [48, 68] },
+    tente: { planche: '/sprites/camp/tente.png', ombre: '/sprites/camp/tente-ombre.png', case: 96, ancre: [48, 75], estompe: 34 },
+    tapis: { planche: '/sprites/camp/tapis.png', ombre: '/sprites/camp/tapis-ombre.png', case: 64, ancre: [32, 2] },
+    feu: { planche: '/sprites/camp/feu.png', ombre: '/sprites/camp/feu-ombre.png', case: 64, ancre: [32, 60], images: 6, vitesse: 10 },
+    // Le temple en ruine de la clairière : Props.png du pack « Resurrected RPG »
+    // d'Immunity, découpé par scripts/extraire-temple.py → public/sprites/temple/.
+    // L'estrade et les pierres du chemin sont à plat (pied en haut). `frise` :
+    // [période, n] : la case se répète n fois de chaque côté, collée au pixel
+    // près (le mur de la terrasse ; seule celle du milieu prend la variante,
+    // les autres la colonne 0). `dessus` : une tuile répétée au-dessus de la
+    // frise jusqu'en haut de l'écran (le sol de la terrasse).
+    mur: { planche: '/sprites/temple/mur.png', ombre: '/sprites/temple/mur-ombre.png', case: 160, ancre: [80, 95], frise: [160, 5], dessus: '/sprites/temple/terrasse.png' },
+    dallette: { planche: '/sprites/temple/dallette.png', ombre: '/sprites/temple/dallette-ombre.png', case: 48, ancre: [24, 2] },
+    pierre: { planche: '/sprites/temple/pierre.png', ombre: '/sprites/temple/pierre-ombre.png', case: 48, ancre: [24, 28] },
+    eboulis: { planche: '/sprites/temple/eboulis.png', ombre: '/sprites/temple/eboulis-ombre.png', case: 80, ancre: [40, 69], estompe: 20 },
+    ruine: { planche: '/sprites/temple/ruine.png', ombre: '/sprites/temple/ruine-ombre.png', case: 128, ancre: [64, 111], estompe: 16 },
+    dalle: { planche: '/sprites/temple/dalle.png', ombre: '/sprites/temple/dalle-ombre.png', case: 96, ancre: [48, 2] },
+    paves: { planche: '/sprites/temple/paves.png', ombre: '/sprites/temple/paves-ombre.png', case: 128, ancre: [64, 2] },
   },
   encre: '#120e16',
   texte: '#f1e6cf',
@@ -630,6 +654,57 @@ export const UNIVERS = {
     charge: { icone: '✦', image: ico('sanctuaire-charge'), couleur: '#4fc4a8', contour: '#123b33' },
     dore: { icone: '★', image: ico('etoile-detouree'), couleur: '#f0c050', contour: '#4a3208' },
     defi: { icone: '☠', image: ico('crane-detoure'), couleur: '#e0506e', contour: '#3d0d1c' },
+    // Portail du marchand (src/jeu/monde.js) : bats des ennemis autour pour l'ouvrir.
+    portail: { icone: '◉', image: ico('bourse-detouree'), couleur: '#b98cff', contour: '#2a1650' },
+  },
+  // Le marchand (« Old man » de CraftPix, public/sprites/marchand/) : planches
+  // d'images de `case` px, regard vers la droite ; `ancre` : ses pieds. Il
+  // attend dans sa clairière (src/jeu/marchand.js), tourné vers le joueur.
+  marchand: {
+    nom: 'Le vieux marchand',
+    case: 48,
+    ancre: [13, 46],
+    repos: { image: '/sprites/marchand/repos.png', images: 4, vitesse: 4.5 },
+    // Conversation (src/ui/marchand.js) : son portrait (32 px, affiché ×4).
+    // Variante détourée, sans fond : '/sprites/marchand/tete.png'.
+    portrait: '/sprites/marchand/portrait.png',
+    invite: 'E  Parler',
+    repliques: [
+      'Ah, un client ! Approche, approche… Regarde donc ce que j’ai aujourd’hui.',
+      'Ici, le temps attend. Prends le tien, et jette un œil à mes trésors.',
+      'Tout se paie, mon garçon. Même la chance. Vois plutôt…',
+      'Ces babioles valent bien quelques pièces, non ? Approche.',
+    ],
+    merci: 'Excellent choix. Il te servira bien.',
+    pasAssez: 'Hé ! Il te manque quelques pièces…',
+    vendu: 'Celui-là est à toi, maintenant. Prends-en soin.',
+    depart: 'Déjà ? Le portail t’attend. Reviens me voir !',
+    rien: 'Plus rien à te vendre, je le crains. Reviens une autre fois.',
+  },
+
+  // Écran de transition des portails (src/ui/transition.js) : un ciel de
+  // nuages (public/fonds/ciels/<nom>/1.png … n.png, du fond au premier plan)
+  // selon l'heure de la partie, calé sur lumiere.cycle (plein jour jusqu'à
+  // 8:00, heure dorée vers 14:00, crépuscule vers 19:00, nuit à 24:00).
+  // `depuis` : en secondes de partie. Durées en ms ; `glisse` : pixels
+  // parcourus par le calque le plus proche (parallaxe).
+  transition: {
+    dossier: '/fonds/ciels',
+    entree: 450,
+    tenue: 950,
+    sortie: 600,
+    glisse: 90,
+    ciels: [
+      { depuis: 0, nom: 'grand-jour', calques: 4 },
+      { depuis: 480, nom: 'jour-pale', calques: 5 },
+      { depuis: 720, nom: 'rose', calques: 4 },
+      { depuis: 840, nom: 'heure-doree', calques: 6 },
+      { depuis: 990, nom: 'couchant', calques: 4 },
+      { depuis: 1140, nom: 'violet', calques: 6 },
+      { depuis: 1260, nom: 'crepuscule', calques: 4 },
+      { depuis: 1380, nom: 'nuit', calques: 4 },
+    ],
+    titres: { clairiere: 'La clairière du marchand', monde: 'Retour au combat' },
   },
 
   // Gemmes d'expérience : petite, moyenne, grosse (selon leur valeur). Chacune
@@ -717,6 +792,10 @@ export const UNIVERS = {
     sanctuaireDefi: 'Un autel de défi : à tes risques…',
     defi: 'Défi ! Deux élites arrivent',
     sanctuaireDore: 'Un sanctuaire doré : au moins Épique',
+    portail: 'Un portail ! Bats des ennemis autour pour l’ouvrir',
+    portailOuvert: 'Le portail du marchand est ouvert : entre !',
+    portailFerme: 'Le portail s’est refermé…',
+    clairiere: 'La clairière du marchand : le temps s’y est arrêté',
     renaissance: 'Seconde vie !',
     sansFin: 'Mode sans fin : jusqu’où iras-tu ?',
   },

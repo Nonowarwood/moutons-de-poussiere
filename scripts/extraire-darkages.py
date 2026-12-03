@@ -1,6 +1,7 @@
 # Pièces des menus : « Dark Ages UI » de Hypnobius (https://hypnobius.itch.io/dark-ages-ui,
 # gratuit, sans IA, crédit facultatif ; modification permise) → public/ui/da/<teinte>/.
 #   python3 -I scripts/extraire-darkages.py [dossier du pack]
+#   python3 -I scripts/extraire-darkages.py --cadre-bouton  (refait seulement cadre-bouton.png)
 # Une planche de 384 × 352 (tuiles de 32 px). On découpe les pièces utiles et on
 # en fait plusieurs teintes : Noah trouvait l'originale trop sombre pour le jeu.
 # Seuls les fonds sombres changent ; l'or, le bleu et les contours restent.
@@ -13,7 +14,6 @@ import png_outil as png  # noqa: E402
 
 PACK = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else '~/Desktop/DarkAgesUi_v1.0')
 SORTIE = os.path.join(ICI, '..', 'public', 'ui', 'da')
-W, H, PIX = png.lire(os.path.join(PACK, '32x32-Tilesheet.png'))
 
 # Pièces : nom → (x0, y0, x1, y1) inclus
 PIECES = {
@@ -63,6 +63,22 @@ TEINTES = {
     },
 }
 
+
+# Le cadre du bouton pour une boîte haute (la boîte de dialogue du marchand) :
+# ses coins (6 rangées du haut, 6 du bas) et, entre eux, une rangée de rail à
+# étirer. Le nœud du milieu des côtés se pose à part, centré (ui.css).
+def cadre_bouton(dossier):
+    _, _, b = png.lire(os.path.join(dossier, 'bouton.png'))
+    rangs = [list(map(tuple, r)) for r in b[0:6] + [b[3]] + b[13:19]]
+    png.ecrire(os.path.join(dossier, 'cadre-bouton.png'), len(rangs[0]), len(rangs), rangs)
+
+
+if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == '--cadre-bouton':
+    for t in TEINTES:
+        cadre_bouton(os.path.join(SORTIE, t))
+    sys.exit()
+
+W, H, PIX = png.lire(os.path.join(PACK, '32x32-Tilesheet.png'))
 for teinte, carte in TEINTES.items():
     dossier = os.path.join(SORTIE, teinte)
     os.makedirs(dossier, exist_ok=True)
@@ -78,4 +94,5 @@ for teinte, carte in TEINTES.items():
                 rang.append(p if p[3] else (0, 0, 0, 0))
             sortie.append(rang)
         png.ecrire(os.path.join(dossier, f'{nom}.png'), x1 - x0 + 1, y1 - y0 + 1, sortie)
+    cadre_bouton(dossier)
 print(len(PIECES), 'pièces ×', len(TEINTES), 'teintes →', os.path.normpath(SORTIE))

@@ -1,0 +1,5 @@
+« Resurrected RPG » (Props.png, Wall.png) d’Immunity (https://immunitys.itch.io/resurected-rpg-tile),
+téléchargé par Noah le 3 déc. 2026. Licence du pack : modification et usage personnel ou
+commercial permis ; crédit facultatif mais apprécié ; ni reconditionnement, ni
+redistribution, ni revente des fichiers, modifiés ou non.
+Découpé par scripts/extraire-temple.py (ombres dessinées au pied).

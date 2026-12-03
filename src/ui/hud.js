@@ -3,7 +3,7 @@ import { familleDe } from '../jeu/familles.js';
 import { ARMES } from '../jeu/armes.js';
 import { QUETES } from '../jeu/quetes.js';
 import { CONSOMMABLES } from '../jeu/consommables.js';
-import { MAX_BONUS, maxArmes, xpPour } from '../jeu/regles.js';
+import { MAX_BONUS, maxArmes, sansTerreClairiere, xpPour } from '../jeu/regles.js';
 import { UNIVERS as U } from '../univers/actif.js';
 import { chrono, compact, ico, recompenseTexte } from './outils.js';
 import { evaluer, TAILLE_MAIN } from '../jeu/poker.js';
@@ -199,7 +199,8 @@ export function creerHud() {
   const MINI_PORTEE = 900; // unités du monde du centre au bord
   const STYLE = new URLSearchParams(location.search).get('minimap') === 'parchemin' ? 'parchemin' : 'terrain';
   hud.querySelector('.minimap').classList.add(`minimap-${STYLE}`);
-  const sol = U.sol?.tuiles ? creerSol(U.sol) : null;
+  let zSol = 1 / (U.pixel || 1.7); // l'échelle du sol de la dernière carte (majTerrain)
+  const sol = U.sol?.tuiles ? creerSol(U.sol, (x, y) => sansTerreClairiere(x / zSol, y / zSol)) : null;
   const decorMini = [];
   const ENCRE = '#120e16';
   const PAL = STYLE === 'parchemin'
@@ -247,6 +248,7 @@ export function creerHud() {
     const cle = `${cx},${cy},${z.toFixed(4)}`;
     if (cle === terrainCle) return;
     terrainCle = cle;
+    zSol = z;
     const d = terrainImg.data;
     const T = U.sol.taille;
     for (let py = 0; py < MINI; py++) {
@@ -280,7 +282,11 @@ export function creerHud() {
     parchemin.src = assetUrl('/ui/da/pierre/parchemin.png');
   }
 
+  const blocMinimap = hud.querySelector('.minimap');
   function majMinimap(etat, vue) {
+    // Pas de carte chez le marchand (Noah) : elle montrait la forêt derrière le mur.
+    blocMinimap.style.visibility = etat.zone ? 'hidden' : '';
+    if (etat.zone) return;
     const j = etat.joueur;
     const k = MINI / 2 / MINI_PORTEE;
     const C = MINI / 2;

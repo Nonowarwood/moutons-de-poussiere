@@ -10,9 +10,11 @@ import { appelerGardien } from './jeu/ennemis.js';
 import { creerArme, racine } from './jeu/armes.js';
 import { recalculerMod } from './jeu/bonus.js';
 import { BOUTIQUE, prix } from './jeu/boutique.js';
+import { acheterAuMarchand, voyager } from './jeu/marchand.js';
 import { QUETES, cumuler, debloquesDepuis, mesurePartie } from './jeu/quetes.js';
 import { creerRendu } from './rendu/dessin.js';
 import { creerSol } from './rendu/sol.js';
+import { sansTerreClairiere } from './jeu/regles.js';
 import { creerInterface } from './ui/index.js';
 import { creerSon } from './son.js';
 import { creerEntrees } from './entrees.js';
@@ -54,7 +56,7 @@ const CHOIX_HEROS = false;
 const heros = () => (CHOIX_HEROS ? sauvegarde.personnage : 'acier');
 const params = chargerParametres();
 const toileMonde = document.getElementById('monde');
-const solMonde = UNIVERS.sol?.tuiles ? creerSol(UNIVERS.sol) : null;
+const solMonde = UNIVERS.sol?.tuiles ? creerSol(UNIVERS.sol, (x, y) => sansTerreClairiere(x * UNIVERS.pixel, y * UNIVERS.pixel)) : null;
 const rendu = creerRendu(toileMonde);
 // Mort du chevalier (UNIVERS.agonie) : ralenti et monde qui se désature, puis l'écran de fin.
 let agonie = null;
@@ -107,7 +109,7 @@ function lireParties() {
 }
 
 let etat = null;
-let mode = 'titre'; // titre | jeu | choix | coffre | pause | fin | menu
+let mode = 'titre'; // titre | jeu | choix | coffre | transition | marchand | pause | fin | menu
 const PAS = 1 / 60;
 
 // ---------- Progression entre les parties ----------
@@ -367,7 +369,7 @@ function afficherChoix(choix, opts, titreEcran, sous) {
   );
 }
 
-// Ouvre l'écran qui attend (fin, coffre, sanctuaire, niveau). Renvoie true si le jeu s'arrête.
+// Ouvre l'écran qui attend (fin, portail, coffre, marchand, sanctuaire, niveau). Renvoie true si le jeu s'arrête.
 function ouvrirSuivant() {
   if (!etat) return false;
   if (etat.fin) {
@@ -408,6 +410,26 @@ function ouvrirSuivant() {
     });
     return true;
   }
+  if (etat.teleportEnAttente) {
+    // Passage d'un portail : le ciel de l'heure couvre l'écran, le voyage se fait dessous.
+    mode = 'transition';
+    entrees.vider();
+    const vers = etat.teleportEnAttente;
+    ui.jouerTransition({
+      temps: etat.temps,
+      titre: UNIVERS.transition.titres[vers],
+      milieu: () => {
+        voyager(etat);
+        vider();
+      },
+      fin: () => {
+        if (mode !== 'transition') return; // (partie quittée entre-temps)
+        mode = 'jeu';
+        ouvrirSuivant();
+      },
+    });
+    return true;
+  }
   if (etat.coffresEnAttente.length) {
     const sorte = etat.coffresEnAttente.shift();
     if (sorte === 'legendaire') {
@@ -424,6 +446,21 @@ function ouvrirSuivant() {
       mode = 'coffre';
       ui.afficherCoffre(res, reprendre);
     }
+    return true;
+  }
+  if (etat.marchandEnAttente) {
+    etat.marchandEnAttente = false;
+    if (!etat.zone) return false;
+    mode = 'marchand';
+    etat.zone.pres = false; // plus d'invite « E Parler » pendant la conversation
+    ui.afficherMarchand(etat, etat.zone.etal, {
+      acheter: (offre) => {
+        const ok = acheterAuMarchand(etat, offre);
+        vider();
+        return ok;
+      },
+      partir: reprendre,
+    });
     return true;
   }
   if (etat.sanctuairesEnAttente.length) {
@@ -494,6 +531,11 @@ function surTouche(code, ev) {
     ouvrirSuivant();
   } else if (lettre === 'g') etat.or += 500;
   else if (lettre === 'h') etat.monde.prochainSanctuaire = 0;
+  else if (lettre === 'y') etat.monde.prochainPortail = 0; // un portail du marchand tout de suite
+  else if (lettre === 'u') {
+    if (!etat.zone) etat.teleportEnAttente = 'clairiere'; // droit dans la clairière du marchand
+    ouvrirSuivant();
+  }
   // (objets à usage limité retirés pour l'instant : plus de touche « o » pour lâcher un coffre à objet)
   else if (lettre === 'x') appelerGardien(etat); // gardien suivant (crapaud, golem…)
   else if (lettre === 'v') {
@@ -521,6 +563,7 @@ function mettreEnScene() {
   etat.temps = 1300;
   etat.directeur.faits = 999;
   etat.monde.prochainSanctuaire = 1e9;
+  etat.monde.prochainPortail = 1e9;
   j.armes = ['orage', 'rafale', 'maree', 'faisceau', 'anneau', 'halo'].map((id) => {
     const a = creerArme(id);
     a.niveau = 20;
@@ -537,7 +580,7 @@ function mettreEnScene() {
 // En mode test, l'état est lisible depuis la console (window.jeu.etat).
 let perf = null;
 let fige = false; // mesure : on dessine toujours la même scène
-if (debug) window.jeu = { get etat() { return etat; }, get perf() { return perf; }, get mode() { return mode; }, sauvegarde, mettreEnScene, figer: (v) => (fige = v), effets: (v) => rendu.regler({ effets: v }) };
+if (debug) window.jeu = { get etat() { return etat; }, get perf() { return perf; }, get mode() { return mode; }, sauvegarde, mettreEnScene, figer: (v) => (fige = v), effets: (v) => rendu.regler({ effets: v }), regler: (o) => rendu.regler(o) };
 
 window.addEventListener('blur', () => params.pauseAuto && pauser());
 document.addEventListener('visibilitychange', () => document.hidden && params.pauseAuto && pauser());

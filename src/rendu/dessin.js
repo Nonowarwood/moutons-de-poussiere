@@ -1,5 +1,5 @@
 import { UNIVERS as U } from '../univers/actif.js';
-import { MOUVEMENT, VUE, FLASH_COUP, COULEURS_DASH, etatDash, BUTIN_RARE, DUREE_BUTIN_SOL, echelleVue } from '../jeu/regles.js';
+import { MOUVEMENT, VUE, FLASH_COUP, COULEURS_DASH, etatDash, BUTIN_RARE, DUREE_BUTIN_SOL, echelleVue, PORTAIL, CLAIRIERE, sansTerreClairiere } from '../jeu/regles.js';
 import { RUEE, TYPES } from '../jeu/ennemis.js';
 import { decorDans, maresDans } from '../jeu/monde.js';
 import { creerSol, hacher, tirerTuile } from './sol.js';
@@ -659,6 +659,11 @@ export function creerRendu(canvas) {
   function evenements(liste) {
     const G = U.gelImpact;
     for (const ev of liste) {
+      if (ev.type === 'teleport') {
+        // Passage d'un portail : la caméra saute avec le joueur.
+        r.camX = null;
+        r.avanceX = r.avanceY = 0;
+      }
       if (G) {
         if (ev.type === 'degat' && ev.fatal) geler(G.fatal);
         else if (ev.type === 'mort' && TYPES[ev.ennemi].chef) geler(G.chef);
@@ -816,7 +821,8 @@ export function creerRendu(canvas) {
   const MORCEAU = 16;
   const MORCEAUX_MAX = 48;
   const morceaux = new Map();
-  const sol = U.sol.tuiles ? creerSol(U.sol) : null; // quelles tuiles poser où (src/rendu/sol.js)
+  // (le sol est posé à l'échelle réelle r.z : pixel du sol = unité du monde × r.z)
+  const sol = U.sol.tuiles ? creerSol(U.sol, (x, y) => sansTerreClairiere(x / r.z, y / r.z)) : null; // quelles tuiles poser où (src/rendu/sol.js)
 
   // ---------- Vent dans l'herbe (U.sol.vent, src/rendu/vent.js) ----------
   // Les touffes (feuilles, fleurs : tuiles à fond transparent de la planche)
@@ -1130,6 +1136,12 @@ export function creerRendu(canvas) {
       }
     }
     for (const s of etat.sanctuaires) if (!s.fait) ajouter(s.x, s.y, L.sanctuaire.rayon, couleur01(U.sanctuaires[s.type].couleur), L.sanctuaire.force);
+    if (etat.zone) {
+      ajouter(etat.zone.marchand.x, etat.zone.marchand.y - 20, 200, [1, 0.78, 0.5], 0.9); // lanterne du marchand
+      // Le feu de camp : une lueur orange qui vacille
+      const f = etat.zone.feu;
+      if (f) ajouter(f.x, f.y - 14, 260 + 18 * Math.sin(r.temps * 7.3) + 10 * Math.sin(r.temps * 17.1), [1, 0.55, 0.22], 1.1 + 0.15 * Math.sin(r.temps * 11.7));
+    }
     for (const o of etat.objets) {
       if (o.type === 'carte') ajouter(o.x, o.y, 30, [1, 0.97, 0.9], 0.6);
       else if (o.type === 'coffre' || o.type === 'petitCoffre') ajouter(o.x, o.y, L.coffre.rayon, L.coffre.couleur, L.coffre.force);
@@ -1224,6 +1236,7 @@ export function creerRendu(canvas) {
   }
 
   // Lucioles (U.lumiere.lucioles) : seulement la nuit, autour de la caméra.
+  const CAMERA_TERRASSE = 34; // assez pour passer sous la barre du haut de l'écran
   function dessinerLucioles(camX, camY, dt) {
     const c = U.lumiere?.lucioles;
     const lu = r.lucioles;
@@ -1308,7 +1321,15 @@ export function creerRendu(canvas) {
       r.avanceY += (avanceY - r.avanceY) * k;
     }
     const cibleX = j ? j.x + r.avanceX : temps * 22;
-    const cibleY = j ? j.y + r.avanceY : temps * 9;
+    let cibleY = j ? j.y + r.avanceY : temps * 9;
+    // Dans la clairière, la caméra ne monte pas plus haut qu'un liseré de la
+    // terrasse (CAMERA_TERRASSE px du jeu) au-dessus du mur : vue de trop
+    // haut, on voyait bien que son sol n'était pas plus haut (Noah).
+    if (etat?.zone && j) {
+      const u = U.decor.mur;
+      const haut = CLAIRIERE.y + CLAIRIERE.mur - (u.ancre[1] + CAMERA_TERRASSE) / r.z;
+      cibleY = Math.max(cibleY, haut + (r.bh / 2 - MARGE) / r.z);
+    }
     if (r.camX === null || r.camY === null || r.cameraJoueur !== !!j) {
       r.camX = cibleX;
       r.camY = cibleY;
@@ -1430,7 +1451,10 @@ export function creerRendu(canvas) {
       ecranCtx.imageSmoothingQuality = 'low';
       ecranCtx.drawImage(inter, dx, dy, r.bl * r.ech, r.bh * r.ech);
     }
-    if (etat) dessinerNombres(dt);
+    if (etat) {
+      dessinerNombres(dt);
+      dessinerInvite(etat);
+    }
   }
 
 
@@ -1511,32 +1535,55 @@ export function creerRendu(canvas) {
   function dessinerSanctuaires(etat, visible, temps) {
     pixels();
     for (const s of etat.sanctuaires) {
-      if (!visible(s.x, s.y, s.r + 30)) continue;
+      // Portail du marchand : en charge, sa zone de chasse (PORTAIL.portee) ;
+      // ouvert, il palpite et son arc se vide avec le temps qui reste.
+      const ouvert = s.type === 'portail' && s.ouvert > 0 && !s.fait;
+      const chasse = s.type === 'portail' && !ouvert && !s.fait;
+      if (!visible(s.x, s.y, (chasse ? PORTAIL.portee : s.r) + 30)) continue;
       const u = U.sanctuaires[s.type];
       const a = s.fait ? Math.max(0, 1 - s.fin) : 1;
-      const grand = s.fait ? 1 + s.fin * 0.6 : 1;
+      const grand = s.fait ? 1 + s.fin * 0.6 : ouvert ? 1 + 0.06 * Math.sin(temps * 6) : 1;
       const cx = X(s.x);
       const cy = Y(s.y);
       const R = L(s.r * grand);
+      if (chasse) {
+        ctx.beginPath();
+        anneau(cx, cy, L(PORTAIL.portee), 1, { tiret: 3, trou: 7, decalage: temps * 6 });
+        remplir(u.couleur, 0.3);
+      }
       ctx.beginPath();
       disque(cx, cy, R);
-      remplir(u.couleur, a * (s.dedans ? 0.2 : 0.11));
+      const canal = s.canal ? Math.min(1, s.canal / PORTAIL.canal) : 0; // le portail s'illumine en emportant le joueur
+      remplir(u.couleur, a * ((s.dedans || ouvert ? 0.2 : 0.11) + 0.3 * canal));
       // Anneau en tirets et arc de charge, cernés du contour des éléments jouables
-      const tirets = { tiret: 5, trou: 4, decalage: -temps * (s.dedans ? 24 : 8) };
+      const tirets = { tiret: 5, trou: 4, decalage: -temps * (s.dedans || ouvert ? 24 : 8) };
       ctx.beginPath();
       anneau(cx, cy, R, 3, tirets);
       remplir(U.contourJouable, a * 0.85);
       ctx.beginPath();
       anneau(cx, cy, R, 1, tirets);
       remplir(u.couleur, a * 0.85);
-      if (s.charge > 0 && !s.fait) {
-        const arc = { debut: -Math.PI / 2, fin: -Math.PI / 2 + TAU * s.charge };
+      const part = ouvert ? s.ouvert / PORTAIL.ouvert : s.charge;
+      if (part > 0 && !s.fait) {
+        const arc = { debut: -Math.PI / 2, fin: -Math.PI / 2 + TAU * part };
         ctx.beginPath();
         anneau(cx, cy, L(s.r), 5, arc);
         remplir(U.contourJouable);
         ctx.beginPath();
         anneau(cx, cy, L(s.r), 3, arc);
         remplir(u.couleur);
+      }
+      // Canalisation (monde.js, canaliser) : un anneau intérieur clair qui se
+      // remplit tant qu'on reste dedans.
+      if (canal > 0 && !s.fait) {
+        const arc = { debut: -Math.PI / 2, fin: -Math.PI / 2 + TAU * canal };
+        const Ri = L(s.r * 0.72);
+        ctx.beginPath();
+        anneau(cx, cy, Ri, 6, arc);
+        remplir(U.contourJouable);
+        ctx.beginPath();
+        anneau(cx, cy, Ri, 4, arc);
+        remplir('#fff4dc');
       }
       // Icône qui flotte au centre (son ombre : dessinerOmbres)
       const img = u.image && enRelief(avecContour(image(u.image)));
@@ -1966,17 +2013,22 @@ export function creerRendu(canvas) {
   function dessinerOmbres(etat, visible, { vus, figures }, objets, temps) {
     const O = ombres;
     O.commencer(r.bl, r.bh);
-    // Décor, pots et coffres : leur silhouette couchée (plus bas). Sans le
-    // relief, à la place : l'ombre dessinée du décor, une ombre ronde sinon.
+    // Décor : l'ombre dessinée du pack, posée au pied. Pots et coffres : leur
+    // silhouette couchée avec le relief (plus bas), une ombre ronde sinon.
     const silhouettes = options.relief;
+    for (const o of decorVu) {
+      if (o.marchand) continue; // son ombre ronde est plus bas
+      const u = U.decor[o.sorte];
+      const [sx, sy] = caseDecor(o);
+      const x = X(o.x) - u.ancre[0];
+      const y = Y(o.y) - u.ancre[1];
+      if (u.frise) for (let i = -u.frise[1]; i <= u.frise[1]; i++) O.image(image(u.ombre), i ? 0 : sx, sy, u.case, u.case, x + i * u.frise[0], y);
+      else O.image(image(u.ombre), sx, sy, u.case, u.case, x, y);
+    }
     if (!silhouettes) {
-      for (const o of decorVu) {
-        const u = U.decor[o.sorte];
-        const [sx, sy] = caseDecor(o);
-        O.image(image(u.ombre), sx, sy, u.case, u.case, X(o.x) - u.ancre[0], Y(o.y) - u.ancre[1]);
-      }
       for (const c of etat.cassables) if (visible(c.x, c.y, 24)) O.ellipse(X(c.x), Y(c.y) + 9, 7, 2);
     }
+    if (etat.zone) O.ellipse(X(etat.zone.marchand.x), Y(etat.zone.marchand.y), 9, 2); // le marchand
     // Sanctuaires : sous l'icône qui flotte
     for (const s of etat.sanctuaires) {
       if (!visible(s.x, s.y, s.r + 30)) continue;
@@ -2009,15 +2061,10 @@ export function creerRendu(canvas) {
       const R = Math.max(2, Math.round(L(10) * (1 - p.h / 140)));
       O.ellipse(X(p.x), Y(p.y) + 2, R, Math.max(1, Math.round(R * 0.45)));
     }
-    // Ombres portées (relief) : la silhouette de chaque personnage, élément du
-    // décor, pot et coffre, couchée au sol à l'opposé de la lumière.
+    // Ombres portées (relief) : la silhouette de chaque personnage, pot et
+    // coffre, couchée au sol à l'opposé de la lumière.
     if (silhouettes) {
       const { penche, ecrasement } = relief.ombre;
-      for (const o of decorVu) {
-        const u = U.decor[o.sorte];
-        const [sx, sy] = caseDecor(o);
-        O.silhouette(image(u.planche), u.ancre[0], u.ancre[1], X(o.x), Y(o.y), false, penche, ecrasement, [sx, sy, u.case, u.case]);
-      }
       const P = U.cassable;
       for (const c of etat.cassables) {
         if (!visible(c.x, c.y, 24)) continue;
@@ -2269,6 +2316,7 @@ export function creerRendu(canvas) {
     // Les arbres dépassent vers le haut : on prend des pieds jusque sous l'écran
     // (le saule, le plus grand : ~120 px de demi-largeur, ~200 px de haut).
     decorDans(etat, vue.x0 - 210, vue.y0 - 40, vue.x1 + 210, vue.y1 + 360, decorVu);
+    if (etat.zone) decorVu.push({ x: etat.zone.marchand.x, y: etat.zone.marchand.y, marchand: true }); // dans la clairière
     decorVu.sort((a, b) => a.y - b.y);
   }
   // Transparence du décor quand le joueur passe derrière : elle glisse vers sa
@@ -2279,7 +2327,8 @@ export function creerRendu(canvas) {
     const u = U.decor[o.sorte];
     const img = image(u.planche);
     if (!img) return;
-    const [sx, sy] = caseDecor(o);
+    let [sx, sy] = caseDecor(o);
+    if (u.images) sx = (Math.floor(r.temps * u.vitesse) % u.images) * u.case; // animé (le feu de camp)
     const x = X(o.x) - u.ancre[0];
     const y = Y(o.y) - u.ancre[1];
     // Le joueur passe derrière (ses pieds plus haut que le pied de l'objet, et
@@ -2297,6 +2346,16 @@ export function creerRendu(canvas) {
       alpha = avant === undefined ? cible : avant + (cible - avant) * (1 - Math.exp(-dt * ESTOMPE.vitesse));
       if (Math.abs(alpha - cible) < 0.01) alpha = cible;
       fondus.set(o, alpha);
+    }
+    if (u.frise) {
+      // Une frise (le mur de la terrasse) : la case du milieu, et des deux
+      // côtés la colonne 0, collées au pixel près ; au-dessus, sa tuile
+      // `dessus` jusqu'en haut de l'écran.
+      const [p, n] = u.frise;
+      for (let i = -n; i <= n; i++) ctx.drawImage(img, i ? 0 : sx, sy, u.case, u.case, x + i * p, y, u.case, u.case);
+      const t = u.dessus && image(u.dessus);
+      if (t) for (let yy = y - t.height; yy > -t.height; yy -= t.height) for (let i = -n; i <= n; i++) ctx.drawImage(t, x + i * p, yy);
+      return;
     }
     ctx.globalAlpha = alpha;
     // Vent : le haut du feuillage penche avec les rafales de l'herbe, le pied
@@ -2340,9 +2399,43 @@ export function creerRendu(canvas) {
     for (const o of decorVu) {
       jusqua(o.y);
       pixels();
-      dessinerElementDecor(o, j, dt);
+      if (o.marchand) dessinerMarchand(o, j, temps);
+      else dessinerElementDecor(o, j, dt);
     }
     jusqua(Infinity);
+  }
+
+  // Le marchand de la clairière (U.marchand) : au repos, tourné vers le joueur.
+  function dessinerMarchand(o, j, temps) {
+    const M = U.marchand;
+    const img = avecContour(image(M.repos.image), M.case, M.case);
+    if (!img) return;
+    const n = Math.floor(temps * M.repos.vitesse) % M.repos.images;
+    const miroir = j.x < o.x;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.translate(X(o.x), Y(o.y));
+    if (miroir) ctx.scale(-1, 1);
+    ctx.drawImage(img, n * M.case, 0, M.case, M.case, -M.ancre[0], -M.ancre[1], M.case, M.case);
+    ctx.restore();
+  }
+
+  // Au-dessus du marchand, quand on est assez près : « E Marchander ».
+  function dessinerInvite(etat) {
+    const z = etat.zone;
+    if (!z?.pres) return;
+    const g = ecranCtx;
+    const s = Math.max(1, Math.round(1.6 * r.ech));
+    const x = Math.round((X(z.marchand.x) + r.fx - MARGE) * r.ech);
+    const y = Math.round((Y(z.marchand.y) - U.marchand.ancre[1] - 10 + Math.sin(r.temps * 4) * 1.5 + r.fy - MARGE) * r.ech);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `${10 * s}px ${POLICE}`;
+    const texte = U.marchand.invite;
+    g.fillStyle = U.encre;
+    for (const [ox, oy] of CONTOUR) g.fillText(texte, x + ox * s, y + oy * s);
+    g.fillStyle = '#f4d58d';
+    g.fillText(texte, x, y);
   }
 
   function dessinerJoueur(etat, temps, dt) {

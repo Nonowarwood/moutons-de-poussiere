@@ -1,6 +1,7 @@
 import { creerHasard } from './hasard.js';
 import { creerEnnemi } from './ennemis.js';
 import { lacherCoffre, lacherGemme, lacherObjet, peutLacherRare } from './combat.js';
+import { CLAIRIERE, PORTAIL, besoinPortail } from './regles.js';
 
 // Ce qui est posé sur le sol : objets cassables et sanctuaires.
 const TAU = Math.PI * 2;
@@ -191,6 +192,133 @@ function genererDecor(etat, bx, by) {
   }
 }
 
+// ---------- Clairière du marchand (src/jeu/marchand.js) ----------
+// Posée une fois, loin de tout : une forêt épaisse en anneau (CLAIRIERE.foret)
+// autour d'un cercle d'herbe, avec quelques cailloux et buissonnets. Ses blocs
+// sont remplis d'avance : genererDecorAutour n'y ajoute rien.
+// La scène de la clairière (idée de Noah) : le marchand attend au pied d'un
+// temple qu'on n'atteint pas ; on est en contrebas. Derrière lui, le mur de
+// soutènement d'une terrasse (CLAIRIERE.mur : y de son pied) barre toute la
+// scène, et le sol de la terrasse (son `dessus`, voir U.decor.mur) monte
+// jusqu'en haut de l'écran : rien ne pousse derrière. Devant : l'estrade ronde
+// du marchand, un chemin de pierres plates depuis le portail, des dalles éparses, deux stèles contre le mur, une colonne tombée et des cailloux
+// (pack « Resurrected RPG », public/sprites/temple/ ; voir U.decor).
+// [sorte, variante (colonne de la planche), x, y depuis le centre de la
+// clairière, encombrement, solide [rayon, hauteur du centre au-dessus du pied,
+// décalage en x] ou null]. Le marchand est en CLAIRIERE.marchand, le portail
+// du retour en CLAIRIERE.sortie : le chemin entre les deux reste libre.
+const [MX, MY] = CLAIRIERE.marchand;
+const MUR = CLAIRIERE.mur;
+export const CAMP = [
+  ['mur', 0, 0, MUR, 0, null], // en frise sur toute la largeur
+  ['paves', 1, 0, MY + 55, 0, null],
+  ['dalle', 0, MX, MY - 30, 0, null],
+  // Des dalles éparses : le long du chemin, jusqu'au portail, et contre le mur
+  ['dallette', 2, -100, 96, 0, null],
+  ['dallette', 7, 104, 110, 0, null],
+  ['dallette', 4, -118, 30, 0, null],
+  ['dallette', 9, 126, 56, 0, null],
+  ['dallette', 1, -150, MUR + 14, 0, null],
+  ['dallette', 5, 158, MUR + 22, 0, null],
+  ['dallette', 8, -312, MUR + 70, 0, null],
+  ['ruine', 3, -230, MUR + 18, 20, [14, 4]], // les deux stèles, contre le mur
+  ['ruine', 3, 230, MUR + 18, 20, [14, 4]],
+  ['ruine', 2, 262, 60, 24, [18, 6]], // une colonne tombée
+  // Cailloux à gauche : un éboulis et des pierres autour ; quelques-uns à droite
+  ['eboulis', 0, -296, -96, 70, [24, 10]],
+  ['pierre', 0, -248, -70, 14, null],
+  ['pierre', 2, -320, -48, 10, null],
+  ['pierre', 6, -214, -126, 12, null],
+  ['pierre', 3, -276, -150, 8, null],
+  ['pierre', 9, -196, 34, 12, null],
+  ['pierre', 7, -300, 40, 10, null],
+  ['pierre', 4, -168, 112, 12, null],
+  ['eboulis', 1, 300, -120, 70, [24, 10]],
+  ['pierre', 5, 254, -96, 12, null],
+  ['pierre', 8, 210, 120, 10, null],
+];
+
+export function genererClairiere(etat) {
+  const m = etat.monde;
+  if (m.clairiere) return;
+  m.clairiere = true;
+  const { x: cx, y: cy, foret } = CLAIRIERE;
+  const h = creerHasard((etat.graine ^ 0x6d617263) >>> 0);
+  for (let bx = Math.floor((cx - foret[1] - 200) / BLOC); bx <= Math.floor((cx + foret[1] + 200) / BLOC); bx++) {
+    for (let by = Math.floor((cy - foret[1] - 200) / BLOC); by <= Math.floor((cy + foret[1] + 400) / BLOC); by++) {
+      m.decor.set(cleBloc(bx, by), []);
+      m.mares.set(cleBloc(bx, by), []);
+    }
+  }
+  const poses = [];
+  // Rien autour du portail du retour, ni du marchand, ni sur le chemin entre les deux.
+  const sx = cx + CLAIRIERE.sortie[0];
+  const sy = cy + CLAIRIERE.sortie[1];
+  const mx = cx + CLAIRIERE.marchand[0];
+  const my = cy + CLAIRIERE.marchand[1];
+  // Ni contre le mur, ni derrière : la terrasse le cache (le mur, en frise,
+  // traverse toute la forêt).
+  const murY = cy + CLAIRIERE.mur;
+  const degage = (x, y, place) =>
+    Math.hypot(x - sx, y - sy) < PORTAIL.rayon + 70 + place ||
+    Math.hypot(x - mx, y - my) < 110 + place ||
+    (Math.abs(x - mx) < 60 + place && y > my && y < sy) ||
+    y < murY + 10 + place;
+  const poser = (sorte, stade, x, y) => {
+    const place = PLACE[sorte][stade];
+    if (degage(x, y, place)) return;
+    for (const o of poses) if ((o.x - x) ** 2 + (o.y - y) ** 2 < (o.place + place) ** 2 * 0.7) return;
+    const o = { x, y, sorte, stade, v: h(), place };
+    const sol = SOLIDES[sorte]?.[stade];
+    if (sol) {
+      o.cx = x;
+      o.cy = y - sol[1];
+      o.r = sol[0];
+      const k = cleCase(Math.floor(o.cx / CELLULE), Math.floor(o.cy / CELLULE));
+      if (!m.solides.has(k)) m.solides.set(k, []);
+      m.solides.get(k).push(o);
+    }
+    poses.push(o);
+    m.decor.get(cleBloc(Math.floor(x / BLOC), Math.floor(y / BLOC)))?.push(o);
+  };
+  // Le campement du marchand (CAMP), posé d'abord : la forêt et les cailloux
+  // l'évitent ensuite.
+  for (const [sorte, col, dx, dy, place, solide] of CAMP) {
+    const x = cx + dx;
+    const y = cy + dy;
+    const o = { x, y, sorte, stade: 1, v: (col + 0.5) / 10, place };
+    if (solide) {
+      o.cx = x + (solide[2] || 0);
+      o.cy = y - solide[1];
+      o.r = solide[0];
+      const k = cleCase(Math.floor(o.cx / CELLULE), Math.floor(o.cy / CELLULE));
+      if (!m.solides.has(k)) m.solides.set(k, []);
+      m.solides.get(k).push(o);
+    }
+    poses.push(o);
+    m.decor.get(cleBloc(Math.floor(x / BLOC), Math.floor(y / BLOC)))?.push(o);
+  }
+  // La forêt : de plus en plus serrée vers l'extérieur ; un anneau de
+  // buissons à la lisière.
+  for (let i = 0; i < 1400; i++) {
+    const a = h() * TAU;
+    const d = h.entre(foret[0], foret[1]);
+    const r = h();
+    poser(r < 0.55 ? 'chene' : r < 0.9 ? 'pin' : 'rocher', r < 0.9 ? 3 : 2, cx + Math.cos(a) * d, cy + Math.sin(a) * d);
+  }
+  for (let i = 0; i < 60; i++) {
+    const a = h() * TAU;
+    const d = h.entre(foret[0] - 30, foret[0] + 20);
+    poser('buisson', h() < 0.5 ? 2 : 3, cx + Math.cos(a) * d, cy + Math.sin(a) * d);
+  }
+  for (let i = 0; i < 14; i++) {
+    const a = h() * TAU;
+    const d = h.entre(120, foret[0] - 50);
+    poser(h() < 0.5 ? 'caillou' : 'buissonnet', 1 + h.entier(3), cx + Math.cos(a) * d, cy + Math.sin(a) * d);
+  }
+  for (const l of m.decor.values()) l.sort((a, b) => a.y - b.y);
+}
+
 function genererDecorAutour(etat) {
   const j = etat.joueur;
   const m = etat.monde;
@@ -372,7 +500,7 @@ function majSanctuaires(etat, dt) {
   const j = etat.joueur;
   const m = etat.monde;
   m.prochainSanctuaire -= dt;
-  const actifs = etat.sanctuaires.filter((s) => !s.fait).length;
+  const actifs = etat.sanctuaires.filter((s) => !s.fait && s.type !== 'portail').length;
   if (m.prochainSanctuaire <= 0 && actifs < 2) {
     m.prochainSanctuaire = PERIODE;
     const type = CYCLE[m.nbSanctuaires % CYCLE.length];
@@ -401,6 +529,11 @@ function majSanctuaires(etat, dt) {
       continue;
     }
     if (d > 2600) continue; // trop loin : il disparaît, un autre viendra
+    if (s.type === 'portail') {
+      majPortail(etat, s, d, dt);
+      garder.push(s);
+      continue;
+    }
     const duree = DUREE_CHARGE[s.type];
     const avant = s.charge;
     s.dedans = d < s.r;
@@ -430,9 +563,75 @@ function majSanctuaires(etat, dt) {
   etat.sanctuaires = garder;
 }
 
+// ---------- Portail du marchand (réglages : PORTAIL dans regles.js) ----------
+// Un sanctuaire à part, rangé avec les autres (etat.sanctuaires, type
+// « portail ») : on le charge en battant des ennemis à moins de PORTAIL.portee
+// de lui (combat.js, tuer), puis il reste ouvert PORTAIL.ouvert secondes. Y
+// entrer emmène dans la clairière du marchand (src/jeu/marchand.js).
+// s.battus / s.besoin : ennemis battus / à battre ; s.ouvert : temps restant.
+export const portailActif = (etat) => etat.sanctuaires.find((s) => s.type === 'portail' && !s.fait) || null;
+
+function apparitionPortail(etat) {
+  const m = etat.monde;
+  const ecart = () => etat.hasard.entre(-PORTAIL.ecart, PORTAIL.ecart);
+  if (m.prochainPortail === null) m.prochainPortail = PORTAIL.premier + ecart();
+  if (etat.temps < m.prochainPortail || portailActif(etat)) return;
+  m.prochainPortail = etat.temps + PORTAIL.periode + ecart();
+  const j = etat.joueur;
+  let x = 0;
+  let y = 0;
+  for (let essai = 0; essai < 8; essai++) {
+    const a = etat.hasard() * TAU;
+    const d = etat.hasard.entre(420, 620);
+    x = j.x + Math.cos(a) * d;
+    y = j.y + Math.sin(a) * d;
+    if (!encombre(etat, x, y, PORTAIL.rayon + 10)) break;
+  }
+  etat.sanctuaires.push({ x, y, r: PORTAIL.rayon, type: 'portail', charge: 0, battus: 0, besoin: besoinPortail(etat.temps), ouvert: 0, fait: false, fin: 0, dedans: false });
+  etat.evenements.push({ type: 'annonce', cle: 'portail' });
+}
+
+// Un portail ouvert emporte le joueur s'il y reste PORTAIL.canal secondes
+// (s.canal : temps passé dedans ; dehors, il redescend deux fois plus vite).
+// Renvoie true quand c'est fait. Sert aussi au portail du retour (marchand.js).
+export function canaliser(etat, s, dt) {
+  const avant = s.canal || 0;
+  s.canal = s.dedans ? Math.min(PORTAIL.canal, avant + dt) : Math.max(0, avant - 2 * dt);
+  if (s.dedans && Math.floor((s.canal / PORTAIL.canal) * 4) > Math.floor((avant / PORTAIL.canal) * 4) && s.canal < PORTAIL.canal) {
+    etat.evenements.push({ type: 'charge', palier: Math.floor((s.canal / PORTAIL.canal) * 4) });
+  }
+  if (s.canal < PORTAIL.canal) return false;
+  etat.evenements.push({ type: 'sanctuaire' });
+  return true;
+}
+
+function majPortail(etat, s, d, dt) {
+  s.dedans = d < s.r;
+  if (s.ouvert > 0) {
+    s.ouvert -= dt;
+    // Tant qu'on est dedans, il ne se referme pas.
+    if (canaliser(etat, s, dt)) {
+      s.fait = true;
+      etat.teleportEnAttente = 'clairiere'; // main.js joue la transition et fait le voyage
+    } else if (s.ouvert <= 0 && !s.dedans) {
+      s.fait = true;
+      etat.evenements.push({ type: 'annonce', cle: 'portailFerme' });
+    }
+    return;
+  }
+  const avant = s.charge;
+  s.charge = Math.min(1, s.battus / s.besoin);
+  if (Math.floor(s.charge * 4) > Math.floor(avant * 4) && s.charge < 1) etat.evenements.push({ type: 'charge', palier: Math.floor(s.charge * 4) });
+  if (s.charge >= 1) {
+    s.ouvert = PORTAIL.ouvert;
+    etat.evenements.push({ type: 'sanctuaire' }, { type: 'annonce', cle: 'portailOuvert', fort: true });
+  }
+}
+
 export function majMonde(etat, dt) {
   genererDecorAutour(etat);
   genererCassables(etat);
   majCassables(etat);
+  apparitionPortail(etat);
   majSanctuaires(etat, dt);
 }

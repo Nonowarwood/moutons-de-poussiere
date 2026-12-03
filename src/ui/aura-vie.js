@@ -8,8 +8,8 @@
 //     d'un pixel s'écarte du cadre et quelques étincelles en croix scintillent.
 // Couleurs : pâle à une charge, violet à deux, rouge pour le méga-dash.
 // Petite toile posée sur la barre, à 2 pixels d'écran par pixel comme le cadre
-// (un pixel de la toile = un pixel du pack). Le temps suit etat.temps : tout se
-// fige quand la partie est en pause.
+// (un pixel de la toile = un pixel du pack). Le temps suit etat.temps (plus
+// etat.tempsClairiere chez le marchand) : tout se fige quand la partie est en pause.
 import { COULEURS_DASH, etatDash } from '../jeu/regles.js';
 
 // Marges de la toile autour de la barre, en pixels de toile (×2 à l'écran).
@@ -114,7 +114,8 @@ export function creerAuraVie(barre) {
   function maj(etat) {
     dimensionner();
     if (!largeur) return;
-    const t = etat.temps;
+    // Le temps de la partie, plus celui passé chez le marchand (où il est arrêté)
+    const t = etat.temps + (etat.tempsClairiere || 0);
     if (tAvant !== null && t < tAvant) vider(); // nouvelle partie
     const dt = tAvant === null ? 0 : Math.max(0, Math.min(0.1, t - tAvant));
     tAvant = t;

@@ -11,6 +11,7 @@ import { donnerObjet, majConsommables, objetAuHasard } from './consommables.js';
 import { quetesActives, verifierQuetes } from './quetes.js';
 import { BUTIN_RARE, DUREE_BUTIN_SOL, DUREE_GEL_SABLIER, MOUVEMENT, PV_DEPART, xpPour } from './regles.js';
 import { creerEtat } from './etat.js';
+import { majClairiere } from './marchand.js';
 
 // options.meta : niveaux achetés en boutique ; options.debloques : armes,
 // bonus et objets disponibles (absent = tout) ; options.quetesFaites : ids ;
@@ -41,6 +42,8 @@ export function continuerSansFin(etat) {
 // Un pas de simulation (dt fixe, 1/60 s dans le jeu).
 export function pas(etat, dt) {
   if (etat.fin) return;
+  if (etat.teleportEnAttente) return; // le voyage d'un portail (marchand.js, voyager)
+  if (etat.zone) return pasClairiere(etat, dt);
   etat.temps += dt;
   if (Math.floor(etat.temps / 60) > etat.stats.parMinute.length) etat.stats.parMinute.push({ ...etat.stats.degats });
   if (etat.gel > 0) etat.gel -= dt;
@@ -79,6 +82,25 @@ export function pas(etat, dt) {
     etat.prochaineVerif = etat.temps + 0.5;
     verifierQuetes(etat);
   }
+}
+
+// Dans la clairière du marchand (src/jeu/marchand.js) : le temps de la partie
+// est suspendu. Seul le joueur bouge (dash compris), sans attaquer ; ses PV
+// et le Pendule n'avancent pas. E près du marchand ouvre son étal (main.js).
+function pasClairiere(etat, dt) {
+  const j = etat.joueur;
+  if (etat.entree.megaTiret && etat.zone.pres) {
+    etat.entree.megaTiret = false;
+    etat.marchandEnAttente = true;
+  }
+  const { pv, pendule } = j;
+  // Le temps passé ici, à part (l'aura de dash de la barre de vie, aura-vie.js,
+  // en a besoin pour s'animer alors que etat.temps est arrêté).
+  etat.tempsClairiere = (etat.tempsClairiere || 0) + dt;
+  majJoueur(etat, dt);
+  j.pv = pv;
+  j.pendule = pendule;
+  majClairiere(etat, dt);
 }
 
 const TIRET = MOUVEMENT.tiret;

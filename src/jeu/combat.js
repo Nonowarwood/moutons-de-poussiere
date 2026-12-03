@@ -1,4 +1,4 @@
-import { BUTIN_RARE, echelleVue, CHANCE_COFFRE_LEGENDAIRE, CHANCE_COFFRE_LEGENDAIRE_DEFI, FLASH_COUP, MAX_GEMMES, MAX_PIECES_SOL, rayonRecyclage } from './regles.js';
+import { BUTIN_RARE, echelleVue, CHANCE_COFFRE_LEGENDAIRE, CHANCE_COFFRE_LEGENDAIRE_DEFI, FLASH_COUP, MAX_GEMMES, MAX_PIECES_SOL, PORTAIL, rayonRecyclage } from './regles.js';
 import { periodeBouclier } from './legendaires.js';
 import { FAMILLES } from './familles.js';
 import { chanceCarte, MAX_CARTES_SOL, tirerCarte } from './poker.js';
@@ -226,6 +226,8 @@ export function tuer(etat, e, sansButin = false) {
   if (sansButin) return;
   const j = etat.joueur;
   etat.stats.battus++;
+  // Portail du marchand en charge (src/jeu/monde.js) : chaque ennemi battu près de lui compte.
+  for (const s of etat.sanctuaires) if (s.type === 'portail' && !s.fait && !(s.ouvert > 0) && (e.x - s.x) ** 2 + (e.y - s.y) ** 2 < PORTAIL.portee ** 2) s.battus++;
   etat.evenements.push({ type: 'mort', x: e.x, y: e.y, r: e.r, ennemi: e.type, elite: e.elite, lx: e.lx });
   lacherGemme(etat, e.x, e.y, e.xp);
   // Bonus Joker : une carte (toujours pour les élites et les gardiens)

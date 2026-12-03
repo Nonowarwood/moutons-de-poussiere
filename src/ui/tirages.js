@@ -4,6 +4,7 @@ import { MAX_BONUS, NIVEAU_COMBO, maxArmes } from '../jeu/regles.js';
 import { UNIVERS as U } from '../univers/actif.js';
 import { paletteRarete, creerPluie } from './pluie.js';
 import { apresChoix, statsPerso } from './stats-perso.js';
+import { dessinerRayon } from './rayons.js';
 import { cases, etiquetteFamille, infoChoix, jauge, pastille, ruban, texteGain, touche, ui } from './outils.js';
 
 const LUEURS = { epique: 'violet', legendaire: 'orange' };
@@ -235,36 +236,9 @@ export function creerTirages({ ecrans, son }) {
       }
     };
 
-    // Rayons en gros pixels : 12 i/s, rotation par crans, alpha en 3 niveaux
+    // Rayons en gros pixels (rayons.js), 12 images par seconde
     const dessinerRayons = () => {
-      for (const ry of rayons) {
-        const g = ry.toile.getContext('2d');
-        const W = ry.toile.width;
-        const c = W / 2;
-        ry.angle += 0.09;
-        g.clearRect(0, 0, W, W);
-        g.globalCompositeOperation = 'source-over';
-        g.fillStyle = ry.couleur;
-        g.beginPath();
-        for (let k = 0; k < 12; k++) {
-          const a = ry.angle + (k / 12) * Math.PI * 2;
-          g.moveTo(c, c);
-          g.lineTo(c + Math.cos(a - 0.11) * c, c + Math.sin(a - 0.11) * c);
-          g.lineTo(c + Math.cos(a + 0.11) * c, c + Math.sin(a + 0.11) * c);
-        }
-        g.fill();
-        g.globalCompositeOperation = 'destination-in';
-        const fondu = g.createRadialGradient(c, c, c * 0.15, c, c, c);
-        fondu.addColorStop(0, 'rgba(0,0,0,1)');
-        fondu.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = fondu;
-        g.fillRect(0, 0, W, W);
-        // Alpha en paliers nets : pas de dégradé lisse
-        const im = g.getImageData(0, 0, W, W);
-        const d = im.data;
-        for (let k = 3; k < d.length; k += 4) d[k] = d[k] > 150 ? 255 * ry.force : d[k] > 60 ? 150 * ry.force : d[k] > 15 ? 70 * ry.force : 0;
-        g.putImageData(im, 0, 0);
-      }
+      for (const ry of rayons) dessinerRayon(ry);
     };
     const lancerRayons = () => rayons.length && ecrans.minuterie(setInterval(dessinerRayons, 83));
 

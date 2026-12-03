@@ -1,0 +1,7 @@
+Marchand : « Old man » (pack de personnages de CraftPix, dossier « vieux monsieur »).
+repos.png  <-  sprite/Old_man_idle.png  (4 images de 48 × 48)
+marche.png <-  sprite/Old_man_walk.png  (6 images de 48 × 48)
+Licence : https://craftpix.net/file-licenses/
+
+portrait.png (tête sur fond, pour la conversation) et tete.png (la même, détourée) :
+envoyés par Noah le 3 déc. 2026.

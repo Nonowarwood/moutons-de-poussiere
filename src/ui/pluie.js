@@ -77,12 +77,19 @@ export function creerPluie({ ecrans }) {
   function placer() {
     const calque = ecrans.calque;
     if (!calque) return false;
-    if (toile.parentNode !== calque) calque.prepend(toile);
     const l = Math.ceil(calque.clientWidth / ECHELLE);
     const h = Math.ceil(calque.clientHeight / ECHELLE);
     if (toile.width !== l || toile.height !== h) {
       toile.width = l;
       toile.height = h;
+    }
+    if (toile.parentNode !== calque) {
+      // Effacée AVANT d'apparaître dans le nouveau calque : sinon sa dernière
+      // image (des pièces tombées en bas de l'écran, à la fin de la pluie
+      // précédente) s'affichait une image, avant que les nouvelles gouttes ne
+      // repartent du haut : on les voyait « remonter ».
+      if (!gouttes.length) g.clearRect(0, 0, l, h);
+      calque.prepend(toile);
     }
     return true;
   }
@@ -94,6 +101,7 @@ export function creerPluie({ ecrans }) {
     if (!placer()) {
       gouttes.length = 0;
       continu = null;
+      g.clearRect(0, 0, toile.width, toile.height);
       toile.remove();
       boucle = 0;
       return;
