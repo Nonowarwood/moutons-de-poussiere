@@ -1,6 +1,6 @@
 // Tirages d'améliorations (niveau, sanctuaire, coffre légendaire) et coffres.
 import { ARMES } from '../jeu/armes.js';
-import { MAX_BONUS, NIVEAU_COMBO, maxArmes } from '../jeu/regles.js';
+import { NIVEAU_COMBO, maxArmes, maxBonus, niveauCombo } from '../jeu/regles.js';
 import { UNIVERS as U } from '../univers/actif.js';
 import { paletteRarete, creerPluie } from './pluie.js';
 import { apresChoix, statsPerso } from './stats-perso.js';
@@ -17,13 +17,13 @@ export function creerTirages({ ecrans, son }) {
       const cb = ARMES[c.id].combo;
       if (!cb) return '';
       const pret = (j.bonus[cb.bonus] || 0) > 0;
-      return `<div class="combo${pret ? ' pret' : ''}">${ui('losange-or', 'mini')}<span>Combo au niv. ${NIVEAU_COMBO} avec ${U.bonus[cb.bonus].nom} : ${U.armes[cb.devient].nom}${pret ? ' (prêt)' : ''}</span></div>`;
+      return `<div class="combo${pret ? ' pret' : ''}">${ui('losange-or', 'mini')}<span>Combo au niv. ${niveauCombo(j)} avec ${U.bonus[cb.bonus].nom} : ${U.armes[cb.devient].nom}${pret ? ' (prêt)' : ''}</span></div>`;
     }
     if (c.type === 'bonus') {
       const id = Object.keys(ARMES).find((k) => ARMES[k].combo?.bonus === c.id);
       if (!id) return '';
       const possede = j.armes.some((a) => a.id === id);
-      return `<div class="combo${possede ? ' pret' : ''}">${ui('losange-or', 'mini')}<span>Combo avec ${U.armes[id].nom}${possede ? ' (tu l’as)' : ''}</span></div>`;
+      return `<div class="combo${possede ? ' pret' : ''}">${ui('losange-or', 'mini')}<span>Combo avec ${U.armes[id].nom}${possede ? ' (tu l\'as)' : ''}</span></div>`;
     }
     return '';
   }
@@ -32,13 +32,16 @@ export function creerTirages({ ecrans, son }) {
     const info = infoChoix(c);
     const r = U.raretes[info.rid];
     const lueur = LUEURS[info.rid];
+    const masqueBrise = etat.joueur.legendaires?.masqueBrise > 0;
+    const nom = masqueBrise ? '???' : info.u.nom;
+    const lignes = masqueBrise ? ['???'] : info.lignes;
     return `<button class="carte nav rarete-${info.rid}${info.legendaire ? ' carte-legendaire' : ''}" data-i="${i}" data-cle="${i}" style="--r:${r.couleur}">
       ${lueur ? `<span class="lueur lueur-${lueur}"></span>` : ''}
       <span class="carte-num">${touche(i + 1)}</span>
       ${c.rarete && !info.legendaire ? `<span class="badge-rarete">${r.nom}</span>` : ''}
-      <div class="carte-tete">${pastille(info.u, 'grande')}<div><div class="etiquette${info.neuf ? ' neuf' : ''}">${info.etiquette}</div><div class="nom">${info.u.nom}</div>${info.legendaire ? '' : etiquetteFamille(c.id)}</div></div>
+      <div class="carte-tete">${pastille(info.u, 'grande')}<div><div class="etiquette${info.neuf ? ' neuf' : ''}">${info.etiquette}</div><div class="nom">${nom}</div>${info.legendaire ? '' : etiquetteFamille(c.id)}</div></div>
       ${info.max ? jauge(info.niveau, info.max, info.u.couleur) : ''}
-      <ul class="lignes">${info.lignes.map((l) => `<li>${l}</li>`).join('')}</ul>
+      <ul class="lignes">${lignes.map((l) => `<li>${l}</li>`).join('')}</ul>
       ${combo(c, etat)}
     </button>`;
   }
@@ -129,7 +132,7 @@ export function creerTirages({ ecrans, son }) {
           <div class="cartes"></div>
         </div>
         ${actions ? '<div class="actions"></div>' : ''}
-        <div class="tirage-pied">${cases(j, { MAX_ARMES: maxArmes(j), MAX_BONUS })}</div>
+        <div class="tirage-pied">${cases(j, { MAX_ARMES: maxArmes(j), MAX_BONUS: maxBonus(j) })}</div>
       </div>`,
       {
         classe: 'voile-leger',
@@ -184,11 +187,13 @@ export function creerTirages({ ecrans, son }) {
       // Une bande d'icônes au hasard (plus longue pour chaque rouleau suivant) qui finit sur la récompense
       bandes = res.obtenus.map((c, i) => {
         const l = [];
-        for (let k = 0; k < 24 + i * 10; k++) l.push(tout[Math.floor(Math.random() * tout.length)]);
+        let pool = tout;
+        if (c.type === 'legendaire') pool = Object.values(U.legendaires);
+        for (let k = 0; k < 24 + i * 10; k++) l.push(pool[Math.floor(Math.random() * pool.length)]);
         l.push(infoChoix(c).u);
         return l;
       });
-      corps = `${ruban(quoi, 'or', 'ruban-grand')}${res.obtenus.length > 1 ? '<p class="sous">Jackpot : trois améliorations !</p>' : ''}
+      corps = `${ruban(quoi, 'or', 'ruban-grand')}
         <div class="rouleaux">${bandes
           .map(
             (l, i) => `<div class="rouleau-place" data-i="${i}"><canvas class="rayons" width="80" height="80"></canvas>

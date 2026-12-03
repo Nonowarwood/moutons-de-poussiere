@@ -1,7 +1,7 @@
 import { creerHasard } from './hasard.js';
 import { creerEnnemi } from './ennemis.js';
 import { lacherCoffre, lacherGemme, lacherObjet, peutLacherRare } from './combat.js';
-import { CLAIRIERE, PORTAIL, besoinPortail } from './regles.js';
+import { CLAIRIERE, COFFRE_PAYANT, PORTAIL, besoinPortail } from './regles.js';
 
 // Ce qui est posé sur le sol : objets cassables et sanctuaires.
 const TAU = Math.PI * 2;
@@ -200,8 +200,10 @@ function genererDecor(etat, bx, by) {
 // temple qu'on n'atteint pas ; on est en contrebas. Derrière lui, le mur de
 // soutènement d'une terrasse (CLAIRIERE.mur : y de son pied) barre toute la
 // scène, et le sol de la terrasse (son `dessus`, voir U.decor.mur) monte
-// jusqu'en haut de l'écran : rien ne pousse derrière. Devant : l'estrade ronde
-// du marchand, un chemin de pierres plates depuis le portail, des dalles éparses, deux stèles contre le mur, une colonne tombée et des cailloux
+// jusqu'en haut de l'écran : rien ne pousse derrière. Devant : l'arche
+// du portail du retour, contre le mur, un chemin de pierres plates qui descend
+// jusqu'à l'estrade ronde du marchand, des dalles éparses, deux stèles contre
+// le mur, une colonne tombée et des cailloux
 // (pack « Resurrected RPG », public/sprites/temple/ ; voir U.decor).
 // [sorte, variante (colonne de la planche), x, y depuis le centre de la
 // clairière, encombrement, solide [rayon, hauteur du centre au-dessus du pied,
@@ -211,13 +213,18 @@ const [MX, MY] = CLAIRIERE.marchand;
 const MUR = CLAIRIERE.mur;
 export const CAMP = [
   ['mur', 0, 0, MUR, 0, null], // en frise sur toute la largeur
-  ['paves', 1, 0, MY + 55, 0, null],
+  // Le chemin : des dalles simples, de sortes variées, en file un peu
+  // irrégulière, du pied de l'arche (CLAIRIERE.sortie) jusqu'à l'estrade
+  ['dallette', 4, -4, -100, 0, null],
+  ['dallette', 6, 7, -62, 0, null],
+  ['dallette', 1, -8, -26, 0, null],
+  ['dallette', 9, 5, 10, 0, null],
   ['dalle', 0, MX, MY - 30, 0, null],
-  // Des dalles éparses : le long du chemin, jusqu'au portail, et contre le mur
-  ['dallette', 2, -100, 96, 0, null],
-  ['dallette', 7, 104, 110, 0, null],
-  ['dallette', 4, -118, 30, 0, null],
-  ['dallette', 9, 126, 56, 0, null],
+  // Des dalles éparses : autour de l'estrade, le long du chemin, et contre le mur
+  ['dallette', 2, -100, 150, 0, null],
+  ['dallette', 7, 104, 160, 0, null],
+  ['dallette', 4, -118, -20, 0, null],
+  ['dallette', 9, 126, 6, 0, null],
   ['dallette', 1, -150, MUR + 14, 0, null],
   ['dallette', 5, 158, MUR + 22, 0, null],
   ['dallette', 8, -312, MUR + 70, 0, null],
@@ -225,17 +232,19 @@ export const CAMP = [
   ['ruine', 3, 230, MUR + 18, 20, [14, 4]],
   ['ruine', 2, 262, 60, 24, [18, 6]], // une colonne tombée
   // Cailloux à gauche : un éboulis et des pierres autour ; quelques-uns à droite
-  ['eboulis', 0, -296, -96, 70, [24, 10]],
-  ['pierre', 0, -248, -70, 14, null],
-  ['pierre', 2, -320, -48, 10, null],
-  ['pierre', 6, -214, -126, 12, null],
-  ['pierre', 3, -276, -150, 8, null],
-  ['pierre', 9, -196, 34, 12, null],
-  ['pierre', 7, -300, 40, 10, null],
-  ['pierre', 4, -168, 112, 12, null],
-  ['eboulis', 1, 300, -120, 70, [24, 10]],
-  ['pierre', 5, 254, -96, 12, null],
-  ['pierre', 8, 210, 120, 10, null],
+  // (solides à leur taille : gros éboulis ~100 unités de large, pierres
+  // ~50, moyennes ~40, cailloux ~22 ; le centre un peu au-dessus du pied)
+  ['eboulis', 0, -296, -96, 70, [40, 16]],
+  ['pierre', 0, -248, -70, 14, [18, 8]],
+  ['pierre', 2, -320, -48, 10, [14, 5]],
+  ['pierre', 6, -214, -126, 12, [18, 8]],
+  ['pierre', 3, -276, -150, 8, [8, 3]],
+  ['pierre', 9, -196, 34, 12, [18, 8]],
+  ['pierre', 7, -300, 40, 10, [14, 5]],
+  ['pierre', 4, -168, 112, 12, [18, 8]],
+  ['eboulis', 1, 300, -120, 70, [40, 16]],
+  ['pierre', 5, 254, -96, 12, [18, 8]],
+  ['pierre', 8, 210, 120, 10, [8, 3]],
 ];
 
 export function genererClairiere(etat) {
@@ -262,7 +271,7 @@ export function genererClairiere(etat) {
   const degage = (x, y, place) =>
     Math.hypot(x - sx, y - sy) < PORTAIL.rayon + 70 + place ||
     Math.hypot(x - mx, y - my) < 110 + place ||
-    (Math.abs(x - mx) < 60 + place && y > my && y < sy) ||
+    (Math.abs(x - mx) < 60 + place && y > Math.min(my, sy) && y < Math.max(my, sy)) ||
     y < murY + 10 + place;
   const poser = (sorte, stade, x, y) => {
     const place = PLACE[sorte][stade];
@@ -286,7 +295,7 @@ export function genererClairiere(etat) {
   for (const [sorte, col, dx, dy, place, solide] of CAMP) {
     const x = cx + dx;
     const y = cy + dy;
-    const o = { x, y, sorte, stade: 1, v: (col + 0.5) / 10, place };
+    const o = { x, y, sorte, stade: 1, v: (col + 0.5) / 10, place, camp: true }; // camp : s'estompe quand on passe derrière (rendu)
     if (solide) {
       o.cx = x + (solide[2] || 0);
       o.cy = y - solide[1];
@@ -297,6 +306,14 @@ export function genererClairiere(etat) {
     }
     poses.push(o);
     m.decor.get(cleBloc(Math.floor(x / BLOC), Math.floor(y / BLOC)))?.push(o);
+  }
+  // Les éboulis de part et d'autre de l'arche du portail du retour (U.portail,
+  // dessinée par le rendu) : solides ; les marches, au milieu, restent libres.
+  for (const dx of [-95, 95]) {
+    const o = { cx: sx + dx, cy: sy - 4, r: 40 };
+    const k = cleCase(Math.floor(o.cx / CELLULE), Math.floor(o.cy / CELLULE));
+    if (!m.solides.has(k)) m.solides.set(k, []);
+    m.solides.get(k).push(o);
   }
   // La forêt : de plus en plus serrée vers l'extérieur ; un anneau de
   // buissons à la lisière.
@@ -421,7 +438,7 @@ const BUTIN = [
   ['aimant', 10],
   ['bombe', 10],
   ['sablier', 10],
-  ['petitCoffre', 4],
+  ['petitCoffre', 10],
   ['gemme', 7],
 ];
 
@@ -448,6 +465,12 @@ function genererCassables(etat) {
         const t = h() * 10;
         if (encombre(etat, x, y, 24, true)) continue; // pas de pot dans un buisson ou contre un arbre
         etat.cassables.push({ x, y, r: 13, t });
+      }
+      // Un coffre payant, parfois (même graine, même place)
+      if (h() < COFFRE_PAYANT.chance) {
+        const x = (cx + h.entre(0.15, 0.85)) * BLOC;
+        const y = (cy + h.entre(0.15, 0.85)) * BLOC;
+        if (Math.hypot(x, y) >= COFFRE_PAYANT.distanceMin && !encombre(etat, x, y, 28, true)) etat.objets.push({ type: 'coffrePayant', x, y, t: 0, valeur: 0, attire: false, v: 0 });
       }
     }
   }
@@ -477,9 +500,12 @@ function majCassables(etat) {
         let type = tirerButin(etat);
         if (!peutLacherRare(etat, type)) type = 'piece'; // même limites que sur les ennemis
         if (type === 'gemme') lacherGemme(etat, c.x, c.y, 12);
-        else if (type === 'petitCoffre') lacherCoffre(etat, 'petitCoffre', c.x, c.y);
+        // Clé du trésorier : un coffre normal au lieu d'un petit
+        else if (type === 'petitCoffre') lacherCoffre(etat, j.legendaires.cleTresorier ? 'coffre' : 'petitCoffre', c.x, c.y);
         else lacherObjet(etat, type, c.x, c.y, type === 'sac' ? 10 : 1);
       }
+      // Trousseau : parfois un petit coffre en plus
+      if (j.legendaires.trousseau && etat.hasard() < 0.06 * j.legendaires.trousseau) lacherCoffre(etat, j.legendaires.cleTresorier ? 'coffre' : 'petitCoffre', c.x, c.y);
       etat.evenements.push({ type: 'casse', x: c.x, y: c.y, t: c.t });
       continue;
     }
@@ -534,7 +560,7 @@ function majSanctuaires(etat, dt) {
       garder.push(s);
       continue;
     }
-    const duree = DUREE_CHARGE[s.type];
+    const duree = DUREE_CHARGE[s.type] * 0.75 ** (j.legendaires.lanterne || 0); // Lanterne : plus vite
     const avant = s.charge;
     s.dedans = d < s.r;
     s.charge = s.dedans ? Math.min(1, s.charge + dt / duree) : Math.max(0, s.charge - dt / 8);
@@ -585,7 +611,9 @@ function apparitionPortail(etat) {
     const d = etat.hasard.entre(420, 620);
     x = j.x + Math.cos(a) * d;
     y = j.y + Math.sin(a) * d;
-    if (!encombre(etat, x, y, PORTAIL.rayon + 10)) break;
+    // L'arche (U.portail) est bien plus large que le cercle : on lui cherche
+    // une place sans arbre ni buisson, un peu au-dessus de son pied.
+    if (!encombre(etat, x, y - 40, PORTAIL.degage, true)) break;
   }
   etat.sanctuaires.push({ x, y, r: PORTAIL.rayon, type: 'portail', charge: 0, battus: 0, besoin: besoinPortail(etat.temps), ouvert: 0, fait: false, fin: 0, dedans: false });
   etat.evenements.push({ type: 'annonce', cle: 'portail' });

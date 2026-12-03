@@ -7,7 +7,7 @@ import { LEGENDAIRES_DEPART } from './legendaires.js';
 // Ce qui est disponible dès la première partie.
 export const DEPART = [
   'poing', 'tir', 'orbes', 'aura', 'boomerang', // 'pavois' (Bouclier) : mis de côté, rendu à revoir
-  'puissance', 'cadence', 'zone', 'vitalite', 'vitesse', 'aimant', 'armure', 'regeneration', 'emplacement', 'joker',
+  'puissance', 'cadence', 'zone', 'vitalite', 'vitesse', 'aimant', 'armure', 'regeneration', 'emplacement',
   ...LEGENDAIRES_DEPART,
 ];
 

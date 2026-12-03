@@ -2,7 +2,7 @@ import { familleDe } from '../jeu/familles.js';
 // Petits outils partagés par tous les écrans : formats, icônes, jauges, textes.
 import { ARMES, racine } from '../jeu/armes.js';
 import { BONUS } from '../jeu/bonus.js';
-import { LEGENDAIRES } from '../jeu/legendaires.js';
+import { LEGENDAIRES, rareteObjet } from '../jeu/legendaires.js';
 import { RARETES } from '../jeu/raretes.js';
 import { NIVEAU_MAX } from '../jeu/regles.js';
 import { UNIVERS as U } from '../univers/actif.js';
@@ -88,7 +88,19 @@ export function texteGain(id, g) {
 
 // Ce qu'une carte d'amélioration affiche.
 export function infoChoix(c) {
-  const rid = RARETES[c.rarete || 0].id;
+  const rid = c.type === 'legendaire' ? rareteObjet(c.id) : (RARETES[c.rarete || 0]?.id || 'commune');
+  const estLegendaire = c.type === 'legendaire' && LEGENDAIRES[c.id]?.rarete === 3 && !LEGENDAIRES[c.id].maudit;
+  const estMaudit = c.type === 'legendaire' && LEGENDAIRES[c.id]?.maudit;
+  let etiquette;
+  if (c.type === 'legendaire') {
+    if (estMaudit) etiquette = 'Objet maudit';
+    else if (estLegendaire) etiquette = 'Objet légendaire';
+    else {
+      const nomsRarete = { commune: 'Objet commun', rare: 'Objet rare', epique: 'Objet épique', legendaire: 'Objet légendaire', maudite: 'Objet maudit' };
+      etiquette = nomsRarete[rid] || 'Objet';
+    }
+    if (c.niveau > 1) etiquette += ` · ${c.niveau}ᵉ exemplaire`;
+  }
   if (c.type === 'arme') {
     const lignes = (c.gains || []).map((g) => texteGain(c.id, g));
     if (c.niveau === 1) lignes.unshift(ARMES[c.id].desc);
@@ -100,13 +112,15 @@ export function infoChoix(c) {
     return { u: U.bonus[c.id], etiquette: c.niveau === 1 ? 'Nouveau bonus' : 'Bonus', neuf: c.niveau === 1, lignes: [def.effet(mult, c.niveau)], niveau: c.niveau, max: def.max, rid };
   }
   if (c.type === 'legendaire') {
+    const lignes = [LEGENDAIRES[c.id].effet(c.niveau)];
+    if (c.or) lignes.push('+50 pièces');
     return {
       u: U.legendaires[c.id],
-      etiquette: c.niveau > 1 ? `Objet légendaire · ${c.niveau}ᵉ exemplaire` : 'Objet légendaire',
+      etiquette,
       neuf: c.niveau === 1,
-      lignes: [LEGENDAIRES[c.id].effet(c.niveau)],
+      lignes,
       rid,
-      legendaire: true,
+      legendaire: estLegendaire,
     };
   }
   if (c.type === 'extra') return { u: U.extras[c.id], etiquette: U.categories.extra, lignes: [U.extras[c.id].texte], rid };

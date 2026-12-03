@@ -20,9 +20,12 @@ export const rayonRecyclage = (temps) => rayonApparition(temps) + 420;
 // Le bonus « emplacement » (un seul niveau) donne une arme de plus.
 export const MAX_ARMES = 4;
 export const MAX_BONUS = 5;
-export const maxArmes = (j) => MAX_ARMES + (j.bonus.emplacement ? 1 : 0);
+// Objets : le Pacte d'os (maudit) donne une arme de plus, le Cœur de rubis un bonus de plus.
+export const maxArmes = (j) => MAX_ARMES + (j.bonus.emplacement ? 1 : 0) + (j.legendaires?.pacte ? 1 : 0);
+export const maxBonus = (j) => MAX_BONUS + (j?.legendaires?.coeurRubis ? 1 : 0);
 export const NIVEAU_MAX = 40; // armes et bonus
 export const NIVEAU_COMBO = 12; // niveau d'arme requis pour un combo
+export const niveauCombo = (j) => (j?.legendaires?.grimoire ? 8 : NIVEAU_COMBO); // le Grimoire interdit l'avance
 export const FLASH_COUP = 0.12; // durée du flash blanc d'un ennemi touché (le rendu en fait un « hit flash »)
 export const DUREE_PARTIE = 1800; // le boss arrive à 30:00, puis mode sans fin
 export const MAX_ENNEMIS = 700;
@@ -41,6 +44,14 @@ export const CHANCE_COFFRE_LEGENDAIRE_DEFI = 0.1;
 // Maintenant : chance par ennemi tué, PUIS un délai minimum (en s) depuis le
 // dernier objet du même type, un nombre maximum au sol, et ils disparaissent
 // au bout de DUREE_BUTIN_SOL secondes (en clignotant les 5 dernières).
+// Coffres payants (leçon de Risk of Rain et de Megabonk) : posés sur la carte
+// (monde.js, `chance` par bloc de 700 px, pas trop près du départ), on les
+// ouvre en marchant dessus si on a l'or ; chacun donne un objet
+// (ameliorations.js, ouvrirCoffrePayant). Le prix monte avec le temps :
+// 8 pièces au départ, 16 à 15:00, 24 à 30:00.
+export const COFFRE_PAYANT = { chance: 0.5, distanceMin: 450 };
+export const prixCoffrePayant = (temps) => Math.round(8 * (1 + temps / 900));
+
 export const BUTIN_RARE = {
   coeur: { chance: 0.003, delai: 30, maxSol: 2 },
   aimant: { chance: 0.0012, delai: 90, maxSol: 1 },
@@ -55,14 +66,17 @@ export const BUTIN_RARE = {
 // ennemis à battre : `besoin` + `parMinute2` × minutes² (ils sont bien plus
 // nombreux en fin de partie). `canal` : secondes à rester dans un portail
 // ouvert avant d'être emporté (à l'aller comme au retour ; en sortir fait
-// redescendre la jauge).
-export const PORTAIL = { premier: 330, periode: 300, ecart: 60, rayon: 58, portee: 300, besoin: 30, parMinute2: 0.5, ouvert: 30, canal: 1.5 };
+// redescendre la jauge). `degage` : place libre autour de son arche quand il apparaît ;
+// `barriere` : ouvert, aucun ennemi n'entre à moins de ça de son centre (ennemis.js).
+export const PORTAIL = { premier: 330, periode: 300, ecart: 60, rayon: 58, portee: 300, besoin: 30, parMinute2: 0.5, ouvert: 30, canal: 1.5, degage: 110, barriere: 100 };
 export const besoinPortail = (temps) => Math.round(PORTAIL.besoin + PORTAIL.parMinute2 * (temps / 60) ** 2);
 // La clairière du marchand, où mène le portail : un endroit à part, très loin
 // de tout (x, y), entouré d'une forêt épaisse. On y marche librement dans un
-// cercle de `rayon` ; `marchand` / `sortie` : décalages depuis le centre ;
+// cercle de `rayon` ; `marchand` / `sortie` : décalages depuis le centre (le
+// portail du retour en haut, contre le mur : on en sort en descendant vers le
+// marchand, Noah) ;
 // `parler` : distance d'où l'on peut lui parler (touche E).
-export const CLAIRIERE = { x: 0, y: 600000, rayon: 340, foret: [400, 1000], marchand: [0, -95], sortie: [0, 150], parler: 75, mur: -270 };
+export const CLAIRIERE = { x: 0, y: 600000, rayon: 340, foret: [400, 1000], marchand: [0, 100], sortie: [0, -150], parler: 75, mur: -270 };
 // Pas de terre battue dans le haut de la clairière (Noah) : seulement le
 // chemin du portail, en bas. x, y en unités du monde.
 export const sansTerreClairiere = (x, y) => y < CLAIRIERE.y + 60 && Math.hypot(x - CLAIRIERE.x, y - CLAIRIERE.y) < CLAIRIERE.foret[0] + 60;
@@ -113,6 +127,8 @@ export const MOUVEMENT = {
   animation: { inclinaison: 0.12, accelerationMax: 4200, freinageMax: 6500, etirement: 0.14, poussiereVirage: 0.12, seuilVirage: 0.62 },
 };
 export const VITESSE_JOUEUR = MOUVEMENT.vitesse;
+// Charges de dash : 2, plus celles de l'Échine.
+export const chargesTiret = (j) => MOUVEMENT.tiret.charges + (j?.legendaires?.echine || 0);
 
 // Palette commune des indicateurs de dash (joueur et HUD).
 export const COULEURS_DASH = Object.freeze({ pale: '#ead0ff', violet: '#c879f2', rouge: '#ed304b', paleCoeur: '#ffffff', violetCoeur: '#e6c0ff', rougeCoeur: '#ff8055' });

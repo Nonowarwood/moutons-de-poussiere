@@ -2997,7 +2997,8 @@ html:has(#ecran[hidden]) * {
 .main-poker {
   position: absolute;
   left: 50%;
-  bottom: 40px;
+  /* au-dessus de la barre d'objets (style.css, .reliques) */
+  bottom: max(40px, calc(var(--reliques-h, 0px) + 26px));
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -3584,4 +3585,39 @@ html:has(#ecran[hidden]) * {
   to {
     translate: 0 -14px;
   }
+}
+
+/* Collection, objets : un losange de la couleur de la rareté, dans le coin
+   bas-droit de la case (posé sur le cadre, sans changer la taille des cases) */
+.tuile .rarete-coin {
+  position: absolute;
+  z-index: 2;
+  right: -5px;
+  bottom: -5px;
+  width: 18px;
+  height: 18px;
+  background: #1a1020; /* contour sombre */
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  pointer-events: none;
+}
+.tuile .rarete-coin::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.45) 0 30%, transparent 30%), var(--r);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+/* Objet reçu d'un coffre payant : icône et nom, à la couleur de la rareté */
+.annonce.objet-obtenu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 33.333px;
+  color: var(--r);
+}
+.annonce.objet-obtenu img.ico {
+  width: 34px;
+  height: 34px;
+  image-rendering: pixelated;
 }

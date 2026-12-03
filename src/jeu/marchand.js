@@ -5,7 +5,7 @@
 // on reste un instant dans le portail du retour pour revenir là où on était.
 // Il vend des objets légendaires contre l'or de la partie : ce qui est
 // dépensé ici ne sera pas versé à la boutique.
-import { appliquerChoix, candidats } from './ameliorations.js';
+import { appliquerChoix, BUTIN_OBJETS, candidats, tirerObjet } from './ameliorations.js';
 import { LEGENDAIRES } from './legendaires.js';
 import { CAMP, canaliser, genererClairiere } from './monde.js';
 import { CLAIRIERE, PORTAIL } from './regles.js';
@@ -113,22 +113,34 @@ export function majClairiere(etat, dt) {
 }
 
 export const ETALAGE = 3; // objets proposés à chaque visite
+const CHANCE_MAUDIT = 0.35; // l'un des trois est parfois un objet maudit, bon marché
 
-// Prix d'un objet : son prix de base (legendaires.js), +50 % par exemplaire
-// déjà possédé.
+// Prix d'un objet : son prix de base (legendaires.js, selon sa rareté), +50 %
+// par exemplaire déjà possédé ; −20 % avec le Globe.
 export function prixMarchand(etat, id) {
   const n = etat.joueur.legendaires[id] || 0;
-  return Math.round(LEGENDAIRES[id].prix * (1 + 0.5 * n));
+  return Math.round(LEGENDAIRES[id].prix * (1 + 0.5 * n) * (etat.joueur.legendaires.globe ? 0.8 : 1));
 }
 
-// L'étalage d'une visite : ETALAGE légendaires différents parmi ceux qu'on
-// peut encore prendre (débloqués, pas au maximum, pas bannis), tirés au sort.
+// L'étalage d'une visite : ETALAGE objets différents, chacun tiré par rareté
+// (BUTIN_OBJETS.marchand), et parfois un maudit à la place du dernier.
 export function ouvrirEtal(etat) {
-  const pool = candidats(etat, 'legendaire');
   const etal = [];
-  while (etal.length < ETALAGE && pool.length) {
-    const c = pool.splice(etat.hasard.entier(pool.length), 1)[0];
-    etal.push({ ...c, rarete: 0, prix: prixMarchand(etat, c.id), vendu: false });
+  const pris = new Set();
+  const offre = (c) => {
+    pris.add(c.id);
+    etal.push({ ...c, prix: prixMarchand(etat, c.id), vendu: false });
+  };
+  while (etal.length < ETALAGE - 1) {
+    const c = tirerObjet(etat, BUTIN_OBJETS.marchand, pris);
+    if (!c) break;
+    offre(c);
+  }
+  const maudits = candidats(etat, 'legendaire', { maudits: true });
+  if (maudits.length && etat.hasard() < CHANCE_MAUDIT) offre({ ...maudits[etat.hasard.entier(maudits.length)], rarete: 1 });
+  else {
+    const c = tirerObjet(etat, BUTIN_OBJETS.marchand, pris);
+    if (c) offre(c);
   }
   return etal;
 }

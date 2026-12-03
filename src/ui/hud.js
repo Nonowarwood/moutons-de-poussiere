@@ -3,10 +3,11 @@ import { familleDe } from '../jeu/familles.js';
 import { ARMES } from '../jeu/armes.js';
 import { QUETES } from '../jeu/quetes.js';
 import { CONSOMMABLES } from '../jeu/consommables.js';
-import { MAX_BONUS, maxArmes, sansTerreClairiere, xpPour } from '../jeu/regles.js';
+import { MAX_BONUS, maxArmes, maxBonus, niveauCombo, sansTerreClairiere, xpPour } from '../jeu/regles.js';
 import { UNIVERS as U } from '../univers/actif.js';
 import { chrono, compact, ico, recompenseTexte } from './outils.js';
 import { evaluer, TAILLE_MAIN } from '../jeu/poker.js';
+import { rareteObjet } from '../jeu/legendaires.js';
 import { decorDans } from '../jeu/monde.js';
 import { creerSol } from '../rendu/sol.js';
 import { assetUrl } from '../assets.js';
@@ -23,7 +24,6 @@ export function creerHud() {
     battus: q('.c-battus'),
     armes: q('.ligne-armes'),
     bonus: q('.ligne-bonus'),
-    legendaires: q('.ligne-legendaires'),
     objets: q('.ligne-objets'),
     effets: q('.ligne-effets'),
     pv: q('.pv-plein'),
@@ -46,6 +46,11 @@ export function creerHud() {
   mainEl.hidden = true;
   mainEl.innerHTML = `<div class="mp-nom"></div><div class="mp-cartes">${'<span class="mp-place"></span>'.repeat(TAILLE_MAIN)}</div><div class="mp-indice"></div>`;
   hud.append(mainEl);
+  // Objets du joueur (emplacements() les remplit)
+  const reliquesEl = document.createElement('div');
+  reliquesEl.className = 'reliques';
+  hud.append(reliquesEl);
+  dom.legendaires = reliquesEl;
   const places = [...mainEl.querySelectorAll('.mp-place')];
   const imageCarte = (c) => assetUrl(`/sprites/cartes/${c.couleur * 13 + (c.rang === 14 ? 1 : c.rang)}.png`);
   let sigMain = '';
@@ -66,7 +71,7 @@ export function creerHud() {
     });
   }
   function majMain(etat) {
-    const avecJoker = !!etat.joueur.bonus.joker;
+    const avecJoker = !!etat.joueur.legendaires.joker;
     ecrire('joker', mainEl, avecJoker, (el, v) => (el.hidden = !v));
     if (!avecJoker || performance.now() < jouee) return;
     const main = etat.poker.main;
@@ -124,16 +129,21 @@ export function creerHud() {
     }
     let b = '';
     const ids = Object.keys(j.bonus);
-    for (let i = 0; i < MAX_BONUS; i++) {
+    for (let i = 0; i < maxBonus(j); i++) {
       const id = ids[i];
       if (!id) b += '<span class="slot petit"></span>';
       else b += `<span class="slot petit plein${classeFamille(id)}" style="--c:${U.bonus[id].couleur}" title="${U.bonus[id].nom}">${ico(U.bonus[id])}<span class="niv">${j.bonus[id]}</span></span>`;
     }
+    // Objets, à la Risk of Rain : petits, sans case, l'icône détourée
+    // (scripts/detourer-icones-objets.py) cernée de la couleur de sa rareté,
+    // dans l'ordre où on les a eus ; en bas à gauche (style.css, .reliques).
     let l = '';
     for (const [id, n] of Object.entries(j.legendaires)) {
       if (!n) continue;
       const u = U.legendaires[id];
-      l += `<span class="slot petit plein legendaire" style="--c:${u.couleur}" title="${u.nom}">${ico(u)}${n > 1 ? `<span class="niv">${n}</span>` : ''}</span>`;
+      const r = U.raretes[rareteObjet(id)];
+      const img = u.image ? `<img src="${assetUrl(u.image)}" alt="">` : `<span class="glyphe">${u.icone}</span>`;
+      l += `<span class="relique" style="--r:${r.couleur}" title="${u.nom} (${r.nom})">${img}${n > 1 ? `<b>${n}</b>` : ''}</span>`;
     }
     // Objets à usage limité : le premier (celui de la touche E) porte la touche, chacun ses charges.
     let ob = '';
@@ -145,11 +155,13 @@ export function creerHud() {
     dom.armes.innerHTML = a;
     dom.bonus.innerHTML = b;
     dom.legendaires.innerHTML = l;
+    // Hauteur de la barre d'objets : la main de poker et la ligne de debug se posent au-dessus
+    hud.style.setProperty('--reliques-h', l ? `${dom.legendaires.offsetHeight + 8}px` : '0px');
     dom.objets.innerHTML = ob;
     // Effets passagers (nourriture) : l'aliment mangé et les secondes qui restent.
     dom.effets.innerHTML = j.boosts
       .map((b) => {
-        const u = U.consommables[b.id] || U.bonus[b.id];
+        const u = U.consommables[b.id] || U.bonus[b.id] || U.legendaires[b.id];
         const s = U.saveurs[b.saveur] || U.poker?.saveurs?.[b.saveur] || { nom: u.nom, desc: '' };
         return `<span class="slot plein objet effet" title="${s.nom} : ${s.desc}">${ico(u)}<span class="niv">${Math.ceil(b.fin - etat.temps)}</span></span>`;
       })
@@ -437,6 +449,19 @@ export function creerHud() {
     setTimeout(() => d.remove(), 2700);
   }
 
+  // Objet reçu d'un coffre payant : son icône et son nom, à la couleur de sa rareté
+  function annoncerObjet(id) {
+    const u = U.legendaires[id];
+    if (!u) return;
+    const r = U.raretes[rareteObjet(id)];
+    const d = document.createElement('div');
+    d.className = 'annonce objet-obtenu';
+    d.style.setProperty('--r', r.couleur);
+    d.innerHTML = `${ico(u)}<span>${u.nom}</span>`;
+    dom.annonces.append(d);
+    setTimeout(() => d.remove(), 2700);
+  }
+
   function annoncerQuete(id) {
     const qd = QUETES.find((x) => x.id === id);
     if (!qd) return;
@@ -458,6 +483,7 @@ export function creerHud() {
     },
     majHud,
     annoncer,
+    annoncerObjet,
     annoncerQuete,
     // Ligne du bas (images par seconde, mesures du mode debug) ; vide = cachée
     majBas(t) {

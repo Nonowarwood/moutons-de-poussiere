@@ -1,7 +1,9 @@
 import { BUTIN_RARE, echelleVue, CHANCE_COFFRE_LEGENDAIRE, CHANCE_COFFRE_LEGENDAIRE_DEFI, FLASH_COUP, MAX_GEMMES, MAX_PIECES_SOL, PORTAIL, rayonRecyclage } from './regles.js';
-import { periodeBouclier } from './legendaires.js';
+import { chanceJoker, periodeBouclier } from './legendaires.js';
 import { FAMILLES } from './familles.js';
-import { chanceCarte, MAX_CARTES_SOL, tirerCarte } from './poker.js';
+import { MAX_CARTES_SOL, tirerCarte } from './poker.js';
+import { apresCoup, coupDuDix, modifierCoup, surBlesse, surEsquive, surTue } from './reliques.js';
+import { chargesTiret } from './regles.js';
 
 // Grille de voisinage : chaque ennemi est rangé dans les cases que son cercle
 // touche, pour ne tester que les ennemis proches. Les listes sont gardées
@@ -109,11 +111,17 @@ export function infligerDegats(etat, e, base, source, dx = 0, dy = 0, recul = 0,
   const l = j.legendaires;
   let d = base * j.mod.degats;
   if (j.fievre > 0) d *= 1 + 0.6 * (l.fievre || 0);
-  const crit = j.mod.chance > 0 && etat.hasard() < j.mod.chance;
-  if (crit) d *= 2;
+  d = modifierCoup(etat, e, d); // objets : Premier sang, Loupe, Collier, Obsidienne, Fanion
+  // Critique : ×2, +30 % par Anneau de rubis ; le Dix force un critique ×3
+  const dix = !secondaire && coupDuDix(etat, source);
+  const crit = dix || (j.mod.chance > 0 && etat.hasard() < j.mod.chance);
+  if (dix) d *= 3;
+  else if (crit) d *= 2 + 0.3 * (l.anneauRubis || 0);
   const fatal = !secondaire && l.coupFatal > 0 && etat.hasard() < 0.03 * l.coupFatal;
   if (fatal) d *= 9;
-  const reel = Math.min(d, e.pv);
+  // (un ennemi déjà à 0 PV, pas encore retiré — touché par l'explosion du
+  // Détonateur qui l'a achevé — ne compte plus : sinon la stat devient négative)
+  const reel = Math.max(0, Math.min(d, e.pv));
   e.pv -= d;
   if (source !== 'braise') e.flash = FLASH_COUP; // (pas de flash à chaque brûlure)
   if (recul > 0 && e.recul > 0) {
@@ -136,19 +144,21 @@ export function infligerDegats(etat, e, base, source, dx = 0, dy = 0, recul = 0,
     // Familles d'armes
     const F = j.familles;
     if (F) {
-      if (F.foudre && etat.hasard() < FAMILLES.foudre.chance[F.foudre]) arcElectrique(etat, e, base * FAMILLES.foudre.part, 'foudre', FAMILLES.foudre.cibles[F.foudre]);
+      // (Bobine, Gourde, Brindilles : la famille active va plus loin)
+      if (F.foudre && etat.hasard() < FAMILLES.foudre.chance[F.foudre] + 0.03 * (l.bobine || 0)) arcElectrique(etat, e, base * FAMILLES.foudre.part, 'foudre', FAMILLES.foudre.cibles[F.foudre]);
       if (F.eau) {
-        const r = FAMILLES.eau.ralenti[F.eau];
+        const r = Math.min(0.9, FAMILLES.eau.ralenti[F.eau] + 0.05 * (l.gourde || 0));
         e.lentForce = e.lent > 0 ? Math.max(e.lentForce || 0, r) : r;
         e.lent = Math.max(e.lent, FAMILLES.eau.temps);
       }
       if (F.braise) {
         // La brûlure garde la plus forte ; ses dégâts sont déjà comptés avec les bonus
-        const dps = (d * FAMILLES.braise.brulure[F.braise]) / j.mod.degats;
+        const dps = (d * (FAMILLES.braise.brulure[F.braise] + 0.05 * (l.brindilles || 0))) / j.mod.degats;
         e.bruleDps = e.brule > 0 ? Math.max(e.bruleDps, dps) : dps;
         e.brule = FAMILLES.braise.temps;
       }
     }
+    apresCoup(etat, e, base, crit, source); // objets : Deux, Diamant
   }
   if (e.pv <= 0) tuer(etat, e);
   return d;
@@ -216,7 +226,8 @@ export function peutLacherRare(etat, type) {
 
 // Un coffre, qui a une petite chance d'être un coffre légendaire.
 export function lacherCoffre(etat, sorte, x, y, chance = CHANCE_COFFRE_LEGENDAIRE) {
-  const legendaire = etat.hasard() < chance * (1 + etat.joueur.mod.chance);
+  // Clé du trésorier : coffres légendaires trois fois plus fréquents
+  const legendaire = etat.hasard() < chance * (1 + etat.joueur.mod.chance) * (etat.joueur.legendaires.cleTresorier ? 3 : 1);
   lacher(etat, legendaire ? 'coffreLegendaire' : sorte, x, y);
 }
 
@@ -227,14 +238,17 @@ export function tuer(etat, e, sansButin = false) {
   const j = etat.joueur;
   etat.stats.battus++;
   // Portail du marchand en charge (src/jeu/monde.js) : chaque ennemi battu près de lui compte.
-  for (const s of etat.sanctuaires) if (s.type === 'portail' && !s.fait && !(s.ouvert > 0) && (e.x - s.x) ** 2 + (e.y - s.y) ** 2 < PORTAIL.portee ** 2) s.battus++;
+  // (la Lanterne le charge plus vite)
+  for (const s of etat.sanctuaires) if (s.type === 'portail' && !s.fait && !(s.ouvert > 0) && (e.x - s.x) ** 2 + (e.y - s.y) ** 2 < PORTAIL.portee ** 2) s.battus += 1 / 0.75 ** (j.legendaires.lanterne || 0);
   etat.evenements.push({ type: 'mort', x: e.x, y: e.y, r: e.r, ennemi: e.type, elite: e.elite, lx: e.lx });
   lacherGemme(etat, e.x, e.y, e.xp);
-  // Bonus Joker : une carte (toujours pour les élites et les gardiens)
-  if (j.bonus.joker && (e.elite || e.gardien || etat.hasard() < chanceCarte(j.valeurs.joker || 1)) && etat.objets.filter((o) => o.type === 'carte').length < MAX_CARTES_SOL) {
+  // Objet Poker (id « joker ») : une carte (toujours pour les élites et les gardiens)
+  const poker = j.legendaires.joker || 0;
+  if (poker && (e.elite || e.gardien || etat.hasard() < chanceJoker(poker)) && etat.objets.filter((o) => o.type === 'carte').length < MAX_CARTES_SOL) {
     etat.objets.push({ type: 'carte', carte: tirerCarte(etat), x: e.x + etat.hasard.entre(-8, 8), y: e.y + etat.hasard.entre(-8, 8), t: 0, valeur: 0, attire: false, v: 0 });
   }
   if (j.legendaires.vampire > 0 && etat.hasard() < 0.04 * j.legendaires.vampire) j.pv = Math.min(j.pvMax, j.pv + 3);
+  surTue(etat, e); // objets : Collier, Trophée, Lanterne des âmes, Supernova
   if (e.type === 'boss') {
     etat.stats.boss++;
     if (!etat.sansFin) {
@@ -255,8 +269,9 @@ export function tuer(etat, e, sansButin = false) {
     lacher(etat, 'sac', e.x, e.y, 6);
   } else {
     let h = etat.hasard();
+    const trousse = 1 + 0.5 * (j.legendaires.trousse || 0); // Trousse : plus de cœurs
     for (const type in BUTIN_RARE) {
-      h -= BUTIN_RARE[type].chance;
+      h -= BUTIN_RARE[type].chance * (type === 'coeur' ? trousse : 1);
       if (h < 0) {
         if (peutLacherRare(etat, type)) lacher(etat, type, e.x, e.y);
         return;
@@ -317,7 +332,11 @@ export function lacherGemme(etat, x, y, valeur) {
 
 export function blesserJoueur(etat, montant) {
   const j = etat.joueur;
-  if (j.invincible || j.intouchable > 0 || etat.fin) return;
+  if (j.invincible || etat.fin) return;
+  if (j.intouchable > 0) {
+    if (j.tiretActif > 0) surEsquive(etat, chargesTiret(j)); // Bracelet
+    return;
+  }
   const b = j.legendaires.bouclier || 0;
   if (b > 0 && j.bouclierPret <= 0) {
     // Le bouclier encaisse le coup et protège une seconde.
@@ -326,9 +345,10 @@ export function blesserJoueur(etat, montant) {
     etat.evenements.push({ type: 'bouclier' });
     return;
   }
-  j.pv -= montant * (1 - j.mod.armure);
+  j.pv -= montant * (1 - j.mod.armure) * j.mod.recus; // (Crâne jumeau, Tragédie des Masques)
   j.blesse = 0.2;
   etat.evenements.push({ type: 'blesse', montant });
+  surBlesse(etat); // objets : Clous, Toile, Gong, Obsidienne
 }
 
 // Bombe : balaie l'écran. Les chefs et les élites perdent 10 % de leurs PV.

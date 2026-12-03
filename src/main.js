@@ -341,6 +341,7 @@ function vider() {
   son.evenements(etat.evenements);
   for (const ev of etat.evenements) {
     if (ev.type === 'annonce') ui.annoncer(ev.cle, ev.fort);
+    else if (ev.type === 'objetObtenu') ui.annoncerObjet(ev.id);
     else if (ev.type === 'poker') ui.mainJouee(ev);
     else if (ev.type === 'quete') quetesReussie(ev.id);
   }

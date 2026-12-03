@@ -1,4 +1,4 @@
-import { DUREE_PARTIE, MAX_ENNEMIS, rayonApparition, rayonRecyclage } from './regles.js';
+import { DUREE_PARTIE, MAX_ENNEMIS, PORTAIL, rayonApparition, rayonRecyclage } from './regles.js';
 import { blesserJoueur, ennemisProches, tuer } from './combat.js';
 import { sortirDesObstacles } from './monde.js';
 
@@ -343,6 +343,8 @@ export function majEnnemis(etat, dt) {
   let degatsRecus = 0;
   const apparition = rayonApparition(etat.temps);
   const recyclage = rayonRecyclage(etat.temps);
+  // Un portail du marchand ouvert : plus aucun ennemi n'y entre (idée de Noah).
+  const barriere = etat.sanctuaires.find((s) => s.type === 'portail' && s.ouvert > 0 && !s.fait);
   for (const e of etat.ennemis) {
     if (e.mort) continue;
     if (e.flash > 0) e.flash -= dt;
@@ -512,6 +514,21 @@ export function majEnnemis(etat, dt) {
       }
     }
     if (!def.spectre) sortirDesObstacles(etat, e); // ils contournent arbres et rochers
+    if (barriere) {
+      // Repoussés hors de PORTAIL.barriere (ceux qui étaient dedans en sortent vite, sans sauter).
+      const bx = e.x - barriere.x;
+      const by = e.y - barriere.y;
+      const min = PORTAIL.barriere + e.r;
+      const db = Math.hypot(bx, by);
+      if (db < min) {
+        const pas = Math.min(min - db, 600 * dt);
+        if (db < 0.001) e.y += pas;
+        else {
+          e.x += (bx / db) * pas;
+          e.y += (by / db) * pas;
+        }
+      }
+    }
 
     if (!e.cache && d < e.r + j.r && !bouclierCouvre(j, Math.atan2(e.y - j.y, e.x - j.x))) {
       // Rat de la nuée : un coup, une seule fois (pendant un dash, il passe sans toucher)

@@ -17,8 +17,20 @@ export const CHANCE_CARTE_MAX = 0.045;
 export const chanceCarte = (v) => Math.min(CHANCE_CARTE_MAX, 0.015 + 0.004 * v);
 export const MAX_CARTES_SOL = 8; // au-delà, plus aucune carte ne tombe
 
+// Les cartes de couleur (objets trefleCarte, coeurCarte, piqueCarte,
+// carreauCarte) forcent une part des cartes dans leur couleur : 25 % par
+// exemplaire ; à plusieurs, leurs parts se partagent la donne.
+const OBJETS_COULEUR = ['trefleCarte', 'coeurCarte', 'piqueCarte', 'carreauCarte']; // ♣ ♥ ♠ ♦
 export function tirerCarte(etat) {
-  return { rang: 2 + etat.hasard.entier(13), couleur: etat.hasard.entier(4) };
+  const l = etat.joueur.legendaires;
+  const rang = 2 + etat.hasard.entier(13);
+  const parts = OBJETS_COULEUR.map((id) => Math.min(1, 0.25 * (l[id] || 0)));
+  const total = parts.reduce((a, b) => a + b, 0);
+  if (total > 0) {
+    let h = etat.hasard() * Math.max(1, total);
+    for (let c = 0; c < 4; c++) if ((h -= parts[c]) < 0) return { rang, couleur: c };
+  }
+  return { rang, couleur: etat.hasard.entier(4) };
 }
 
 // Combinaison d'une main (2 à 5 cartes) : { id, indices } — indices = cartes
@@ -65,6 +77,9 @@ export function ajouterCarte(etat, carte) {
   const p = etat.poker;
   p.main.push(carte);
   etat.evenements.push({ type: 'carte', carte, n: p.main.length });
+  const l = etat.joueur.legendaires;
+  if (carte.couleur === 3 && l.carreauCarte) gagnerOr(etat, 2); // chaque ♦ : 2 pièces
+  if (carte.couleur === 1 && l.coeurCarte) etat.joueur.pv = Math.min(etat.joueur.pvMax, etat.joueur.pv + 2); // chaque ♥ : 2 PV
   if (p.main.length < TAILLE_MAIN) return;
   const cartes = p.main;
   p.main = [];
@@ -130,10 +145,10 @@ function jouer(etat, id, cartes) {
         for (const g of etat.gemmes) if (!g.attire) Object.assign(g, { attire: true, v: -120 });
         for (const o of etat.objets) if ((o.type === 'piece' || o.type === 'sac') && !o.attire) Object.assign(o, { attire: true, v: -120 });
       } else if (c === 0) {
-        etat.gel = Math.max(etat.gel, 4); // ♣ tout gèle
+        etat.gel = Math.max(etat.gel, 4 + (j.legendaires.trefleCarte ? 2 : 0)); // ♣ tout gèle
         etat.evenements.push({ type: 'gel' });
       } else {
-        booster(etat, 'pique', 1, 8); // ♠ dégâts doublés 8 s
+        booster(etat, 'pique', 1, 8 + (j.legendaires.piqueCarte ? 4 : 0)); // ♠ dégâts doublés 8 s
       }
       break;
     }
